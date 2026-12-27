@@ -1,0 +1,44 @@
+{
+  "source_url": "https://scipopt.org/download/release/scipoptsuite-8.0.2.tgz",
+  "sha256": {
+    "scipoptsuite-8.0.2.tgz": "1cfc8d31b4ef9c12fae535f5c911616491439bb79cdfa39a30e4d035f4919d96",
+    "build/bin/applications/scipstp": "f5b00a757c9868083abd4f94f0727f82f6b45c65ff671acfa04cd33d970febae",
+    "build/lib/libscip.8.0.dylib": "8b5d8c374ffea3d11772eb5f5efec290ec609bf76617ef25170eb02126e5655f"
+  },
+  "versions": {
+    "scip_jack": "2.0",
+    "scip": "8.0.2",
+    "soplex": "6.0.2",
+    "cmake": "3.31.6",
+    "compiler": "AppleClang 21.0.0.21000101"
+  },
+  "source_edits": false,
+  "configuration": [
+    "-DNO_EXTERNAL_CODE=ON",
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DLPS=spx",
+    "-DBUILD_TESTING=ON"
+  ],
+  "build_target": "scipstp",
+  "build_jobs": 4,
+  "release_flags": "-O3 -DNDEBUG",
+  "machine": {
+    "cpu": "Apple M4",
+    "ram_bytes": 17179869184,
+    "physical_cores": 10,
+    "logical_cores": 10
+  },
+  "verification": {
+    "input": "PACE2018 Track1/instance001.gr",
+    "objective": 503,
+    "scip_status": "optimal solution found",
+    "certificate_edges": 13,
+    "certificate_nodes": 14
+  },
+  "notes": [
+    "Compilation completed before final benchmark timing; benchmarks use one worker.",
+    "Optional external packages disabled; native SCIP-Jack reductions and SoPlex remain enabled.",
+    "This is a historical SCIP-Jack 2.0 build, not current 2.2 or the exact SoPlex 5.0 build in the supplied chart.",
+    "Source and native binaries remain outside the repository."
+  ]
+}

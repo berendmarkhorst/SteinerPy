@@ -1,0 +1,45 @@
+{
+  "purpose": "supplementary timer diagnosis; not a frozen sweep observation",
+  "highs_version": "1.12.0",
+  "source_commit": "66349794c30ad5ccfa166aa9a3b5984e951ae122",
+  "selection_model_sha256": "4b8da075878beee98ecba0e92e28285daac8c5cb259f55aa57ad56c9c2e3f21a",
+  "instance": "instance101.gr",
+  "instance_sha256": "f3b57ceb37a9840155986ce81c3b6d1d056749dc68258a17ea0cfd50b3ca0c5c",
+  "probe": [
+    {
+      "runtime_before": 0.0,
+      "requested_remaining": 0.9999974999955157,
+      "wall_seconds": 1.0046950830001151,
+      "runtime_after": 1.0038642500294372,
+      "model_status": "HighsModelStatus.kTimeLimit",
+      "configured_time_limit": 0.9999967909971019
+    }
+  ],
+  "original_lp": {
+    "runtime_before": 1.0038642500294372,
+    "requested_remaining": 0.9999105830065673,
+    "configured_time_limit": 0.9999101249995874,
+    "runtime_after": 1.0039270829875022,
+    "wall_seconds": 0.0009130419930443168,
+    "model_status": "HighsModelStatus.kTimeLimit",
+    "returned_values": false,
+    "columns": 20594,
+    "rows": 25586,
+    "simplex_iterations": 0
+  },
+  "fresh_lp": {
+    "runtime_before": 0.0,
+    "configured_time_limit": 1.0,
+    "columns": 20594,
+    "rows": 25586,
+    "control": "new Highs instance, exact current model copy, same objective, LP relaxation",
+    "api_status": "HighsStatus.kWarning",
+    "wall_seconds": 1.001617375004571,
+    "runtime_after": 1.001405957969837,
+    "model_status": "HighsModelStatus.kTimeLimit",
+    "simplex_iterations": 10342,
+    "objective": null
+  },
+  "diagnostic_status": "complete",
+  "wall_seconds": 2.300371749995975
+}
