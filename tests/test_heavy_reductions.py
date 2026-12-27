@@ -12,7 +12,7 @@ References:
 """
 
 import random
-from itertools import combinations
+from itertools import combinations, product
 
 import networkx as nx
 import pytest
@@ -28,6 +28,7 @@ from steinerpy.graph_reducer import (
     _voronoi2,
     _mehlhorn_terminal_mst,
     _sd_bound,
+    _long_edge_for_vertex,
 )
 
 
@@ -343,3 +344,100 @@ def test_accelerated_long_edge_matches_definition(seed):
         if nx.shortest_path_length(G, u, v, weight="weight") < d["weight"] - 1e-9:
             expected.add(tuple(sorted((u, v))))
     assert got == expected
+
+
+@pytest.mark.parametrize("cap,count", [(0, 0), (1, 0), (2, 1), (3, 2), (4, 3)])
+def test_long_edge_keeps_finite_settlement_cap(monkeypatch, cap, count):
+    from steinerpy import _parallel
+
+    source, a, b, c, d = "source", 1, ("b",), frozenset({"c"}), "d"
+    graph = nx.Graph()
+    graph.add_weighted_edges_from([
+        (source, a, 1), (source, b, 4), (source, c, 6), (source, d, 8),
+        (a, b, 1), (b, c, 1), (c, d, 1),
+    ])
+    adj = {v: tuple((w, data["weight"]) for w, data in graph[v].items())
+           for v in graph}
+    monkeypatch.setattr(_parallel, "get_shared", lambda: (adj, cap, 1e-9))
+    assert _long_edge_for_vertex(source) == [(source, v) for v in (b, c, d)][:count]
+
+
+def test_long_edge_exhaustive_zero_cost_and_tied_graphs(monkeypatch):
+    """Independent shortest-path oracle on every four-node 0/1/absent graph."""
+    from steinerpy import _parallel
+
+    nodes = ["source", 1, ("node",), frozenset({"node"})]
+    pairs = list(combinations(nodes, 2))
+    for costs in product((None, 0, 1), repeat=len(pairs)):
+        graph = nx.Graph()
+        graph.add_nodes_from(nodes)
+        graph.add_weighted_edges_from(
+            (u, v, cost) for (u, v), cost in zip(pairs, costs) if cost is not None)
+        adj = {v: tuple((w, data["weight"]) for w, data in graph[v].items())
+               for v in graph}
+        monkeypatch.setattr(_parallel, "get_shared", lambda: (adj, len(nodes), 1e-9))
+        for source in nodes:
+            distances = nx.single_source_dijkstra_path_length(graph, source)
+            expected = [(source, v) for v, cost in adj[source]
+                        if distances[v] < cost - 1e-9]
+            assert list(_long_edge_for_vertex(source)) == expected
+
+
+def test_long_edge_strict_tolerance_and_self_loops(monkeypatch):
+    from steinerpy import _parallel
+
+    adj = {
+        "s": (("s", 2), (0, 0), ("within", 1 + 0.5e-9), ("outside", 1 + 2e-9)),
+        0: (("s", 0), ("within", 1), ("outside", 1)),
+        "within": (("s", 1 + 0.5e-9), (0, 1)),
+        "outside": (("s", 1 + 2e-9), (0, 1)),
+    }
+    monkeypatch.setattr(_parallel, "get_shared", lambda: (adj, 4, 1e-9))
+    assert _long_edge_for_vertex("s") == [("s", "s"), ("s", "outside")]
+
+
+def _original_bounded_long_edge(adj, source, max_settle, eps):
+    """Frozen pre-optimization search: oracle for finite-cap output parity."""
+    import heapq
+
+    neighbors = adj.get(source, ())
+    if not neighbors:
+        return []
+    maximum = max(cost for _, cost in neighbors)
+    distances = {source: 0.0}
+    sequence = 0
+    queue = [(0.0, sequence, source)]
+    settled = 0
+    while queue and settled < max_settle:
+        distance, _, node = heapq.heappop(queue)
+        if distance > distances.get(node, float("inf")):
+            continue
+        if distance >= maximum:
+            break
+        settled += 1
+        for neighbor, cost in adj.get(node, ()):
+            candidate = distance + cost
+            if candidate < distances.get(neighbor, float("inf")):
+                distances[neighbor] = candidate
+                sequence += 1
+                heapq.heappush(queue, (candidate, sequence, neighbor))
+    return [(source, neighbor) for neighbor, cost in neighbors
+            if distances.get(neighbor, float("inf")) < cost - eps]
+
+
+@pytest.mark.parametrize("seed", range(10))
+@pytest.mark.parametrize("cap", [0, 1, 2, 3, 7, 30])
+def test_long_edge_matches_original_bounded_search(monkeypatch, seed, cap):
+    from steinerpy import _parallel
+
+    rng = random.Random(seed)
+    graph = nx.gnp_random_graph(12, 0.4, seed=seed)
+    graph = nx.relabel_nodes(graph, {0: "source", 1: ("node",), 2: frozenset({2})})
+    for _, _, data in graph.edges(data=True):
+        data["weight"] = rng.choice([0, 1e-10, 0.5, 1, 1 + 2e-9, 3, 10])
+    adj = {v: tuple((w, data["weight"]) for w, data in graph[v].items())
+           for v in graph}
+    monkeypatch.setattr(_parallel, "get_shared", lambda: (adj, cap, 1e-9))
+    for source in graph:
+        assert list(_long_edge_for_vertex(source)) == _original_bounded_long_edge(
+            adj, source, cap, 1e-9)
