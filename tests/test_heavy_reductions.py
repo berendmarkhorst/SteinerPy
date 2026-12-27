@@ -27,6 +27,9 @@ from steinerpy.graph_reducer import (
     _voronoi,
     _voronoi2,
     _mehlhorn_terminal_mst,
+    _terminal_mst,
+    _terminal_mst_upper_bound,
+    bound_based_deletions,
     _sd_bound,
     _long_edge_for_vertex,
 )
@@ -87,6 +90,97 @@ def _random_graph(n, p, seed, wmax=6):
             if not G.has_edge(i, j) and rng.random() < p:
                 G.add_edge(i, j, weight=rng.randint(1, wmax))
     return G
+
+
+def test_bnd_reuses_terminal_mst_with_custom_weight(monkeypatch):
+    import steinerpy.graph_reducer as reducer
+
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 1), (1, 2, 1), (0, 2, 1),
+                              (0, 9, 20), (2, 9, 20)], weight="cost")
+    # The terminal-MST weights always use "weight", independently of the
+    # original graph's requested cost attribute.
+    nx.set_edge_attributes(G, 1000, "weight")
+    terminals = OrderedSet([0, 1, 2])
+    vor = _voronoi2(G, terminals, "cost")
+    tmst = _terminal_mst(G, terminals, vor[0], vor[1], "cost")
+
+    def unexpected_sph(*args):
+        pytest.fail("valid terminal MST should avoid rebuilding an SPH tree")
+
+    monkeypatch.setattr(reducer, "_sph_upper_bound", unexpected_sph)
+    assert _terminal_mst_upper_bound(tmst, terminals) == 2
+    nodes, edges = bound_based_deletions(G, terminals, "cost", vor, tmst)
+    assert nodes == {9}
+    assert not edges
+
+
+@pytest.mark.parametrize("invalid", [
+    "absent", "missing_terminal", "extra_terminal", "disconnected", "cycle",
+    "self_loop", "directed", "multigraph", "missing_weight", "negative",
+    "infinite", "nan",
+])
+def test_bnd_falls_back_when_terminal_mst_unusable(monkeypatch, invalid):
+    import steinerpy.graph_reducer as reducer
+
+    G = nx.complete_graph(3)
+    nx.set_edge_attributes(G, 1, "weight")
+    terminals = OrderedSet(G)
+    vor = _voronoi2(G, terminals, "weight")
+    tmst = _terminal_mst(G, terminals, vor[0], vor[1], "weight")
+    if invalid == "absent":
+        tmst = None
+    elif invalid == "missing_terminal":
+        tmst.remove_node(2)
+    elif invalid == "extra_terminal":
+        tmst.add_edge(2, 3, weight=1)
+    elif invalid == "disconnected":
+        tmst.remove_edge(*next(iter(tmst.edges())))
+    elif invalid == "cycle":
+        tmst = G.copy()
+    elif invalid == "self_loop":
+        tmst.add_edge(0, 0, weight=0)
+    elif invalid == "directed":
+        tmst = nx.DiGraph(tmst)
+    elif invalid == "multigraph":
+        tmst = nx.MultiGraph(tmst)
+    else:
+        attr = next(iter(tmst.edges(data=True)))[2]
+        if invalid == "missing_weight":
+            attr.clear()
+        else:
+            attr["weight"] = {"negative": -1, "infinite": float("inf"),
+                              "nan": float("nan")}[invalid]
+    calls = []
+
+    def sph(graph, terms, weight):
+        calls.append((graph, terms, weight))
+        return 2
+
+    monkeypatch.setattr(reducer, "_sph_upper_bound", sph)
+    assert bound_based_deletions(G, terminals, "weight", vor, tmst) == (set(), set())
+    assert calls == [(G, terminals, "weight")]
+
+
+@pytest.mark.parametrize("terminals", [[0, 1, 2], [0, 1, 2, 3]])
+def test_bnd_terminal_mst_preserves_optimum_exhaustive(terminals):
+    """Every four-node graph with edges absent, free, or of cost two."""
+    terminals = OrderedSet(terminals)
+    pairs = list(combinations(range(4), 2))
+    for costs in product([None, 0, 2], repeat=len(pairs)):
+        G = nx.Graph()
+        G.add_nodes_from(range(4))
+        for (u, v), cost in zip(pairs, costs):
+            if cost is not None:
+                G.add_edge(u, v, weight=cost)
+        before = _optimal_cost(G, [list(terminals)])
+        vor = _voronoi2(G, terminals, "weight")
+        tmst = _terminal_mst(G, terminals, vor[0], vor[1], "weight")
+        assert _terminal_mst_upper_bound(tmst, terminals) >= before
+        nodes, edges = bound_based_deletions(G, terminals, "weight", vor, tmst)
+        G.remove_nodes_from(nodes)
+        G.remove_edges_from(edges)
+        assert _optimal_cost(G, [list(terminals)]) == before
 
 
 # ---------------------------------------------------------------------------
