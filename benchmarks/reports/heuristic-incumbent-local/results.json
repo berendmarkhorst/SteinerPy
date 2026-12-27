@@ -1,0 +1,95 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "rows": [
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 2.9428361659956863,
+      "peak_rss_mib": 591.375,
+      "objective": 3999.0,
+      "gap": 0.0,
+      "label": "baseline",
+      "repeat": 0
+    },
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 1.2839585830079159,
+      "peak_rss_mib": 258.15625,
+      "objective": 3999.0,
+      "gap": 0.0,
+      "label": "memory",
+      "repeat": 0
+    },
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 0.058684250005171634,
+      "peak_rss_mib": 82.84375,
+      "objective": 3999.0,
+      "gap": 0.8237059264816204,
+      "label": "incumbent",
+      "repeat": 0
+    },
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 0.056414499995298684,
+      "peak_rss_mib": 82.96875,
+      "objective": 3999.0,
+      "gap": 0.8172043010752689,
+      "label": "incumbent",
+      "repeat": 1
+    },
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 1.2572272499965038,
+      "peak_rss_mib": 258.125,
+      "objective": 3999.0,
+      "gap": 0.0,
+      "label": "memory",
+      "repeat": 1
+    },
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 1.4307839579996653,
+      "peak_rss_mib": 591.15625,
+      "objective": 3999.0,
+      "gap": 0.0,
+      "label": "baseline",
+      "repeat": 1
+    },
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 1.4128192080097506,
+      "peak_rss_mib": 591.359375,
+      "objective": 3999.0,
+      "gap": 0.0,
+      "label": "baseline",
+      "repeat": 2
+    },
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 1.2759751660050824,
+      "peak_rss_mib": 258.234375,
+      "objective": 3999.0,
+      "gap": 0.0,
+      "label": "memory",
+      "repeat": 2
+    },
+    {
+      "n": 4000,
+      "budget": 0.05,
+      "seconds": 0.05658716699690558,
+      "peak_rss_mib": 83.125,
+      "objective": 3999.0,
+      "gap": 0.8204551137784446,
+      "label": "incumbent",
+      "repeat": 2
+    }
+  ]
+}
