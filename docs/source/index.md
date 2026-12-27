@@ -66,6 +66,7 @@ guide/benchmarks
 examples/connectivity
 examples/costs_and_budgets
 examples/constraints
+examples/graphrag
 ```
 
 ```{toctree}
