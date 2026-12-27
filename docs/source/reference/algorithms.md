@@ -136,6 +136,16 @@ Four *inclusion* tests run alongside the deletion tests (on by default, `contrac
 Fixing an edge moves its cost out of the reduced model (it is added back to every reported objective) and shrinks the terminal set, which in turn strengthens the Special-Distance and replacement tests — the cascade can solve an instance outright during preprocessing, in which case no solver runs at all.
 Solutions still map back to the original graph, and the optimum value is preserved exactly.
 
+The experimental `contract_zero_cost=True` option additionally contracts connected
+components of exactly zero-cost edges before the other reductions. It applies
+only to plain, nonnegative, undirected single-tree problems, with no budget,
+degree or hop modifier, and is off by default. It preserves the optimum value:
+reconstruction connects the selected original boundary endpoints and required
+terminals inside each used component with zero-cost edges. An unused component
+without terminals remains absent. Multiple terminal groups, transformed variants
+and enumeration-safe preprocessing do not use this option. It is independent of
+`heavy` and `contract_terminals`; `preprocess=False` disables it.
+
 ## Bound-based deletions (BND)
 
 Using the terminals' Voronoi radii (cheapest way to leave each region) and a shortest-path-heuristic upper bound, any node with `d1(v) + d2(v) + Σ smallest (s−2) radii > UB` — and any edge with `c(e) + d1(u) + d1(w) + Σ radii > UB` — is provably not needed in any optimal solution and is deleted ([Polzin & Vahdati Daneshmand 1998](https://doi.org/10.1016/S0166-218X(00)00319-X), Obs. 3.5/3.6).

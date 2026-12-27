@@ -173,6 +173,9 @@ class BaseSteinerProblem:
                 bound_based=bool(bb_opt) and _heavy_ok,
                 enumeration_safe=self.enumeration_safe,
                 dp_aware=bool(kwargs.get('dp_aware', False)) and _heavy_ok,
+                # Experimental zero quotient is limited to the classic path.
+                contract_zero_cost=(kwargs.get('contract_zero_cost', False)
+                                    and _heavy_ok and type(self) is SteinerProblem),
             )
             if self.reduction_tracker.terminal_merges or self.reduction_tracker.added_terminals:
                 # Contractions merged terminals away (and the SL test may have
