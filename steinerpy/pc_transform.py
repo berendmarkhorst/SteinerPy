@@ -516,6 +516,51 @@ def pcstp_steiner_candidate(graph, node_prizes: Dict,
     return list(tree.edges()), list(tree.nodes())
 
 
+def _strong_prune_tree(tree, node_prizes: Dict, weight: str = "weight"):
+    """Return the best connected subtree (or empty tree) of an undirected forest.
+
+    Maximize collected prizes minus edge costs, including signed costs/prizes.
+    Each connected subtree has one highest vertex in an arbitrary rooting;
+    testing every vertex as that highest vertex avoids rerooting. The iterative
+    dynamic program and reconstruction take O(n) time and space. This is only
+    for unrooted PCSTP, without compulsory vertices or other side constraints.
+    """
+    parent, order = {}, []
+    for root in tree:
+        if root in parent:
+            continue
+        parent[root] = root
+        stack = [root]
+        while stack:
+            v = stack.pop()
+            order.append(v)
+            for u in tree[v]:
+                if u not in parent:
+                    parent[u] = v
+                    stack.append(u)
+
+    payoff = {v: node_prizes.get(v, 0) for v in order}
+    best, best_payoff = None, 0
+    for v in reversed(order):
+        if payoff[v] > best_payoff:
+            best, best_payoff = v, payoff[v]
+        u = parent[v]
+        if u != v:
+            payoff[u] += max(0, payoff[v] - tree[u][v].get(weight, 1))
+
+    if best is None:
+        return [], []
+    edges, nodes, stack = [], [], [best]
+    while stack:
+        v = stack.pop()
+        nodes.append(v)
+        for u in tree[v]:
+            if parent[u] == v and payoff[u] > tree[v][u].get(weight, 1):
+                edges.append((v, u))
+                stack.append(u)
+    return edges, nodes
+
+
 def refine_pcstp_tree(graph, edges, nodes, node_prizes: Dict,
                       weight: str = "weight") -> Tuple[List[Tuple], List, float]:
     """Local-search cleanup of a feasible PCSTP tree (forgo-prize objective).
@@ -529,8 +574,9 @@ def refine_pcstp_tree(graph, edges, nodes, node_prizes: Dict,
       objective by ``p(v) - dist`` and is the move that *adds* missing prizes);
     * **MST** — recompute a minimum spanning tree over the spanned vertices so
       cheaper chords replace the path-union's redundant edges;
-    * **leaf pruning** — drop any leaf whose prize is below its connection cost
-      (non-prize Steiner leaves always qualify).
+    * **strong pruning** — retain the most profitable connected subtree of the
+      MST, dropping whole unprofitable branches even when their leaves pay for
+      their own incident edges (the tree DP also used by ``pcst_fast``).
 
     Every move is non-increasing in the objective, so the result is never worse
     than the input tree. ``edges``/``nodes`` are the current tree (in ``graph``);
@@ -552,13 +598,14 @@ def refine_pcstp_tree(graph, edges, nodes, node_prizes: Dict,
 
     # Greedy insertion needs shortest paths, so it is only sound with nonnegative
     # edge costs (true for classic PCSTP). The MWCS->PCSTP transform yields some
-    # negative-cost edges; there we keep only the MST + leaf-prune moves, which are
+    # negative-cost edges; there we keep only the MST + subtree-prune moves, which are
     # valid for any signs.
     has_neg = any(d.get(weight, 1) < 0 for _, _, d in graph.edges(data=True))
 
     cur_edges = [e for e in edges if e[0] in verts and e[1] in verts]
     cur_obj = objective(cur_edges, verts)
     for _ in range(2 * graph.number_of_nodes() + 2):  # bounded fixpoint
+        trial_verts = set(verts)
         # 1) greedy insertion of profitable prize nodes (nonnegative costs only)
         if not has_neg:
             dist, paths = nx.multi_source_dijkstra(graph, set(verts), weight=weight)
@@ -567,25 +614,17 @@ def refine_pcstp_tree(graph, edges, nodes, node_prizes: Dict,
                     continue
                 d = dist.get(v)
                 if d is not None and p > d + 1e-12:
-                    verts.update(paths[v])
+                    trial_verts.update(paths[v])
         # 2) MST over the spanned vertices (single node -> empty tree)
-        tree = nx.minimum_spanning_tree(graph.subgraph(verts), weight=weight)
-        # 3) prune unprofitable leaves to a fixpoint
-        changed = True
-        while changed:
-            changed = False
-            for v in list(tree.nodes()):
-                if tree.degree(v) == 1:
-                    u = next(iter(tree[v]))
-                    if node_prizes.get(v, 0) < tree[u][v].get(weight, 1) - 1e-12:
-                        tree.remove_node(v)
-                        changed = True
-        verts = set(tree.nodes())
-        cur_edges = list(tree.edges())
-        new_obj = objective(cur_edges, verts)
-        if new_obj < cur_obj - 1e-9:
-            cur_obj = new_obj
-        else:
+        tree = nx.minimum_spanning_tree(graph.subgraph(trial_verts), weight=weight)
+        # 3) optimize over all connected subtrees, including singleton/empty
+        new_edges, new_nodes = _strong_prune_tree(tree, node_prizes, weight)
+        new_obj = objective(new_edges, new_nodes)
+        if new_obj > cur_obj:
+            break
+        improved = new_obj < cur_obj - 1e-9
+        cur_edges, verts, cur_obj = new_edges, set(new_nodes), new_obj
+        if not improved or not verts:
             break
     return cur_edges, sorted(verts, key=str), objective(cur_edges, verts)
 
