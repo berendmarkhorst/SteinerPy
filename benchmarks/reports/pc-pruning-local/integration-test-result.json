@@ -1,0 +1,37 @@
+{
+  "purpose": "Separate integration compatibility check; not a matched benchmark observation",
+  "main_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+  "pruning_commit": "e688a7c1461e229824f8fbc709462ce0b4fdfb2c",
+  "pruning_base_commit": "626bfd62947d89b91ee5a4be01048d4d5fc5eea4",
+  "patch_sha256": "8c83b71394f1bdfb76d8de9e24fc25f208ef1514234328e25dc2e675ee3b7d98",
+  "snapshot_manifest_sha256": "a8e71566142e8c7de7f798673e085b62fd4f16d34b46e8c0f3545d234572f783",
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 STEINERPY_THREADS=1 STEINERPY_REDUCE_JOBS=1 STEINERPY_ASCENT_JOBS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python3 -m pytest -q -o addopts='' tests/test_pc_strong_pruning.py tests/test_pc_transform.py tests/test_pc_reductions.py tests/test_directed_pc.py tests/test_nonnegative_costs.py tests/test_mwcsb.py",
+  "cwd": "isolated no-git integration snapshot",
+  "tests": [
+    "tests/test_pc_strong_pruning.py",
+    "tests/test_pc_transform.py",
+    "tests/test_pc_reductions.py",
+    "tests/test_directed_pc.py",
+    "tests/test_nonnegative_costs.py",
+    "tests/test_mwcsb.py"
+  ],
+  "exit_code": 0,
+  "passed": 577,
+  "failed": 0,
+  "skipped": 0,
+  "pytest_seconds": 3.8,
+  "stdout_completion_excerpt": "577 passed in 3.80s",
+  "stdout_capture_note": "Completion excerpt recorded from execution tool output; full progress stream was not separately persisted.",
+  "source_and_test_hashes": {
+    "steinerpy/objects.py": "1a92cfddefaa210616015ae5f757e7adb89659312b55147e8cad4507d03ef744",
+    "steinerpy/pc_transform.py": "a1c7ef1364c29fa737c0767eae691fac5cf6c8f925d35e09625820c3584cca64",
+    "steinerpy/dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de",
+    "tests/test_pc_strong_pruning.py": "d19d98b19e3b1a53ef5bd88f8b197cd78434e9c8140e98cfbb198be84d74c872",
+    "tests/test_pc_transform.py": "d9fc21a6cd4b82b1baa6160c4e3481e250774dbeffe769ea3fa97b353c772cb3",
+    "tests/test_pc_reductions.py": "8514a1d213dab7ecc3065f54a8b33c7e9d95ac8078abaa1c48b137cc6507fb75",
+    "tests/test_directed_pc.py": "195446220d07cc20e3e6443e9fa2738e85103fc1ba73a40cfc8f3c449d3b02b2",
+    "tests/test_nonnegative_costs.py": "7f253f1a91936b708723e8d365f98c9ac0bd01a8fd480d8a8ddf5325bf263c42",
+    "tests/test_mwcsb.py": "d143d15b44156822111600fe9454d5bd04cf314297633a845ae9c6669f6133c0"
+  },
+  "all_snapshot_files_unchanged_after_tests": true
+}
