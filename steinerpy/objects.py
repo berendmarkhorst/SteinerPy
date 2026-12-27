@@ -276,7 +276,7 @@ class BaseSteinerProblem:
         no budget/degree/hop modifier.  It is exponential in the terminal count
         so it is only auto-selected for at most
         :func:`~steinerpy.dreyfus_wagner.dw_max_terminals` terminals (default
-        10, ``STEINERPY_DW_MAX_TERMINALS`` overrides, ``0`` disables), with a
+        11, ``STEINERPY_DW_MAX_TERMINALS`` overrides, ``0`` disables), with a
         memory guard on ``2^(k-1)`` label arrays of length ``n``.
         """
         if isinstance(self.graph, nx.DiGraph):

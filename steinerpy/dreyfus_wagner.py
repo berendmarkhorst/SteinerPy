@@ -5,8 +5,8 @@ Erickson–Monma–Veinott (1987) formulation: labels ``l(S, v)`` — the cost o
 minimum Steiner tree spanning terminal subset ``S`` plus vertex ``v`` — are
 computed by *merging* two complementary sub-labels at ``v`` and *growing*
 merged labels along shortest paths.  Complexity ``O(3^k · n + 2^k · (m + n log
-n))`` for ``k`` terminals, which for small ``k`` (roughly ``k <= 10``) solves
-the instance outright, far faster than any ILP.  This DP + reductions is the
+n))`` for ``k`` terminals, which for small ``k`` (roughly ``k <= 11``) solves
+the instance outright and can avoid ILP overhead.  This DP + reductions is the
 approach behind the winning solvers of the PACE 2018 Steiner tree challenge.
 
 The implementation is vectorised: the merge step is elementwise ``numpy`` over
@@ -47,7 +47,7 @@ def dw_max_terminals() -> int:
             return max(0, int(env))
         except ValueError:
             pass
-    return 10
+    return 11
 
 
 def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight"

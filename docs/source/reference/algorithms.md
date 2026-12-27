@@ -157,7 +157,7 @@ For classic tree/forest preprocessing, two restrictions apply:
 For a plain (undirected, single-group, unconstrained) Steiner tree with few terminals, the exact [Dreyfus–Wagner (1971)](https://doi.org/10.1002/net.3230010302) dynamic program — in the [Erickson–Monma–Veinott (1987)](https://doi.org/10.1287/moor.12.4.634) formulation — solves the reduced instance outright, bypassing the ILP entirely.
 This is the reductions + DP recipe of the winning PACE 2018 solvers; it is `O(3^k)` in the terminal count `k` but only linearithmic in the graph size, so its usefulness depends strongly on the terminal count.
 
-It is auto-selected after preprocessing whenever the (reduced) terminal count is at most `STEINERPY_DW_MAX_TERMINALS` (default `10`; `0` disables) and returns the identical optimum with `gap == 0.0`. Compatible legacy terminal-leaf and rectilinear adapters can also use this path; general feature composition and group problems use their own formulations.
+It is auto-selected after preprocessing whenever the (reduced) terminal count is at most `STEINERPY_DW_MAX_TERMINALS` (default `11`; `0` disables) and returns the identical optimum with `gap == 0.0`. Compatible legacy terminal-leaf and rectilinear adapters can also use this path; general feature composition and group problems use their own formulations. The existing label-array memory guard also applies. The DP does not currently enforce `time_limit` internally. Set `STEINERPY_DW_MAX_TERMINALS=0` to disable this path; enforce a hard end-to-end deadline with external process supervision.
 
 (uniform-edge-costs)=
 ## Uniform edge costs
