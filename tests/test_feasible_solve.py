@@ -161,3 +161,33 @@ def test_classic_prizes_with_hops_use_the_constrained_model():
     assert not problem._pc_eligible()
     solution = problem.get_solution(exact=False)
     assert solution.edges == []
+
+
+def test_first_feasible_repeats_connectivity_separation(monkeypatch):
+    monkeypatch.setenv("STEINERPY_LP_CUT_ROUNDS", "0")
+    graph = nx.Graph()
+    graph.add_weighted_edges_from([
+        ("r", "s", 1), ("s", "t", 100),
+        ("t", "u", 1), ("u", "v", 1), ("v", "t", 1),
+    ])
+    problem = SteinerProblem(
+        graph, [["r", "s", "t", "u"]], max_degree=2, preprocess=False)
+    separated = []
+    original = mm.find_violated_cuts
+
+    def record(*args, **kwargs):
+        cuts = original(*args, **kwargs)
+        separated.append(len(cuts))
+        return cuts
+
+    monkeypatch.setattr(mm, "find_violated_cuts", record)
+    solution = problem.get_solution(exact=False, time_limit=10)
+    selected = nx.Graph(solution.edges)
+    assert {"r", "s", "t", "u"} <= set(selected)
+    assert nx.is_connected(selected)
+    assert selected.has_edge("s", "t")
+    assert max(dict(selected.degree()).values()) <= 2
+    assert solution.objective == sum(graph.edges[e]["weight"] for e in solution.edges)
+    assert solution.objective >= 102
+    assert any(separated) and separated[-1] == 0
+    assert problem.cut_stats["solve_rounds"] > 1
