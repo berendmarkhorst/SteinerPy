@@ -1293,7 +1293,7 @@ def _long_edge_for_vertex(v0):
     nbrs = adj.get(v0, ())
     if not nbrs:
         return ()
-    cmax = max(c for _w, c in nbrs)
+    pending = sorted(nbrs, key=lambda pair: pair[1])
     dist = {v0: 0.0}
     # Heap entries carry a sequence tiebreaker: node labels of mixed types
     # (e.g. the group-Steiner super-terminal strings next to int nodes) are not
@@ -1305,7 +1305,11 @@ def _long_edge_for_vertex(v0):
         d, _seq, x = heapq.heappop(pq)
         if d > dist.get(x, float("inf")):
             continue
-        if d >= cmax:                       # no cheaper detour for any incident edge
+        # A tentative distance already certifies a concrete cheaper path.
+        # Only unresolved incident edges can justify searching farther.
+        while pending and dist.get(pending[-1][0], float("inf")) < pending[-1][1] - eps:
+            pending.pop()
+        if not pending or d >= pending[-1][1] - eps:
             break
         settled += 1
         for y, c in adj.get(x, ()):
@@ -1357,8 +1361,10 @@ def long_edge_deletions(G: nx.Graph, weight: str = "weight",
     one cost-bounded Dijkstra **per vertex** ``v0`` (not per edge) settles every
     neighbour, and any incident edge ``{v0, w}`` whose neighbour is reached more
     cheaply than ``c({v0, w})`` is deleted.  The search is bounded by ``v0``'s
-    largest incident edge cost (no cheaper detour for any incident edge can lie
-    beyond it) and by ``max_settle`` nodes.  This is ``O(n)`` bounded Dijkstras
+    largest unresolved incident edge cost: once a concrete cheaper path is
+    found, that edge no longer extends the search. With non-negative costs,
+    no future relaxation below the next queue distance is possible. The
+    existing ``max_settle`` node cap is unchanged. This is ``O(n)`` bounded Dijkstras
     instead of ``O(m)``, and stays valid for the Steiner *forest*.
 
     The per-vertex tests are independent, so on large graphs they are run across

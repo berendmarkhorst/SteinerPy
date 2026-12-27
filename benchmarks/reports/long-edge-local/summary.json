@@ -1,0 +1,128 @@
+[
+  {
+    "case": "track1-001",
+    "label": "baseline",
+    "observations": 2,
+    "valid": 2,
+    "proved": 2,
+    "status_counts": {
+      "optimal": 2
+    },
+    "median_wall_seconds": 0.3865370829953463,
+    "max_peak_rss_mb": 78.578125,
+    "objectives": [
+      503.0
+    ],
+    "reduced_terminals": [
+      1
+    ],
+    "dp_executed": 0,
+    "median_preprocess_seconds": 0.009917916504491586,
+    "median_solve_seconds": 2.285449590999633e-05
+  },
+  {
+    "case": "track1-001",
+    "label": "long-edge",
+    "observations": 2,
+    "valid": 2,
+    "proved": 2,
+    "status_counts": {
+      "optimal": 2
+    },
+    "median_wall_seconds": 0.3852554374971078,
+    "max_peak_rss_mb": 78.609375,
+    "objectives": [
+      503.0
+    ],
+    "reduced_terminals": [
+      1
+    ],
+    "dp_executed": 0,
+    "median_preprocess_seconds": 0.009899750002659857,
+    "median_solve_seconds": 2.4083499738480896e-05
+  },
+  {
+    "case": "track1-052",
+    "label": "baseline",
+    "observations": 2,
+    "valid": 2,
+    "proved": 2,
+    "status_counts": {
+      "optimal": 2
+    },
+    "median_wall_seconds": 23.90667356249469,
+    "max_peak_rss_mb": 165.390625,
+    "objectives": [
+      25.0
+    ],
+    "reduced_terminals": [
+      10
+    ],
+    "dp_executed": 2,
+    "median_preprocess_seconds": 23.102981916992576,
+    "median_solve_seconds": 0.2691414584987797
+  },
+  {
+    "case": "track1-052",
+    "label": "long-edge",
+    "observations": 2,
+    "valid": 2,
+    "proved": 2,
+    "status_counts": {
+      "optimal": 2
+    },
+    "median_wall_seconds": 18.983980604498356,
+    "max_peak_rss_mb": 166.671875,
+    "objectives": [
+      25.0
+    ],
+    "reduced_terminals": [
+      10
+    ],
+    "dp_executed": 2,
+    "median_preprocess_seconds": 18.149068395498034,
+    "median_solve_seconds": 0.27095368748996407
+  },
+  {
+    "case": "track2-001",
+    "label": "baseline",
+    "observations": 2,
+    "valid": 2,
+    "proved": 2,
+    "status_counts": {
+      "optimal": 2
+    },
+    "median_wall_seconds": 0.650496396003291,
+    "max_peak_rss_mb": 87.3125,
+    "objectives": [
+      1086.0
+    ],
+    "reduced_terminals": [
+      22
+    ],
+    "dp_executed": 0,
+    "median_preprocess_seconds": 0.014137499500066042,
+    "median_solve_seconds": 0.2497507915031747
+  },
+  {
+    "case": "track2-001",
+    "label": "long-edge",
+    "observations": 2,
+    "valid": 2,
+    "proved": 2,
+    "status_counts": {
+      "optimal": 2
+    },
+    "median_wall_seconds": 0.6444993125041947,
+    "max_peak_rss_mb": 87.203125,
+    "objectives": [
+      1086.0
+    ],
+    "reduced_terminals": [
+      22
+    ],
+    "dp_executed": 0,
+    "median_preprocess_seconds": 0.014470750000327826,
+    "median_solve_seconds": 0.2497521244949894
+  }
+]
