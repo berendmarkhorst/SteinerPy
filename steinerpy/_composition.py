@@ -158,11 +158,7 @@ class GroupComposition:
     def get_solution(
         self, time_limit=300, log_file="", solver="highs", threads=None, exact=True
     ):
-        """Solve exactly and expose only validated original-space results."""
-        if not exact:
-            raise NotImplementedError(
-                "Group/node-cost composition does not support heuristic-only solving."
-            )
+        """Expose validated original-space results, optionally stopping early."""
         solver = solver.lower()
         if solver not in ("highs", "gurobi"):
             raise ValueError(
@@ -171,7 +167,7 @@ class GroupComposition:
         if self.spec.budget is not None:
             from ._composition_budget import solve_budget
 
-            return solve_budget(self, time_limit, log_file, solver, threads)
+            return solve_budget(self, time_limit, log_file, solver, threads, exact=exact)
         compiled = compile_groups(self.spec)
         view = make_view(self.spec, compiled)
         builder = mm.build_model if solver == "highs" else mm.build_model_gurobi
@@ -180,6 +176,8 @@ class GroupComposition:
             view, time_limit=time_limit, logfile=log_file, threads=threads
         )
         try:
+            if not exact:
+                mm._stop_after_first_incumbent(model, solver)
             model.addConstr(sum(y1[a] for a in compiled.source_arcs) == 1)
             gap, runtime, objective, _, status = runner(
                 model, view, x, y2, z, return_status=True

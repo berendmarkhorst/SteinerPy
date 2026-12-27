@@ -82,6 +82,16 @@ def _gurobi_outcome(model, GRB) -> Tuple[str, bool]:
     return "incomplete", True
 
 
+def _stop_after_first_incumbent(model, solver):
+    """Stop MIP search early; cut separation still validates connectivity."""
+    if solver == "highs":
+        status = model.setOptionValue("mip_max_improving_sols", 1)
+        if status != hp.HighsStatus.kOk:
+            raise RuntimeError("HiGHS could not enable first-incumbent solving.")
+    else:
+        model.Params.SolutionLimit = 1
+
+
 # Separation parallelism: number of worker threads for the per-terminal min-cut
 # computations. Sparse allocation and Python processing can outweigh native
 # parallelism; use serial separation unless explicitly requested.

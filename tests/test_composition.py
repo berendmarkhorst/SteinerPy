@@ -327,8 +327,7 @@ def test_new_path_restrictions_and_repeated_solves():
         nx.path_graph(2), groups=[[0], [1]], node_costs={}, preprocess=False
     )
     assert problem.get_solution().objective == problem.get_solution().objective == 1
-    with pytest.raises(NotImplementedError, match="heuristic-only"):
-        problem.get_solution(exact=False)
+    assert problem.get_solution(exact=False).objective == 1
     assert problem.get_optimal_solutions().exhausted
     with pytest.raises(ValueError, match="Unknown solver"):
         problem.get_solution(solver="typo")

@@ -58,6 +58,46 @@ or unknown gap. If no valid incumbent exists, including an infeasible problem,
 optimality. Invalid costs or unsupported model combinations can fail earlier,
 when constructing the problem.
 
+## Stop after a feasible solution
+
+Pass `exact=False` when a feasible result is more useful than waiting for an
+optimality proof:
+
+```python
+problem = Problem(
+    nx.path_graph(6), terminals=[0],
+    node_weights={n: 1 for n in range(6)},
+    node_costs={n: 1 for n in range(6)}, node_budget=3,
+)
+solution = problem.get_solution(exact=False, time_limit=10)
+assert len(solution.selected_nodes) <= 3
+```
+
+Plain Steiner trees/forests, eligible directed trees, rectilinear problems, and
+classic PCST/MWCS retain their existing dual-ascent graph heuristics. Other
+variants use their existing constrained model, stopping MIP search after the
+first feasible incumbent. This includes groups, node costs, degree/hop limits,
+edge/node budgets, penalties, and composed features. Both HiGHS and Gurobi are
+supported where the corresponding exact API supports them; the legacy penalty
+model remains HiGHS-only.
+
+Connectivity cuts and original-space validation still apply: an incumbent from
+an incomplete cut model is not returned until connectivity is checked. Coverage
+problems skip the second cost-minimization phase. Partial/full-terminal models
+enforce leaf constraints directly because their legacy Big-M preference alone
+does not guarantee leaves in an early incumbent.
+
+`exact=False` may return a lower-quality solution, sometimes only mandatory
+roots, and is not guaranteed to be faster. `time_limit` still applies to the
+solver. A missing feasible incumbent raises `RuntimeError`; it is not a proof of
+infeasibility. Only a genuine proof permits `gap == 0`; otherwise the gap may be
+unknown (`math.inf`). A later call with `exact=True` starts a fresh exact solve.
+
+The solver limits are HiGHS's
+[`mip_max_improving_sols`](https://ergo-code.github.io/HiGHS/dev/options/definitions/#mip_max_improving_sols)
+and Gurobi's
+[`SolutionLimit`](https://docs.gurobi.com/projects/optimizer/en/current/reference/parameters.html#solutionlimit).
+
 ## Enumerating multiple optimal solutions
 
 Use `get_optimal_solutions()` when you need distinct selections with the same

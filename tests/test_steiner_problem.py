@@ -793,8 +793,7 @@ def test_pc_transform_rejects_nonzero_penalty():
     prob = PrizeCollectingProblem(g, [[2]], prizes, penalty_cost=5)
     with pytest.raises(NotImplementedError):
         prob.get_solution(pc_transform=True)
-    with pytest.raises(NotImplementedError):
-        prob.get_solution(exact=False)
+    assert isinstance(prob.get_solution(exact=False), PrizeCollectingSolution)
 
 
 def test_pc_transform_rejects_penalty_budget():

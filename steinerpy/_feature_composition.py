@@ -236,15 +236,15 @@ class FeatureComposition:
     def get_solution(
         self, time_limit=300, log_file="", solver="highs", threads=None, exact=True
     ):
-        if not exact:
-            raise NotImplementedError(
-                "Feature composition does not support heuristic-only solving."
-            )
         model = SelectionModel(self.spec, solver, time_limit, log_file, threads)
         try:
+            if not exact:
+                from .mathematical_model import _stop_after_first_incumbent
+                _stop_after_first_incumbent(model.model, model.solver)
             coverage = self.configure(model)
             result, gap, runtime = solve_selection(
-                model, coverage if self.coverage_mode else [], self.decode, time_limit
+                model, coverage if self.coverage_mode else [], self.decode, time_limit,
+                exact=exact,
             )
             return self.solution(result, gap, runtime)
         finally:
