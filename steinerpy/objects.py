@@ -172,6 +172,7 @@ class BaseSteinerProblem:
                 contract=bool(ct_opt) and _heavy_ok,
                 bound_based=bool(bb_opt) and _heavy_ok,
                 enumeration_safe=self.enumeration_safe,
+                dp_aware=bool(kwargs.get('dp_aware', False)) and _heavy_ok,
                 # Experimental zero quotient is limited to the classic path.
                 contract_zero_cost=(kwargs.get('contract_zero_cost', False)
                                     and _heavy_ok and type(self) is SteinerProblem),
@@ -292,18 +293,10 @@ class BaseSteinerProblem:
             return False
         if getattr(self, 'hop_limit', None) is not None:
             return False
-        from ._fastgraph import HAS_SCIPY
-        if not HAS_SCIPY:
-            return False
-        from .dreyfus_wagner import dw_max_terminals
-        k = len(set(self.terminal_groups[0]))
-        if k < 2 or k > dw_max_terminals():
-            return False
-        # One label array per subset, plus bounded reconstruction temporaries;
-        # keep the exponential footprint modest.
-        if (1 << (k - 1)) * (self.graph.number_of_nodes() + 1) > 50_000_000:
-            return False
-        return True
+        from .dreyfus_wagner import dw_size_eligible
+        return dw_size_eligible(
+            self.graph.number_of_nodes(), len(set(self.terminal_groups[0]))
+        )
 
     def _fixed_cost(self) -> float:
         """Cost of edges fixed into every solution by terminal contraction.

@@ -16,6 +16,7 @@ _COMMON_OPTIONS = {
     "dual_ascent",
     "da_reduce",
     "heavy",
+    "dp_aware",
     "special_distance",
     "long_edge",
     "replace_nodes",

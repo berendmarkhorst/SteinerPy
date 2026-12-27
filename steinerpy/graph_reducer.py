@@ -456,6 +456,22 @@ def _sph_upper_bound(G: nx.Graph, terminals, weight: str) -> float:
         return float("inf")
 
 
+def _terminal_mst_upper_bound(tmst, terminals) -> float:
+    """Bound from a fresh ``_terminal_mst`` (``inf`` for incomplete data).
+
+    Each MST edge represents a path in the current graph. Their union spans
+    the terminals and contains a feasible tree costing no more than this sum.
+    """
+    if (tmst is None or tmst.is_directed() or tmst.is_multigraph()
+            or not terminals or set(tmst) != set(terminals)
+            or not nx.is_tree(tmst)):
+        return float("inf")
+    costs = [d.get("weight", float("inf")) for _u, _v, d in tmst.edges(data=True)]
+    if any(not (0 <= cost < float("inf")) for cost in costs):
+        return float("inf")
+    return sum(costs)
+
+
 def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
                           vor, tmst=None, eps: float = 1e-9
                           ) -> Tuple[OrderedSet, OrderedSet]:
@@ -470,12 +486,16 @@ def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
     * any minimum Steiner tree through edge ``e = {u, w}`` costs at least
       ``c(e) + d1(u) + d1(w) + R``.
 
-    A node/edge whose bound strictly exceeds a *feasible* upper bound (a
-    Mehlhorn SPH tree on the current graph) is in no needed optimal solution
-    and is deleted (a vertex appearing only as a removable zero-cost leaf of
-    some optimum is likewise safe to delete).  Distances here are lower
+    A node/edge whose bound strictly exceeds a *feasible* upper bound is in
+    no needed optimal solution and is deleted (a vertex appearing only as a
+    removable zero-cost leaf of some optimum is likewise safe to delete).
+    Distances here are lower
     bounds by construction, so the test requires the Voronoi data to be
-    **fresh** for the current graph.  Single terminal group only.
+    **fresh** for the current graph. ``tmst``, when supplied, must likewise be
+    a fresh :func:`_terminal_mst`: its summed path costs give a cheap upper
+    bound, potentially weaker than the Mehlhorn SPH fallback. Both bounds
+    concern the reduced graph, excluding any already fixed cost. Single
+    terminal group only.
 
     (The Lemma-14 terminal-MST strengthening of the master thesis is NOT
     implemented: its cost function on the terminal graph is not recoverable
@@ -494,7 +514,9 @@ def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
         return OrderedSet(), OrderedSet()
     d1, b1, d2, _b2 = vor
 
-    ub = _sph_upper_bound(G, terminals, weight)
+    ub = _terminal_mst_upper_bound(tmst, terminals)
+    if not (ub < float("inf")):
+        ub = _sph_upper_bound(G, terminals, weight)
     if not (ub < float("inf")):
         return OrderedSet(), OrderedSet()
 
@@ -672,7 +694,8 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                      special_distance: bool = False, long_edge: bool = False,
                      max_settle: int = 2000, replace_nodes: bool = False,
                      contract: bool = False, bound_based: bool = False,
-                     enumeration_safe: bool = False, contract_zero_cost: bool = False
+                     enumeration_safe: bool = False, dp_aware: bool = False,
+                     contract_zero_cost: bool = False
                      ) -> Tuple[nx.Graph, ReductionTracker]:
     """Apply the structural (and, optionally, heavy) reductions to a fixpoint.
 
@@ -709,6 +732,12 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
         degree-1 case still fires (see below).
     :param bound_based: enable the BND node/edge deletions
         (:func:`bound_based_deletions`; Steiner **tree** only).
+    :param dp_aware: experimental early stop before expensive deletion and
+        replacement tests once structural/terminal reductions leave a graph
+        eligible for the exact few-terminal DP. Uses the same terminal and
+        memory limits as solve dispatch; off by default. Skipped for forests
+        and enumeration-safe preprocessing. The caller must disable it for
+        budget/degree/hop modifiers. Does not force DP at solve time.
     :param contract_zero_cost: opt into an initial zero-cost component quotient
         (nonnegative, simple undirected Steiner tree only). Skipped for multiple
         terminal groups and enumeration. Original terminals and selected boundary
@@ -835,6 +864,11 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                                      contract_terminals=True)
                 if sd_on or rn_on or bnd_on:
                     vor, tmst, bott, mst_weights = _build_terminal_data()
+
+        if dp_aware and single_group and not enumeration_safe:
+            from .dreyfus_wagner import dw_size_eligible
+            if dw_size_eligible(reduced_graph.number_of_nodes(), len(all_terminals)):
+                break
 
         # Sound edge deletions (every deleted edge is provably in no optimal
         # solution). Applied with an undo log; a connectivity guard reverts the

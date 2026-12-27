@@ -107,6 +107,23 @@ It composes with `da_reduce=True` and `dual_ascent=True`:
 Problem(graph, terminals=terminals, da_reduce=True, dual_ascent=True)
 ```
 
+Experimental `dp_aware=True` stops the heavy deletion/replacement rounds after
+structural and terminal reductions reach the existing few-terminal DP limits:
+
+```python
+Problem(graph, terminals=terminals, dp_aware=True).get_solution()
+```
+
+This policy is off by default. It requires SciPy, a plain undirected single
+tree, and the same terminal-count and label-memory guards as solve dispatch.
+It is inactive for enumeration-safe preprocessing and budget/degree/hop
+modifiers. It can leave a larger graph, and does not force the later solve to
+use DP: heuristic mode, an environment change disabling DP, or an infeasible
+DP result retain their existing solve paths. Explicit heavy-test flags still
+select which tests run when the early-stop condition is not met;
+`dp_aware=False` retains the full requested reduction stack. Explicit
+`da_reduce=True` still runs its separate dual-ascent reduction afterwards.
+
 ## Terminal contraction
 
 Four *inclusion* tests run alongside the deletion tests (on by default, `contract_terminals=False` opts out; Steiner tree only):
