@@ -44,7 +44,53 @@ def test_dw_max_terminals_env(monkeypatch):
     monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "13")
     assert dw_max_terminals() == 13
     monkeypatch.delenv("STEINERPY_DW_MAX_TERMINALS")
-    assert dw_max_terminals() == 10  # default
+    assert dw_max_terminals() == 11  # default
+    monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "invalid")
+    assert dw_max_terminals() == 11
+
+
+def test_default_eleven_terminal_dp_and_override(monkeypatch):
+    monkeypatch.delenv("STEINERPY_DW_MAX_TERMINALS", raising=False)
+    graph = nx.star_graph(11)
+    nx.set_edge_attributes(graph, 1, "weight")
+    # Costlier terminal-to-terminal edges keep this from being a trivial tree.
+    graph.add_edges_from((i, i % 11 + 1, {"weight": 3}) for i in range(1, 12))
+    problem = SteinerProblem(graph, [list(range(1, 12))], preprocess=False)
+    assert problem._dw_eligible()
+    import steinerpy.dreyfus_wagner as dw_module
+    original = dw_module.dreyfus_wagner
+    calls = []
+
+    def record(*args, **kwargs):
+        calls.append(True)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(dw_module, "dreyfus_wagner", record)
+    solution = problem.get_solution(decompose=False)
+    assert calls == [True]
+    assert solution.objective == pytest.approx(11)
+    assert solution.gap == 0
+    assert _spans(solution.original_selected_edges, range(1, 12))
+    assert _edge_cost(graph, solution.original_selected_edges) == pytest.approx(11)
+
+    monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "10")
+    assert not problem._dw_eligible()
+    monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "0")
+    assert not problem._dw_eligible()
+
+
+def test_default_terminal_boundary_and_memory_guard(monkeypatch):
+    monkeypatch.delenv("STEINERPY_DW_MAX_TERMINALS", raising=False)
+    graph = nx.complete_graph(12)
+    problem = SteinerProblem(graph, [list(range(12))], preprocess=False)
+    assert not problem._dw_eligible()
+    problem.terminal_groups = [list(range(11))]
+    assert problem._dw_eligible()
+    # Check the existing label cap without constructing a large graph.
+    monkeypatch.setattr(problem.graph, "number_of_nodes", lambda: 48_827)
+    assert problem._dw_eligible()
+    monkeypatch.setattr(problem.graph, "number_of_nodes", lambda: 48_828)
+    assert not problem._dw_eligible()
 
 
 def test_trivial_cases():

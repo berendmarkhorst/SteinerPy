@@ -1,0 +1,86 @@
+{
+  "baseline": {
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+    },
+    "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+    "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+    "reference_manifest_sha256": {
+      "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+      "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+      "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+    },
+    "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+    "selection_sha256": "c6a87aa82bb940b8e075966b9d1436472d30bf4adad155778bc4617b4905cdfc",
+    "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+    "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "networkx": "3.5",
+      "numpy": "2.4.2",
+      "scipy": "1.17.0",
+      "highspy": "1.12.0",
+      "psutil": "7.0.0"
+    },
+    "thread_environment": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONHASHSEED": "0",
+      "STEINERPY_THREADS": "1",
+      "STEINERPY_REDUCE_JOBS": "1",
+      "STEINERPY_ASCENT_JOBS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1"
+    },
+    "dp_environment": null,
+    "time_limit": 30,
+    "rss_gb": 4
+  },
+  "default11": {
+    "source_commit": "e1d4cf53b009df14af055025711d779ce55f6047",
+    "source_hashes": {
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "objects.py": "caf8eb4d27fb8e704f8eda807b71ba4c91290b62bc6e436b3b33dff71ac16039",
+      "dreyfus_wagner.py": "4cd81b9e6983e4d509527a10312291a6d10160e458b9b011dd7a5167fc2494c4"
+    },
+    "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+    "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+    "reference_manifest_sha256": {
+      "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+      "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+      "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+    },
+    "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+    "selection_sha256": "c6a87aa82bb940b8e075966b9d1436472d30bf4adad155778bc4617b4905cdfc",
+    "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+    "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "networkx": "3.5",
+      "numpy": "2.4.2",
+      "scipy": "1.17.0",
+      "highspy": "1.12.0",
+      "psutil": "7.0.0"
+    },
+    "thread_environment": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONHASHSEED": "0",
+      "STEINERPY_THREADS": "1",
+      "STEINERPY_REDUCE_JOBS": "1",
+      "STEINERPY_ASCENT_JOBS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1"
+    },
+    "dp_environment": null,
+    "time_limit": 30,
+    "rss_gb": 4
+  }
+}

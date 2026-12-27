@@ -1,0 +1,184 @@
+[
+  {
+    "cohort": "new_11",
+    "label": "baseline",
+    "cases": 12,
+    "observations": 24,
+    "accepted_certificates": 20,
+    "reference_optimal": 20,
+    "solver_proven_optimal": 16,
+    "status_counts": {
+      "optimal": 20,
+      "error": 2,
+      "timeout": 2
+    },
+    "failures": [
+      {
+        "case": "track1-067",
+        "repeat": 1,
+        "status": "error",
+        "phase": "solve",
+        "error": "RuntimeError: Exact solve stopped before finding a connectivity-valid feasible incumbent."
+      },
+      {
+        "case": "track1-067",
+        "repeat": 2,
+        "status": "error",
+        "phase": "solve",
+        "error": "RuntimeError: Exact solve stopped before finding a connectivity-valid feasible incumbent."
+      },
+      {
+        "case": "track1-079",
+        "repeat": 1,
+        "status": "timeout",
+        "phase": "solve",
+        "error": null
+      },
+      {
+        "case": "track1-079",
+        "repeat": 2,
+        "status": "timeout",
+        "phase": "solve",
+        "error": null
+      }
+    ]
+  },
+  {
+    "cohort": "new_11",
+    "label": "default11",
+    "cases": 12,
+    "observations": 24,
+    "accepted_certificates": 24,
+    "reference_optimal": 24,
+    "solver_proven_optimal": 24,
+    "status_counts": {
+      "optimal": 24
+    },
+    "failures": []
+  },
+  {
+    "cohort": "prior_known_11",
+    "label": "baseline",
+    "cases": 1,
+    "observations": 2,
+    "accepted_certificates": 0,
+    "reference_optimal": 0,
+    "solver_proven_optimal": 0,
+    "status_counts": {
+      "timeout": 2
+    },
+    "failures": [
+      {
+        "case": "track3-001",
+        "repeat": 1,
+        "status": "timeout",
+        "phase": "solve",
+        "error": null
+      },
+      {
+        "case": "track3-001",
+        "repeat": 2,
+        "status": "timeout",
+        "phase": "solve",
+        "error": null
+      }
+    ]
+  },
+  {
+    "cohort": "prior_known_11",
+    "label": "default11",
+    "cases": 1,
+    "observations": 2,
+    "accepted_certificates": 2,
+    "reference_optimal": 2,
+    "solver_proven_optimal": 2,
+    "status_counts": {
+      "optimal": 2
+    },
+    "failures": []
+  },
+  {
+    "cohort": "control_10",
+    "label": "baseline",
+    "cases": 2,
+    "observations": 4,
+    "accepted_certificates": 4,
+    "reference_optimal": 4,
+    "solver_proven_optimal": 4,
+    "status_counts": {
+      "optimal": 4
+    },
+    "failures": []
+  },
+  {
+    "cohort": "control_10",
+    "label": "default11",
+    "cases": 2,
+    "observations": 4,
+    "accepted_certificates": 4,
+    "reference_optimal": 4,
+    "solver_proven_optimal": 4,
+    "status_counts": {
+      "optimal": 4
+    },
+    "failures": []
+  },
+  {
+    "cohort": "control_12",
+    "label": "baseline",
+    "cases": 2,
+    "observations": 4,
+    "accepted_certificates": 2,
+    "reference_optimal": 2,
+    "solver_proven_optimal": 0,
+    "status_counts": {
+      "optimal": 2,
+      "error": 2
+    },
+    "failures": [
+      {
+        "case": "track1-080",
+        "repeat": 1,
+        "status": "error",
+        "phase": "solve",
+        "error": "RuntimeError: Exact solve stopped before finding a connectivity-valid feasible incumbent."
+      },
+      {
+        "case": "track1-080",
+        "repeat": 2,
+        "status": "error",
+        "phase": "solve",
+        "error": "RuntimeError: Exact solve stopped before finding a connectivity-valid feasible incumbent."
+      }
+    ]
+  },
+  {
+    "cohort": "control_12",
+    "label": "default11",
+    "cases": 2,
+    "observations": 4,
+    "accepted_certificates": 2,
+    "reference_optimal": 2,
+    "solver_proven_optimal": 0,
+    "status_counts": {
+      "optimal": 2,
+      "error": 2
+    },
+    "failures": [
+      {
+        "case": "track1-080",
+        "repeat": 1,
+        "status": "error",
+        "phase": "solve",
+        "error": "RuntimeError: Exact solve stopped before finding a connectivity-valid feasible incumbent."
+      },
+      {
+        "case": "track1-080",
+        "repeat": 2,
+        "status": "error",
+        "phase": "solve",
+        "error": "RuntimeError: Exact solve stopped before finding a connectivity-valid feasible incumbent."
+      }
+    ]
+  }
+]

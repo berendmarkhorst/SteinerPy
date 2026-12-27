@@ -1,0 +1,216 @@
+{
+  "id": "track1-068",
+  "track": 1,
+  "instance": "instance068.gr",
+  "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance068.gr",
+  "sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+  "instance_sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+  "reference_lower": 1200237.0,
+  "reference_upper": 1200237.0,
+  "prior_known": false,
+  "feasible": true,
+  "status": "optimal",
+  "dp_calls": [
+    {
+      "nodes": 8,
+      "edges": 11,
+      "terminals": 4
+    },
+    {
+      "nodes": 2,
+      "edges": 1,
+      "terminals": 2
+    },
+    {
+      "nodes": 69,
+      "edges": 127,
+      "terminals": 9
+    }
+  ],
+  "decompose": true,
+  "reduced_nodes": 77,
+  "reduced_edges": 139,
+  "reduced_terminals": 11,
+  "fixed_cost": 300035.0,
+  "blocks": [
+    {
+      "nodes": 8,
+      "demanded_terminals": 4
+    },
+    {
+      "nodes": 2,
+      "demanded_terminals": 2
+    },
+    {
+      "nodes": 69,
+      "demanded_terminals": 9
+    }
+  ],
+  "preprocess_seconds": 0.015517959007411264,
+  "solve_seconds": 0.008458958007395267,
+  "objective": 1200237.0,
+  "gap": 0.0,
+  "solution_edges": [
+    [
+      81,
+      31
+    ],
+    [
+      34,
+      33
+    ],
+    [
+      33,
+      82
+    ],
+    [
+      29,
+      31
+    ],
+    [
+      80,
+      29
+    ],
+    [
+      33,
+      31
+    ],
+    [
+      34,
+      38
+    ],
+    [
+      66,
+      68
+    ],
+    [
+      61,
+      63
+    ],
+    [
+      28,
+      41
+    ],
+    [
+      28,
+      38
+    ],
+    [
+      16,
+      76
+    ],
+    [
+      1,
+      68
+    ],
+    [
+      24,
+      43
+    ],
+    [
+      12,
+      75
+    ],
+    [
+      24,
+      46
+    ],
+    [
+      8,
+      74
+    ],
+    [
+      67,
+      69
+    ],
+    [
+      20,
+      48
+    ],
+    [
+      20,
+      51
+    ],
+    [
+      1,
+      73
+    ],
+    [
+      8,
+      67
+    ],
+    [
+      28,
+      79
+    ],
+    [
+      41,
+      43
+    ],
+    [
+      16,
+      53
+    ],
+    [
+      16,
+      56
+    ],
+    [
+      46,
+      48
+    ],
+    [
+      24,
+      78
+    ],
+    [
+      12,
+      58
+    ],
+    [
+      12,
+      61
+    ],
+    [
+      51,
+      53
+    ],
+    [
+      68,
+      69
+    ],
+    [
+      8,
+      63
+    ],
+    [
+      56,
+      58
+    ],
+    [
+      20,
+      77
+    ],
+    [
+      33,
+      36
+    ],
+    [
+      36,
+      83
+    ],
+    [
+      66,
+      37
+    ],
+    [
+      37,
+      84
+    ]
+  ],
+  "reference_optimal": true,
+  "solver_proven_optimal": true,
+  "reference_ratio": 1.0,
+  "worker_seconds": 0.02438287499535363,
+  "peak_rss_mb": 78.171875
+}

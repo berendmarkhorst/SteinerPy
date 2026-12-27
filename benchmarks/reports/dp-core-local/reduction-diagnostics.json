@@ -1,0 +1,140 @@
+{
+  "run_identity": {
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de"
+    },
+    "input_sha256": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+    "script_sha256": "05e09b2d782b2a02bb80a3927d1a4b8df62a6941011ebbc5acad38267bbae589",
+    "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+    "per_process_timeout_seconds": 30,
+    "environment": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONHASHSEED": "0",
+      "STEINERPY_THREADS": "1",
+      "STEINERPY_DW_MAX_TERMINALS": "10",
+      "STEINERPY_REDUCE_JOBS": "1",
+      "STEINERPY_ASCENT_JOBS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1"
+    }
+  },
+  "observations": [
+    {
+      "mode": "default",
+      "preprocess_seconds": 0.14245904199196957,
+      "original_terminals": 16,
+      "reduced_nodes": 5576,
+      "reduced_edges": 9617,
+      "reduced_terminals": [
+        112,
+        164,
+        167,
+        227,
+        241,
+        3016,
+        3019,
+        3949,
+        4101,
+        4934,
+        6168
+      ],
+      "fixed_cost": 25.0,
+      "canonical_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809",
+      "pass_counts": {
+        "_sl_pass": {
+          "calls": 1,
+          "nonempty_results": 0
+        },
+        "_nv_pass": {
+          "calls": 1,
+          "nonempty_results": 0
+        },
+        "long_edge_deletions": {
+          "calls": 1,
+          "nonempty_results": 0
+        }
+      },
+      "peak_rss_mb": 91.890625
+    },
+    {
+      "mode": "extended_rounds",
+      "preprocess_seconds": 0.25710883300052956,
+      "original_terminals": 16,
+      "reduced_nodes": 5576,
+      "reduced_edges": 9617,
+      "reduced_terminals": [
+        112,
+        164,
+        167,
+        227,
+        241,
+        3016,
+        3019,
+        3949,
+        4101,
+        4934,
+        6168
+      ],
+      "fixed_cost": 25.0,
+      "canonical_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809",
+      "pass_counts": {
+        "_sl_pass": {
+          "calls": 2,
+          "nonempty_results": 0
+        },
+        "_nv_pass": {
+          "calls": 2,
+          "nonempty_results": 0
+        },
+        "long_edge_deletions": {
+          "calls": 2,
+          "nonempty_results": 0
+        }
+      },
+      "peak_rss_mb": 91.859375
+    },
+    {
+      "mode": "dual_ascent_reduction",
+      "preprocess_seconds": 3.728908457997022,
+      "original_terminals": 16,
+      "reduced_nodes": 5576,
+      "reduced_edges": 9617,
+      "reduced_terminals": [
+        112,
+        164,
+        167,
+        227,
+        241,
+        3016,
+        3019,
+        3949,
+        4101,
+        4934,
+        6168
+      ],
+      "fixed_cost": 25.0,
+      "canonical_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809",
+      "pass_counts": {
+        "_sl_pass": {
+          "calls": 1,
+          "nonempty_results": 0
+        },
+        "_nv_pass": {
+          "calls": 1,
+          "nonempty_results": 0
+        },
+        "long_edge_deletions": {
+          "calls": 1,
+          "nonempty_results": 0
+        }
+      },
+      "peak_rss_mb": 116.140625
+    }
+  ]
+}

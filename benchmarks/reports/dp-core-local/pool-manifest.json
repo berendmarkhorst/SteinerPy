@@ -1,0 +1,320 @@
+{
+  "commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+  "cases": [
+    {
+      "case": "Track1/instance053.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance053.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance053.gr",
+      "sha256": "ebb3cf0de87b88f794dfec1e40c3786194ffd8ddd37001d1bf4d245ce052cb47",
+      "nodes": 128,
+      "edges": 227,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance054.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance054.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance054.gr",
+      "sha256": "e5e010f84ec8d5eab64f0789eaaa6c65f35f98c98d11c740e9dc681d9b286d72",
+      "nodes": 123,
+      "edges": 233,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance055.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance055.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance055.gr",
+      "sha256": "e6519cf2fec1324580a1fde66602eeb8c79881d99f0f38e92bbae19d87bd4a69",
+      "nodes": 191,
+      "edges": 302,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance056.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance056.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance056.gr",
+      "sha256": "da2b40cfbf0a165c3410e34b975945b840b8ff29bb5dfa19340154cccce45c01",
+      "nodes": 212,
+      "edges": 381,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance057.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance057.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance057.gr",
+      "sha256": "6cddf94c66faa4d326adede216e01ccfbcb18a024d3197c8c967d567056af167",
+      "nodes": 237,
+      "edges": 390,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance058.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance058.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance058.gr",
+      "sha256": "b9422acaf8591e51821d23e23ce68823036581beca4f2c5f977c94ecc1d6dc0e",
+      "nodes": 317,
+      "edges": 476,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance059.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance059.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance059.gr",
+      "sha256": "02780c3a2e5827bb5e6e9f2b8407f9ce9536d31655461afd15aaab9b20f79b9a",
+      "nodes": 278,
+      "edges": 478,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance060.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance060.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance060.gr",
+      "sha256": "165024aac055220a9d7aa51fd00ce86e597bdbad21e57d3030755b4cf53b6e34",
+      "nodes": 338,
+      "edges": 541,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance061.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance061.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance061.gr",
+      "sha256": "57a2aedc80666d35d40fbdd584cca2a1fbfd046e1f197db590a0af34a63bc0ae",
+      "nodes": 353,
+      "edges": 608,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance062.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance062.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance062.gr",
+      "sha256": "8ac661c3a68881ea8f4c5ff68d397f61da95f522a225f97ab3285c8ccb972552",
+      "nodes": 402,
+      "edges": 695,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance063.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance063.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance063.gr",
+      "sha256": "6f21ed77e2ba26656ce3b0a1c52643abeacc4d68b50d2287e239877155003d7c",
+      "nodes": 572,
+      "edges": 963,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance064.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance064.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance064.gr",
+      "sha256": "73e284afee979e962ac046c44bb79e4ef1911036c7b1101e5c26bf6d668a3483",
+      "nodes": 663,
+      "edges": 1154,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance065.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance065.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance065.gr",
+      "sha256": "2408726f7b170827c0a2059fce0f21da8cf81d3a82a225f3c3e513a2f6f713ea",
+      "nodes": 720,
+      "edges": 1269,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance066.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance066.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance066.gr",
+      "sha256": "55f081bbb4d2d8def5b393cc7345466e734bf23f3f71bae62e0d5e2fa1080632",
+      "nodes": 921,
+      "edges": 1558,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance067.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance067.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance067.gr",
+      "sha256": "1e354935adb1d95617d087e13ea8184f8b327c006f82b4459f8235a4a2d52f48",
+      "nodes": 3675,
+      "edges": 6709,
+      "terminals": 11
+    },
+    {
+      "case": "Track1/instance068.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance068.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance068.gr",
+      "sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+      "nodes": 84,
+      "edges": 149,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance069.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance069.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance069.gr",
+      "sha256": "ef3ba5eb2fd7ecbf55a3aa59bfe132dc45b865479e3573225198a0e3ba3938bf",
+      "nodes": 64,
+      "edges": 192,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance070.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance070.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance070.gr",
+      "sha256": "3f245127465a81229f19c599255a7c0977e11aa0aff5b62e9aa679fd70bd016e",
+      "nodes": 64,
+      "edges": 192,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance071.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance071.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance071.gr",
+      "sha256": "0365a9450de4f0bd50d4d16262dfdf5e132b91ddeea94aade0898e3c155ce39b",
+      "nodes": 233,
+      "edges": 386,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance072.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance072.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance072.gr",
+      "sha256": "8f934d06c21b5eb7e9a8ca4d8372f1e990afd208c71f83932c2dbba12ef6eab5",
+      "nodes": 313,
+      "edges": 532,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance073.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance073.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance073.gr",
+      "sha256": "bd4e3597117053afe34a5f5f37d9426ae2bdd875be0f3582c8108c80f3f3d57d",
+      "nodes": 386,
+      "edges": 653,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance074.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance074.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance074.gr",
+      "sha256": "a76cab35b48acd91ec31373893dba289775dc2e0096bd2bbd8c6c7d623d78381",
+      "nodes": 539,
+      "edges": 985,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance075.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance075.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance075.gr",
+      "sha256": "7c56598f90cba5a0afc31030c65bb6cae2199fa6c179835ca6c644d69bdfda10",
+      "nodes": 818,
+      "edges": 1462,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance076.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance076.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance076.gr",
+      "sha256": "6ff1101705599e2cf1bc0005d70b23d89be457006f8fd4a2c035c307e71972cc",
+      "nodes": 1704,
+      "edges": 2991,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance077.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance077.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance077.gr",
+      "sha256": "11ff101bc80fda4974bcba360ed2f5437920f24872fb4d11c9043675c0dd0808",
+      "nodes": 1981,
+      "edges": 3633,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance078.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance078.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance078.gr",
+      "sha256": "200000c6fca9aac85bbc6524e135fbe0bc181afe155d8c8cb7781acc8a13e731",
+      "nodes": 3031,
+      "edges": 5239,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance079.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance079.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance079.gr",
+      "sha256": "78067f24a6789644349e6eca11002b217a3f371878f66c50b793dbde9da95073",
+      "nodes": 4045,
+      "edges": 7094,
+      "terminals": 12
+    },
+    {
+      "case": "Track1/instance080.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance080.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track1/instance080.gr",
+      "sha256": "c7358e4798e4460c08da61453a8483f443d88cd920bab6586194a2c5423c097c",
+      "nodes": 4221,
+      "edges": 7255,
+      "terminals": 12
+    },
+    {
+      "case": "Track3/instance002.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track3/instance002.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track3/instance002.gr",
+      "sha256": "6cd5de5c7d8741d66e27ed494d1f965cb47dc0d5c7d450736e8cd10ee9d7c04b",
+      "nodes": 7998,
+      "edges": 14734,
+      "terminals": 16
+    },
+    {
+      "case": "Track3/instance003.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track3/instance003.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track3/instance003.gr",
+      "sha256": "89712dad1ac171e4c54ad2e8d655860e4fa3ad58f0295e1b360ce702d522f1bc",
+      "nodes": 8007,
+      "edges": 14743,
+      "terminals": 24
+    },
+    {
+      "case": "Track3/instance004.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track3/instance004.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track3/instance004.gr",
+      "sha256": "8aabfc9e949ccb81204c141cdf5338f2b47b478d484f5ebad8e136d765323b29",
+      "nodes": 19083,
+      "edges": 35636,
+      "terminals": 24
+    },
+    {
+      "case": "Track3/instance005.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track3/instance005.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track3/instance005.gr",
+      "sha256": "fc58080a3fdf7e7285afb5d3966bf4bdf837d70c7e2d5308166af4d51d952fa0",
+      "nodes": 8013,
+      "edges": 14749,
+      "terminals": 30
+    },
+    {
+      "case": "Track3/instance006.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track3/instance006.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track3/instance006.gr",
+      "sha256": "da585bac1953a97acb929dae5cf8392f05507d1c7cd9570b6a8ae3ab2c12b3b4",
+      "nodes": 19091,
+      "edges": 35644,
+      "terminals": 31
+    },
+    {
+      "case": "Track3/instance007.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track3/instance007.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track3/instance007.gr",
+      "sha256": "b1bc8a2a3aa13591a52260d7052a13714e232eac2d5dd788be5ff27f42825c7b",
+      "nodes": 38282,
+      "edges": 71521,
+      "terminals": 34
+    },
+    {
+      "case": "Track3/instance008.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track3/instance008.gr",
+      "url": "https://raw.githubusercontent.com/PACE-challenge/SteinerTree-PACE-2018-instances/4df73cea9c311faea7d03e6d6bffa8733c34a1aa/Track3/instance008.gr",
+      "sha256": "ea7715f5927d27ce8d5b21deaafab8fe1203b0de26af140388b9ff3e28b756d2",
+      "nodes": 8017,
+      "edges": 14753,
+      "terminals": 36
+    }
+  ]
+}
