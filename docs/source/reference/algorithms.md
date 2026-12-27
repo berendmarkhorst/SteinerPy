@@ -273,6 +273,19 @@ Unlike a pure heuristic, the returned `Solution.gap` is a valid optimality certi
 It is supported for plain Steiner tree/forest and directed problems, and raises `NotImplementedError` for the budget/degree-constrained variants.
 The default is `exact=True`; time limits can still interrupt the proof.
 
+Heuristic mode builds a predecessor-path incumbent before dual ascent and checks
+`time_limit` between ascent iterations and optional portfolio stages. A stopped
+ascent still supplies a valid lower bound. This is a cooperative budget: initial
+feasibility construction and in-progress graph routines finish before returning;
+problem construction and preprocessing happen before that budget starts.
+Heuristic ascent does not retain MIP seed cuts. The full-path Kou/Mehlhorn
+portfolio is skipped above 2,000 nodes, and Kou also skips instances with
+`n * terminal_count**2 > 4,000,000`. The PC cleanup portfolio uses the same
+node-count guard. These guards can trade candidate quality for memory; the
+returned incumbent remains feasible with a valid bound. Exact ascent retains a
+bounded seed history by default; `dual_ascent(..., cut_limit=None)` requests the
+complete history explicitly.
+
 ### Experimental primal portfolio
 
 Two stronger, independently switchable candidates are available for plain

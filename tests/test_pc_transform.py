@@ -178,10 +178,11 @@ def test_trivial_single_vertex_optimum():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("seed", range(30))
-def test_pc_transform_heuristic_valid_gap(seed):
+@pytest.mark.parametrize("time_limit", [0, 300])
+def test_pc_transform_heuristic_valid_gap(seed, time_limit):
     g, prizes = random_pcstp(seed)
     opt = brute_pcstp(g, prizes)
-    sol = PrizeCollectingProblem(g.copy(), [[0]], prizes, penalty_cost=0).get_solution(exact=False)
+    sol = PrizeCollectingProblem(g.copy(), [[0]], prizes, penalty_cost=0).get_solution(exact=False, time_limit=time_limit)
     assert sol.gap >= -1e-9                      # gap is non-negative
     assert sol.objective >= opt - 1e-6           # primal is an upper bound on the optimum (min problem)
     if abs(sol.gap) < 1e-9:                       # gap 0 certifies optimality

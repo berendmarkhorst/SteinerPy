@@ -178,10 +178,11 @@ def test_directed_pc_rooted_through_steiner_vertex():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("seed", range(15))
-def test_directed_pc_heuristic_valid_gap_unrooted(seed):
+@pytest.mark.parametrize("time_limit", [0, 300])
+def test_directed_pc_heuristic_valid_gap_unrooted(seed, time_limit):
     g, prizes = random_directed_pcstp(seed)
     opt = brute_directed_pcstp(g, prizes)
-    sol = DirectedPrizeCollectingProblem(g.copy(), prizes).get_solution(exact=False)
+    sol = DirectedPrizeCollectingProblem(g.copy(), prizes).get_solution(exact=False, time_limit=time_limit)
     assert sol.gap >= -1e-9
     assert sol.objective >= opt - 1e-6      # primal is an upper bound (min problem)
     if abs(sol.gap) < 1e-9:                  # gap 0 certifies optimality
@@ -189,10 +190,11 @@ def test_directed_pc_heuristic_valid_gap_unrooted(seed):
 
 
 @pytest.mark.parametrize("seed", range(15))
-def test_directed_pc_heuristic_valid_gap_rooted(seed):
+@pytest.mark.parametrize("time_limit", [0, 300])
+def test_directed_pc_heuristic_valid_gap_rooted(seed, time_limit):
     g, prizes = random_directed_pcstp(seed)
     opt = brute_directed_pcstp(g, prizes, root=0)
-    sol = DirectedPrizeCollectingProblem(g.copy(), prizes, root=0).get_solution(exact=False)
+    sol = DirectedPrizeCollectingProblem(g.copy(), prizes, root=0).get_solution(exact=False, time_limit=time_limit)
     assert sol.gap >= -1e-9
     assert sol.objective >= opt - 1e-6
     if abs(sol.gap) < 1e-9:

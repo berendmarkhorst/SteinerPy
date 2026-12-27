@@ -361,17 +361,26 @@ class BaseSteinerProblem:
             was_preprocessed=self.preprocess,
         )
 
-    def _sph_candidates(self, graph, terminals) -> List[List[Tuple]]:
+    def _sph_candidates(self, graph, terminals, deadline=None) -> List[List[Tuple]]:
         """Classic shortest-path-heuristic trees as extra primal candidates.
 
         Returns the edge lists of the Kou et al. (1981) and Mehlhorn (1988)
         2-approximations (via :func:`networkx.algorithms.approximation.steiner_tree`)
         on *graph*. Used only for the single-group undirected heuristic portfolio;
-        failures (disconnected graph, missing terminal) are skipped.
+        failures (disconnected graph, missing terminal) are skipped. Full-path
+        candidates are omitted above the size guards or after the deadline.
         """
         from networkx.algorithms.approximation import steiner_tree
+        from time import perf_counter
+        # These implementations store complete paths; bound the quadratic case.
+        if graph.number_of_nodes() > 2000:
+            return []
         out = []
         for method in ("kou", "mehlhorn"):
+            if method == "kou" and len(graph) * len(terminals) ** 2 > 4_000_000:
+                continue
+            if deadline is not None and perf_counter() >= deadline:
+                break
             try:
                 tree = steiner_tree(graph, terminals, weight=self.weight,
                                     method=method)
@@ -457,7 +466,8 @@ class BaseSteinerProblem:
         return da
 
     def _heuristic_solution(self, primal_local_search: Optional[bool] = None,
-                            implied_profit: Optional[bool] = None) -> 'Solution':
+                            implied_profit: Optional[bool] = None,
+                            time_limit: float = 300) -> 'Solution':
         """Return the dual-ascent primal directly, with no ILP.
 
         Genuinely heuristic (the primal may be sub-optimal), but the returned
@@ -475,7 +485,8 @@ class BaseSteinerProblem:
             )
         from .dual_ascent import dual_ascent as _run_da
         t0 = _time.time()
-        da = _run_da(self, self.weight, cut_limit=0)
+        deadline = _time.perf_counter() + time_limit
+        da = _run_da(self, self.weight, cut_limit=0, deadline=deadline)
         if not da.feasible or _math.isinf(da.upper_bound):
             raise RuntimeError(
                 "dual-ascent heuristic found no feasible solution; the terminals "
@@ -485,22 +496,12 @@ class BaseSteinerProblem:
                      else primal_local_search)
         use_implied = (self.implied_profit if implied_profit is None
                        else implied_profit)
-        da = self._augment_da_primal(da, use_local, use_implied)
-        # Primal portfolio + Kou-style cleanup (undirected tree or forest), run in
-        # ORIGINAL-graph space. The raw dual-ascent primal is just one feasible
-        # tree; for a single group we also build the classic shortest-path-heuristic
-        # trees (Kou 1981, Mehlhorn 1988 via networkx) as extra candidates. Each
-        # candidate is refined per connected component — MST over the subgraph
-        # induced by its vertices, then non-terminal leaf pruning — which never
-        # increases cost and keeps every group connected. Keeping the cheapest
-        # refined candidate makes the result provably <= every Kou/Mehlhorn tree it
-        # builds on the original graph (so <= networkx, modulo heuristic tie-breaking
-        # on degenerate instances), while the dual-ascent lower bound — a valid
-        # bound that reductions preserve — still
-        # certifies the gap. Operating on the original graph (not the reduced one
-        # the ascent used) avoids reduction artifacts and keeps the <= networkx
-        # guarantee exact. The exact solver's warm-start primal/cutoff/fixing
-        # consume the raw reduced-graph da.primal_edges and are untouched.
+        if _time.perf_counter() < deadline:
+            da = self._augment_da_primal(da, use_local, use_implied)
+        # Refine original-space candidates without increasing their cost.
+        # Full-path candidates are optional under the size/time guards; every
+        # completed candidate competes with the incumbent, even after expiry.
+        # The dual bound still certifies the retained candidate's gap.
         if not da.is_directed:
             from .dual_ascent import refine_primal_mst, _edges_cost
             graph = self.original_graph
@@ -511,14 +512,19 @@ class BaseSteinerProblem:
                          if self.preprocess else list(da.primal_edges))
             candidates: List[List[Tuple]] = [da_primal]
             if len(original_groups) == 1:
-                candidates.extend(self._sph_candidates(graph, original_groups[0]))
-                if use_implied:
+                candidates.extend(self._sph_candidates(graph, original_groups[0], deadline))
+                if use_implied and _time.perf_counter() < deadline:
                     from .primal_heuristics import implied_profit_candidates
                     candidates.extend(implied_profit_candidates(
                         graph, original_groups[0], self.weight))
             best_edges: List[Tuple] = da_primal
             best_cost = _edges_cost(graph, da_primal, self.weight)
             for cand in candidates:
+                cost = _edges_cost(graph, cand, self.weight)
+                if cost < best_cost:
+                    best_edges, best_cost = cand, cost
+                if _time.perf_counter() >= deadline:
+                    continue
                 refined = refine_primal_mst(graph, cand, all_terminals, self.weight)
                 if refined:
                     if use_local and len(original_groups) == 1:
@@ -710,7 +716,9 @@ class BaseSteinerProblem:
         Optional modifiers set at construction time (``max_degree``, ``budget``)
         are applied automatically regardless of which problem class is used.
 
-        :param time_limit: time limit in seconds.
+        :param time_limit: time limit in seconds. In heuristic mode this is a
+            cooperative budget: initial feasibility construction and in-progress
+            graph routines finish before returning a certified incumbent.
         :param log_file: path to the log file.
         :param solver: which MIP solver to use – ``"highs"`` (default) or
             ``"gurobi"``.  When ``"gurobi"`` is chosen the cut-based
@@ -790,7 +798,7 @@ class BaseSteinerProblem:
         # faster (no MIP), and unlike a pure heuristic it carries a proven
         # optimality gap (gap == 0.0 ⇒ provably optimal).
         if not exact:
-            return self._heuristic_solution(primal_local_search, implied_profit)
+            return self._heuristic_solution(primal_local_search, implied_profit, time_limit)
 
         if self.budget is not None:
             # Budget-constrained: maximise connected terminals
@@ -1946,7 +1954,7 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         edges, nodes, pcstp_obj = map_sap_solution_to_pcstp(ctx, sap_arcs)
         return self._pc_finalize(ctx, edges, nodes, pcstp_obj, gap, _time.time() - t0)
 
-    def _pc_heuristic_solution(self) -> 'PrizeCollectingSolution':
+    def _pc_heuristic_solution(self, time_limit=300) -> 'PrizeCollectingSolution':
         """Heuristic-only mode: the dual-ascent SAP primal, no ILP, valid gap.
 
         ``gap == 0.0`` certifies the primal is provably optimal; a positive gap
@@ -1962,7 +1970,8 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         ctx = self._build_pc_transform()
         view = DirectedSteinerProblem(ctx.sap_graph, ctx.root, ctx.terminals, weight=ctx.weight)
         t0 = _time.time()
-        da = _run_da(view, ctx.weight, cut_limit=0)
+        deadline = _time.perf_counter() + time_limit
+        da = _run_da(view, ctx.weight, cut_limit=0, deadline=deadline)
         if not da.feasible or _math.isinf(da.upper_bound):
             raise RuntimeError(
                 "dual-ascent heuristic found no feasible solution for the transformed SAP."
@@ -1975,15 +1984,22 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         #      dense-prize (P-type) instances where the DA primal is near-trivial.
         # Keeping the cheaper makes the heuristic robust across both regimes; the
         # dual-ascent lower bound is unchanged, so the certified gap stays valid.
-        edges, nodes, _ = map_sap_solution_to_pcstp(ctx, da.primal_edges)
-        edges, nodes, pcstp_obj = refine_pcstp_tree(
-            ctx._orig_graph, edges, nodes, ctx.node_prizes, ctx.weight)
-        cand = pcstp_steiner_candidate(ctx._orig_graph, ctx.node_prizes, ctx.weight)
-        if cand is not None:
-            e2, n2, o2 = refine_pcstp_tree(
-                ctx._orig_graph, cand[0], cand[1], ctx.node_prizes, ctx.weight)
-            if o2 < pcstp_obj:
-                edges, nodes, pcstp_obj = e2, n2, o2
+        edges, nodes, pcstp_obj = map_sap_solution_to_pcstp(ctx, da.primal_edges)
+        if _time.perf_counter() < deadline and ctx._orig_graph.number_of_nodes() <= 2000:
+            edges, nodes, pcstp_obj = refine_pcstp_tree(
+                ctx._orig_graph, edges, nodes, ctx.node_prizes, ctx.weight)
+            cand = (pcstp_steiner_candidate(ctx._orig_graph, ctx.node_prizes, ctx.weight)
+                    if _time.perf_counter() < deadline else None)
+            if cand is not None:
+                e2, n2 = cand
+                included = set(n2)
+                o2 = (sum(ctx._orig_graph.edges[e].get(ctx.weight, 1) for e in e2)
+                      + sum(p for n, p in ctx.node_prizes.items() if p > 0 and n not in included))
+                if _time.perf_counter() < deadline:
+                    e2, n2, o2 = refine_pcstp_tree(
+                        ctx._orig_graph, e2, n2, ctx.node_prizes, ctx.weight)
+                if o2 < pcstp_obj:
+                    edges, nodes, pcstp_obj = e2, n2, o2
         triv_nodes, triv_obj = best_trivial_pcstp(ctx.node_prizes)
         if triv_obj < pcstp_obj - 1e-9:
             edges, nodes, pcstp_obj = [], triv_nodes, triv_obj
@@ -2034,7 +2050,7 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
                     "PCSTP and MWCSP only; not penalty_budget / multi-group / "
                     "penalty_cost != 0 variants."
                 )
-            return self._pc_heuristic_solution()
+            return self._pc_heuristic_solution(time_limit)
 
         if use_transform:
             if not self._pc_eligible():
@@ -2219,7 +2235,7 @@ class DirectedPrizeCollectingProblem(PrizeCollectingProblem):
             return self._pc_make_solution(ctx, edges, nodes, pcstp_obj, gap, runtime)
         return super()._pc_finalize(ctx, edges, nodes, pcstp_obj, gap, runtime)
 
-    def _pc_heuristic_solution(self) -> 'PrizeCollectingSolution':
+    def _pc_heuristic_solution(self, time_limit=300) -> 'PrizeCollectingSolution':
         """Heuristic-only mode: the dual-ascent SAP primal, no ILP, valid gap.
 
         The undirected refinement portfolio (MST / Dijkstra insertion / leaf
@@ -2234,7 +2250,8 @@ class DirectedPrizeCollectingProblem(PrizeCollectingProblem):
         ctx = self._build_pc_transform()
         view = DirectedSteinerProblem(ctx.sap_graph, ctx.root, ctx.terminals, weight=ctx.weight)
         t0 = _time.time()
-        da = _run_da(view, ctx.weight, cut_limit=0)
+        deadline = _time.perf_counter() + time_limit
+        da = _run_da(view, ctx.weight, cut_limit=0, deadline=deadline)
         if not da.feasible or _math.isinf(da.upper_bound):
             raise RuntimeError(
                 "dual-ascent heuristic found no feasible solution for the transformed SAP."
@@ -2287,7 +2304,7 @@ class DirectedPrizeCollectingProblem(PrizeCollectingProblem):
             )
 
         if not exact:
-            return self._pc_heuristic_solution()
+            return self._pc_heuristic_solution(time_limit)
         return self._pc_exact_solution(time_limit, log_file, solver, threads=threads)
 
 

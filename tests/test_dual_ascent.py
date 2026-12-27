@@ -850,8 +850,8 @@ def test_heuristic_portfolio_beats_dual_ascent_primal():
     terms = [3, 2, 0]
     da = dual_ascent(SteinerProblem(g, [terms], preprocess=False))
     sol = SteinerProblem(g, [terms], preprocess=False).get_solution(exact=False)
-    # portfolio improves strictly on the dual-ascent primal (31 < 32)
-    assert sol.objective == pytest.approx(31.0)
+    # The early shortest-path seed can improve on the previous portfolio cost.
+    assert sol.objective <= 31.0 + 1e-9
     assert sol.objective < da.upper_bound - 1e-9
     # gap stays valid: bounded below by 0, lower bound never exceeds the optimum
     assert sol.gap >= -1e-12
@@ -912,3 +912,88 @@ def test_parallel_worker_respects_cut_budget(monkeypatch):
     assert result.cuts == []
     assert result.lower_bound == upper == 9
     assert len(primal) == 9
+
+
+@pytest.mark.parametrize('directed', [False, True])
+@pytest.mark.parametrize('scipy', [False, True])
+def test_expired_deadline_keeps_predecessor_incumbent(directed, scipy, monkeypatch):
+    import steinerpy.dual_ascent as da_mod
+    from time import perf_counter
+    monkeypatch.setattr(da_mod, 'HAS_SCIPY', scipy)
+    graph = _chain(40)
+    if directed:
+        graph = nx.DiGraph(graph)
+        problem = DirectedSteinerProblem(graph, 0, [39])
+    else:
+        problem = SteinerProblem(graph, [[0, 39], [8, 24]], preprocess=False)
+    result = dual_ascent(problem, cut_limit=0, deadline=perf_counter() - 1)
+    assert result.feasible
+    assert result.lower_bound == 0
+    assert result.upper_bound == 39
+    assert all(not g.cuts for g in result.groups)
+    selection = graph.edge_subgraph(result.primal_edges)
+    assert nx.has_path(selection, 0, 39)
+
+
+def test_interrupted_ascent_retains_valid_partial_dual(monkeypatch):
+    import steinerpy.dual_ascent as da_mod
+    ticks = iter([0, 0, 2])
+    monkeypatch.setattr(da_mod, 'perf_counter', lambda: next(ticks))
+    arcs = [(i, i + 1) for i in range(10)]
+    result = da_mod._ascent(arcs, 0, [10], dict.fromkeys(arcs, 1),
+                            set(range(11)), cut_limit=0, deadline=1)
+    assert result.lower_bound == 2
+    assert sum(1 - c for c in result.reduced_costs.values()) == 2
+    assert all(c >= 0 for c in result.reduced_costs.values())
+
+
+def test_public_heuristic_passes_budget_and_skips_late_portfolio(monkeypatch):
+    from networkx.algorithms import approximation
+    monkeypatch.setattr(approximation, 'steiner_tree',
+                        lambda *a, **k: pytest.fail('late portfolio'))
+    problem = SteinerProblem(_chain(40), [[0, 39]], preprocess=False)
+    solution = problem.get_solution(exact=False, time_limit=0)
+    assert solution.objective == 39
+    assert solution.gap == 1
+    assert nx.is_connected(problem.graph.edge_subgraph(solution.original_selected_edges))
+
+
+def test_large_graph_skips_full_path_portfolio(monkeypatch):
+    from networkx.algorithms import approximation
+    monkeypatch.setattr(approximation, 'steiner_tree',
+                        lambda *a, **k: pytest.fail('unbounded paths'))
+    problem = SteinerProblem(_chain(2001), [[0, 2000]], preprocess=False)
+    assert problem._sph_candidates(problem.graph, [0, 2000]) == []
+
+
+def test_dense_terminal_portfolio_skips_kou_path_matrix(monkeypatch):
+    from networkx.algorithms import approximation
+    methods = []
+    graph = _chain(500)
+    problem = SteinerProblem(graph, [list(graph)], preprocess=False)
+    def candidate(graph, terminals, weight, method):
+        methods.append(method)
+        return graph
+    monkeypatch.setattr(approximation, 'steiner_tree', candidate)
+    assert problem._sph_candidates(graph, list(graph))
+    assert methods == ['mehlhorn']
+
+
+def test_completed_portfolio_candidate_survives_deadline(monkeypatch):
+    import time
+    import steinerpy.dual_ascent as da_mod
+    graph = nx.Graph()
+    graph.add_weighted_edges_from([('r', 'a', 5), ('a', 't', 5), ('r', 't', 1)])
+    problem = SteinerProblem(graph, [['r', 't']], preprocess=False)
+    initial = da_mod.DualAscentResult(1, 10, [('r', 'a'), ('a', 't')],
+                                     True, False, [], list(graph.edges))
+    clock = [0]
+    monkeypatch.setattr(time, 'perf_counter', lambda: clock[0])
+    monkeypatch.setattr(da_mod, 'dual_ascent', lambda *args, **kwargs: initial)
+    def completed(*args):
+        clock[0] = 100
+        return [[('r', 't')]]
+    monkeypatch.setattr(problem, '_sph_candidates', completed)
+    solution = problem.get_solution(exact=False, time_limit=1)
+    assert solution.objective == 1
+    assert solution.gap == 0
