@@ -62,6 +62,12 @@ def worker(args):
         # Diagnose the stronger relaxation separately from adaptive MIP timing.
         if hasattr(model, "strengthen_connectivity"):
             model.strengthen_connectivity()
+        if hasattr(model, "separate_connectivity"):
+            model.separate_connectivity(
+                -model.sum(coverage) if strategy.coverage_mode else model.cost,
+                perf_counter() + args.time_limit,
+            )
+        model.model.setOptionValue("time_limit", args.time_limit)
         model.model.setOptionValue("solve_relaxation", True)
         started = perf_counter()
         model.model.minimize(

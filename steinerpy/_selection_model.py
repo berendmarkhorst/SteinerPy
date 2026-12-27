@@ -4,6 +4,7 @@ import math
 from time import perf_counter
 
 import highspy as hp
+import networkx as nx
 
 from . import mathematical_model as mm
 from ._feature_preprocessing import feasible_edges
@@ -113,6 +114,7 @@ class SelectionModel:
             self.add(supplies[r] <= size * active)
         self.flow(supplies, self.nodes, capacity=size)
         self._connectivity_roots = roots
+        self._attachment_roots = roots
 
     def strengthen_connectivity(self):
         # A reachable selection contains a forest rooted at the active roots.
@@ -132,6 +134,89 @@ class SelectionModel:
                 self.sum(parents[a] for a in self.incoming.get(n, ()))
                 == selected - roots.get(n, 0)
             )
+
+    def separate_connectivity(self, objective, deadline, max_rounds=3):
+        """Add selected-node cuts from bounded root-LP separation.
+
+        A selected node must be reachable from an active root. Root arcs from
+        a super-source allow separate forest components and optional roots.
+        Original flows remain responsible for each terminal/group requirement.
+        """
+        roots = getattr(self, "_attachment_roots", None)
+        if not roots:
+            return 0
+        source = object()
+        variables = dict(self.arcs)
+        variables.update({(source, r): active for r, active in roots.items()})
+        graph = nx.DiGraph()
+        graph.add_nodes_from([source, *self.nodes])
+        added, seen = 0, set()
+        for _ in range(max_rounds):
+            if perf_counter() >= deadline:
+                break
+            values = self._relaxation_values(objective, deadline)
+            if values is None:
+                break
+
+            def value(variable):
+                return (float(variable) if isinstance(variable, (int, float))
+                        else values[variable.index])
+
+            capacities = {a: max(0.0, value(x)) for a, x in variables.items()}
+            graph.add_edges_from((u, v, {"capacity": c})
+                                 for (u, v), c in capacities.items())
+            count = 0
+            for node, selected in self.nodes.items():
+                if perf_counter() >= deadline or added >= 128:
+                    return added
+                demand = value(selected)
+                if demand <= 1e-7:
+                    continue
+                capacity, (_, sink_side) = nx.minimum_cut(graph, source, node)
+                if capacity >= demand - 1e-7:
+                    continue
+                # Include zero-valued edges/roots: they may enter later solutions.
+                crossing = tuple(a for a in variables
+                                 if a[0] not in sink_side and a[1] in sink_side)
+                key = (node, crossing)
+                if key in seen:
+                    continue
+                if sum(value(variables[a]) for a in crossing) >= demand - 1e-7:
+                    continue
+                self.add(self.sum(variables[a] for a in crossing) >= selected)
+                seen.add(key)
+                count += 1
+                added += 1
+            if not count:
+                break
+        return added
+
+    def _relaxation_values(self, objective, deadline):
+        remaining = max(0, deadline - perf_counter())
+        if self.solver == "highs":
+            previous = self.model.getOptionValue("solve_relaxation")[1]
+            self.model.setOptionValue("solve_relaxation", True)
+            try:
+                self.model.setOptionValue("time_limit", remaining)
+                self.model.minimize(objective)
+                if self.model.getModelStatus() == hp.HighsModelStatus.kOptimal:
+                    return self.model.getSolution().col_value
+                return None
+            finally:
+                self.model.setOptionValue("solve_relaxation", previous)
+        from gurobipy import GRB
+
+        self.model.setObjective(objective, GRB.MINIMIZE)
+        self.model.update()
+        relaxed = self.model.relax()
+        try:
+            relaxed.Params.TimeLimit = remaining
+            relaxed.optimize()
+            if relaxed.Status == GRB.OPTIMAL:
+                return relaxed.getAttr("X", relaxed.getVars())
+            return None
+        finally:
+            relaxed.dispose()
 
     def choices(self, groups, roots, optional):
         coverage = []
@@ -174,6 +259,10 @@ class SelectionModel:
             )
             fallback = (values, self.objective_value())
         self.strengthen_connectivity()
+        self.separate_connectivity(
+            objective, min(deadline, perf_counter() + min(1,
+                           max(0, deadline - perf_counter()) / 4))
+        )
         outcome = self._optimize(objective, deadline)
         if fallback is not None and (
             not outcome[1] or self.objective_value() > fallback[1] + 1e-7
