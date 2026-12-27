@@ -32,6 +32,8 @@ if HAS_SCIPY:  # pragma: no cover - both branches exercised in CI
     from scipy.sparse.csgraph import dijkstra as _sp_dijkstra
 
 EPS = 1e-9
+# Limit optional seed history by stored vertex memberships, not cut count.
+MAX_CUT_MEMBERSHIPS = 100_000
 Arc = Tuple[Hashable, Hashable]
 
 
@@ -150,7 +152,7 @@ def _bfs(source, adj: Dict[Hashable, Set]) -> Set:
 
 
 def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
-            nodes: Set) -> GroupAscent:
+            nodes: Set, cut_limit=MAX_CUT_MEMBERSHIPS) -> GroupAscent:
     """Wong dual ascent on a fixed arc set with the given initial arc *costs*.
 
     Returns a :class:`GroupAscent` whose ``lower_bound`` is a valid lower bound
@@ -163,13 +165,15 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
     graph and recomputing ``ancestors``/``descendants`` every iteration — the
     efficient-implementation idea from Duin / Pajor et al. (Ljubic 2020, sec.
     6).  It is exactly equivalent to the naive version (same lower bound,
-    reduced costs, and Steiner cuts); only the per-iteration cost changes.
+    reduced costs). Seed cuts are optional: ``cut_limit`` bounds their total
+    vertex memberships; zero skips recording and None retains all cuts.
     """
     c = dict(costs)
     demand = set(terminals) - {root}
     lb = 0.0
     cuts: List[FrozenSet] = []
     seen: Set[FrozenSet] = set()
+    memberships = 0
 
     # Arcs indexed by head (for delta_in), plus saturated-arc adjacency in both
     # directions, maintained incrementally as arcs saturate.
@@ -198,10 +202,12 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
         t = min(unconnected, key=lambda n: str(n))
         W = _bfs(t, sat_pred)
 
-        fw = frozenset(W)
-        if fw not in seen:
-            seen.add(fw)
-            cuts.append(fw)
+        if cut_limit is None or memberships + len(W) <= cut_limit:
+            fw = frozenset(W)
+            if fw not in seen:
+                seen.add(fw)
+                cuts.append(fw)
+                memberships += len(fw)
 
         delta_in = [a for v in W for a in in_arcs.get(v, ()) if a[0] not in W]
         if not delta_in:
@@ -217,10 +223,11 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
                 sat_pred.setdefault(a[1], set()).add(a[0])
 
 
-def dual_ascent_arborescence(graph, arcs, root, terminals, weight="weight") -> GroupAscent:
+def dual_ascent_arborescence(graph, arcs, root, terminals, weight="weight",
+                             *, cut_limit=MAX_CUT_MEMBERSHIPS) -> GroupAscent:
     """Public single-root entry point (tree / directed)."""
     nodes = _node_universe(arcs, terminals, root)
-    return _ascent(list(arcs), root, terminals, _arc_costs(graph, arcs, weight), nodes)
+    return _ascent(list(arcs), root, terminals, _arc_costs(graph, arcs, weight), nodes, cut_limit)
 
 
 # Cap on how many candidate roots the multi-root ascent tries per group.
@@ -242,13 +249,13 @@ _ASCENT_PARALLEL_MIN_ARCS = 4000
 def _ascent_primal_worker(r):
     """Worker: full ascent + primal from root ``r`` (reads shared payload).
 
-    Shared payload is ``(graph, arcs, terminals, costs, weight, is_directed)``.
+    Shared payload is ``(graph, arcs, terminals, costs, weight, is_directed, cut_limit)``.
     Returns ``(GroupAscent, primal_edges_or_None, upper_bound)`` — all picklable.
     """
     from ._parallel import get_shared
-    graph, arcs, terminals, costs, weight, is_directed = get_shared()
+    graph, arcs, terminals, costs, weight, is_directed, cut_limit = get_shared()
     nodes = _node_universe(arcs, terminals, r)
-    ga = _ascent(list(arcs), r, terminals, costs, nodes)
+    ga = _ascent(list(arcs), r, terminals, costs, nodes, cut_limit)
     sat = {a for a in arcs if ga.reduced_costs[a] <= EPS}
     pe, ok = _primal_for_group(graph, arcs, r, terminals, sat, weight, is_directed)
     ub = _edges_cost(graph, pe, weight) if ok else math.inf
@@ -262,7 +269,8 @@ def _better_ga(ga_best, ga):
 
 
 def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float],
-                      candidate_roots: List, weight, is_directed: bool):
+                      candidate_roots: List, weight, is_directed: bool,
+                      cut_limit=MAX_CUT_MEMBERSHIPS):
     """Multi-root / multi-start dual ascent for one group on initial *costs*.
 
     Runs :func:`_ascent` from each candidate root and, for each, builds the
@@ -286,7 +294,7 @@ def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float]
     jobs = ascent_jobs()
     if jobs > 1 and len(candidate_roots) >= 3 and len(arcs) >= _ASCENT_PARALLEL_MIN_ARCS:
         from ._parallel import pmap
-        shared = (graph, arcs, terminals, costs, weight, is_directed)
+        shared = (graph, arcs, terminals, costs, weight, is_directed, cut_limit)
         results = pmap(_ascent_primal_worker, candidate_roots, jobs, shared,
                        min_items=3)
         ga_best: Optional[GroupAscent] = None
@@ -302,7 +310,7 @@ def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float]
     best_primal, best_ub = None, math.inf
     for r in candidate_roots:
         nodes = _node_universe(arcs, terminals, r)
-        ga = _ascent(list(arcs), r, terminals, costs, nodes)
+        ga = _ascent(list(arcs), r, terminals, costs, nodes, cut_limit)
         if _better_ga(ga_best, ga):
             ga_best = ga
         sat = {a for a in arcs if ga.reduced_costs[a] <= EPS}
@@ -468,7 +476,7 @@ def refine_primal_mst(graph, primal_edges, terminals, weight) -> List[Tuple]:
 # Forest: sequential shared edge-budget dual ascent
 # ---------------------------------------------------------------------------
 
-def _dual_ascent_forest(steiner_problem, arcs, edges, weight) -> DualAscentResult:
+def _dual_ascent_forest(steiner_problem, arcs, edges, weight, cut_limit) -> DualAscentResult:
     graph = steiner_problem.graph
     groups = steiner_problem.terminal_groups
     roots = steiner_problem.roots
@@ -489,7 +497,9 @@ def _dual_ascent_forest(steiner_problem, arcs, edges, weight) -> DualAscentResul
         # ascent's own reduced costs, so Sum(loads) <= c_e still holds.  The
         # cheapest per-root primal feeds the union upper bound.
         cand = _candidate_roots(groups[k], roots[k])
-        ga, primal_k, _ub_k = _multi_root_group(graph, arcs, groups[k], init_costs, cand, weight, False)
+        ga, primal_k, _ub_k = _multi_root_group(graph, arcs, groups[k], init_costs, cand, weight, False, cut_limit)
+        if cut_limit is not None:
+            cut_limit -= sum(map(len, ga.cuts))
         group_results[k] = ga
         group_primals[k] = primal_k
         if math.isinf(ga.lower_bound):
@@ -546,15 +556,33 @@ def _ascent_signature(problem, weight):
     )
 
 
-def dual_ascent(steiner_problem, weight: Optional[str] = None) -> DualAscentResult:
-    """Run dual ascent + primal heuristic on ``steiner_problem.graph``."""
+def dual_ascent(steiner_problem, weight: Optional[str] = None,
+                *, cut_limit=MAX_CUT_MEMBERSHIPS) -> DualAscentResult:
+    """Run dual ascent + primal heuristic on ``steiner_problem.graph``.
+
+    ``cut_limit`` caps optional seed history by total vertex memberships.
+    Use zero when no MIP will consume the cuts, or None for complete history.
+    Bounds, residual costs and primal solutions do not depend on this history.
+    """
+    if cut_limit is not None and (not isinstance(cut_limit, int) or cut_limit < 0):
+        raise ValueError("cut_limit must be a non-negative integer or None")
     weight = weight or steiner_problem.weight
     # One-use handoff from the last unchanged reduction pass. Consume even a
     # stale entry, so a later call can never reuse a result returned to a caller.
     reuse = getattr(steiner_problem, '_preprocessing_ascent', None)
     if reuse:
         signature, result = reuse.pop('entry')
-        if signature == _ascent_signature(steiner_problem, weight):
+        if (cut_limit is not None and cut_limit <= MAX_CUT_MEMBERSHIPS
+                and signature == _ascent_signature(steiner_problem, weight)):
+            if cut_limit is not None:
+                remaining = cut_limit
+                for group in result.groups:
+                    retained = []
+                    for cut in group.cuts:
+                        if len(cut) <= remaining:
+                            retained.append(cut)
+                            remaining -= len(cut)
+                    group.cuts = retained
             return result
     graph = steiner_problem.graph
     negative = [
@@ -580,7 +608,7 @@ def dual_ascent(steiner_problem, weight: Optional[str] = None) -> DualAscentResu
         # Directed arborescences have a fixed root; undirected trees may try
         # several roots and keep the tightest lower bound and primal upper bound.
         cand = [root] if is_directed else _candidate_roots(terminals, root)
-        ga, primal, ub = _multi_root_group(graph, arcs, terminals, costs, cand, weight, is_directed)
+        ga, primal, ub = _multi_root_group(graph, arcs, terminals, costs, cand, weight, is_directed, cut_limit)
         feasible = primal is not None and not math.isinf(ga.lower_bound) and not math.isinf(ub)
         if not feasible:
             primal, ub = [], math.inf
@@ -590,7 +618,7 @@ def dual_ascent(steiner_problem, weight: Optional[str] = None) -> DualAscentResu
             arcs=arcs, edges=edges, groups=[ga], residual=None,
         )
 
-    return _dual_ascent_forest(steiner_problem, arcs, edges, weight)
+    return _dual_ascent_forest(steiner_problem, arcs, edges, weight, cut_limit)
 
 
 # ---------------------------------------------------------------------------

@@ -475,7 +475,7 @@ class BaseSteinerProblem:
             )
         from .dual_ascent import dual_ascent as _run_da
         t0 = _time.time()
-        da = _run_da(self, self.weight)
+        da = _run_da(self, self.weight, cut_limit=0)
         if not da.feasible or _math.isinf(da.upper_bound):
             raise RuntimeError(
                 "dual-ascent heuristic found no feasible solution; the terminals "
@@ -1962,7 +1962,7 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         ctx = self._build_pc_transform()
         view = DirectedSteinerProblem(ctx.sap_graph, ctx.root, ctx.terminals, weight=ctx.weight)
         t0 = _time.time()
-        da = _run_da(view, ctx.weight)
+        da = _run_da(view, ctx.weight, cut_limit=0)
         if not da.feasible or _math.isinf(da.upper_bound):
             raise RuntimeError(
                 "dual-ascent heuristic found no feasible solution for the transformed SAP."
@@ -2234,7 +2234,7 @@ class DirectedPrizeCollectingProblem(PrizeCollectingProblem):
         ctx = self._build_pc_transform()
         view = DirectedSteinerProblem(ctx.sap_graph, ctx.root, ctx.terminals, weight=ctx.weight)
         t0 = _time.time()
-        da = _run_da(view, ctx.weight)
+        da = _run_da(view, ctx.weight, cut_limit=0)
         if not da.feasible or _math.isinf(da.upper_bound):
             raise RuntimeError(
                 "dual-ascent heuristic found no feasible solution for the transformed SAP."
