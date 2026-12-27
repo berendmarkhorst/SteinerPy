@@ -364,6 +364,37 @@ def _sph_upper_bound(G: nx.Graph, terminals, weight: str) -> float:
         return float("inf")
 
 
+def _voronoi_mst_bound(G: nx.Graph, terminals, d1: Dict, b1: Dict,
+                       weight: str) -> float:
+    """Terminal-region MST weight minus its largest edge, or zero if skipped.
+
+    Vahdati Daneshmand (2003), Lemma 45 and the following paragraph (p. 81),
+    use boundary cost ``c(u, v) + min(d1[u], d1[v])``. This is different from
+    the terminal-distance MST used by the special-distance tests. The source
+    assumes positive costs; conservatively retain the radii-only bound for
+    graphs with zero costs or disconnected terminal regions.
+    """
+    regions = nx.Graph()
+    regions.add_nodes_from(terminals)
+    for u, v, attr in G.edges(data=True):
+        cost = attr.get(weight, 1)
+        if not 0 < cost < float("inf"):
+            return 0.0
+        tu, tv = b1.get(u), b1.get(v)
+        if tu is None or tv is None or tu == tv:
+            continue
+        candidate = cost + min(d1[u], d1[v])
+        if not regions.has_edge(tu, tv) or candidate < regions[tu][tv]["weight"]:
+            regions.add_edge(tu, tv, weight=candidate)
+
+    mst = nx.minimum_spanning_tree(regions, weight="weight")
+    if mst.number_of_edges() != len(terminals) - 1:
+        return 0.0
+    costs = [attr["weight"] for _, _, attr in mst.edges(data=True)]
+    bound = sum(costs) - max(costs, default=0.0)
+    return bound if 0 <= bound < float("inf") else 0.0
+
+
 def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
                           vor, tmst=None, eps: float = 1e-9
                           ) -> Tuple[OrderedSet, OrderedSet]:
@@ -385,11 +416,12 @@ def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
     bounds by construction, so the test requires the Voronoi data to be
     **fresh** for the current graph.  Single terminal group only.
 
-    (The Lemma-14 terminal-MST strengthening of the master thesis is NOT
-    implemented: its cost function on the terminal graph is not recoverable
-    from our copy of the text, and the natural boundary-path-length reading is
-    provably not a lower bound — a 3-terminal star with unit edges has
-    optimum 3 but boundary-MST weight 4.)
+    For node deletion only, strengthen ``R`` by the terminal-region MST weight
+    minus its largest edge when that is greater (Vahdati Daneshmand 2003,
+    Lemma 45 and following paragraph, p. 81). Its boundary weights use
+    ``c(u, w) + min(d1(u), d1(w))``, not terminal-to-terminal path lengths.
+    The added bound is skipped for nonpositive costs or disconnected terminal
+    regions. Edge deletion retains the original radii bound.
 
     :returns: ``(nodes_to_delete, edges_to_delete)``, each in
         G.nodes()/G.edges()'s own deterministic order (see `OrderedSet`'s
@@ -412,6 +444,7 @@ def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
     if not (R < float("inf")):
         return OrderedSet(), OrderedSet()
 
+    node_R = max(R, _voronoi_mst_bound(G, terminals, d1, b1, weight))
     nodes = OrderedSet()
     for v in G.nodes():
         if v in terminals:
@@ -419,7 +452,7 @@ def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
         D1, D2 = d1.get(v), d2.get(v)
         if D1 is None or D2 is None:
             continue
-        if D1 + D2 + R > ub + eps:
+        if D1 + D2 + node_R > ub + eps:
             nodes.add(v)
 
     edges = OrderedSet()
@@ -950,10 +983,10 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
 # Short-Links test (_sl_pass), the latter two following Polzin & Vahdati
 # Daneshmand (1998), Observations 3.2/3.3.  Bound-based node/edge deletion
 # (bound_based_deletions) implements their Observations 3.5/3.6 via Voronoi
-# radii + an SPH upper bound.  Still open: the NV extension and SE
-# (short-edges) tests, the NTDk analogue of Observation 3.7, and the
-# terminal-MST lower-bound strengthening (Lemma 14 of the Rehfeldt master
-# thesis — its cost function is not recoverable from our copy of the text).
+# radii + an SPH upper bound, with node-only terminal-region MST strengthening
+# from Vahdati Daneshmand (2003), Lemma 45 and the following paragraph.
+# Still open: the NV extension and SE (short-edges) tests, and the NTDk
+# analogue of Observation 3.7.
 
 
 def _groups_connected(G: nx.Graph, terminal_groups: List[List]) -> bool:

@@ -122,6 +122,7 @@ Solutions still map back to the original graph, and the optimum value is preserv
 ## Bound-based deletions (BND)
 
 Using the terminals' Voronoi radii (cheapest way to leave each region) and a shortest-path-heuristic upper bound, any node with `d1(v) + d2(v) + Σ smallest (s−2) radii > UB` — and any edge with `c(e) + d1(u) + d1(w) + Σ radii > UB` — is provably not needed in any optimal solution and is deleted ([Polzin & Vahdati Daneshmand 1998](https://doi.org/10.1016/S0166-218X(00)00319-X), Obs. 3.5/3.6).
+For node deletion, the radii sum is strengthened by the terminal-region MST weight minus its largest edge, when larger. Each region-boundary edge has weight `c(u, v) + min(d1(u), d1(v))`; these are different weights from the terminal-distance MST used for special distances. This added bound requires positive edge costs and connected terminal regions; otherwise the radii bound is retained. The edge-deletion bound is unchanged. See [Vahdati Daneshmand's thesis, Lemma 45 and the following paragraph, p. 81](https://d-nb.info/970511787/34#page=81).
 On by default with the heavy tests; opt out with `bound_based=False`.
 
 ## Enumeration-safe preprocessing
