@@ -364,6 +364,22 @@ def _sph_upper_bound(G: nx.Graph, terminals, weight: str) -> float:
         return float("inf")
 
 
+def _terminal_mst_upper_bound(tmst, terminals) -> float:
+    """Bound from a fresh ``_terminal_mst`` (``inf`` for incomplete data).
+
+    Each MST edge represents a path in the current graph. Their union spans
+    the terminals and contains a feasible tree costing no more than this sum.
+    """
+    if (tmst is None or tmst.is_directed() or tmst.is_multigraph()
+            or not terminals or set(tmst) != set(terminals)
+            or not nx.is_tree(tmst)):
+        return float("inf")
+    costs = [d.get("weight", float("inf")) for _u, _v, d in tmst.edges(data=True)]
+    if any(not (0 <= cost < float("inf")) for cost in costs):
+        return float("inf")
+    return sum(costs)
+
+
 def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
                           vor, tmst=None, eps: float = 1e-9
                           ) -> Tuple[OrderedSet, OrderedSet]:
@@ -378,12 +394,16 @@ def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
     * any minimum Steiner tree through edge ``e = {u, w}`` costs at least
       ``c(e) + d1(u) + d1(w) + R``.
 
-    A node/edge whose bound strictly exceeds a *feasible* upper bound (a
-    Mehlhorn SPH tree on the current graph) is in no needed optimal solution
-    and is deleted (a vertex appearing only as a removable zero-cost leaf of
-    some optimum is likewise safe to delete).  Distances here are lower
+    A node/edge whose bound strictly exceeds a *feasible* upper bound is in
+    no needed optimal solution and is deleted (a vertex appearing only as a
+    removable zero-cost leaf of some optimum is likewise safe to delete).
+    Distances here are lower
     bounds by construction, so the test requires the Voronoi data to be
-    **fresh** for the current graph.  Single terminal group only.
+    **fresh** for the current graph. ``tmst``, when supplied, must likewise be
+    a fresh :func:`_terminal_mst`: its summed path costs give a cheap upper
+    bound, potentially weaker than the Mehlhorn SPH fallback. Both bounds
+    concern the reduced graph, excluding any already fixed cost. Single
+    terminal group only.
 
     (The Lemma-14 terminal-MST strengthening of the master thesis is NOT
     implemented: its cost function on the terminal graph is not recoverable
@@ -402,7 +422,9 @@ def bound_based_deletions(G: nx.Graph, terminals: OrderedSet, weight: str,
         return OrderedSet(), OrderedSet()
     d1, b1, d2, _b2 = vor
 
-    ub = _sph_upper_bound(G, terminals, weight)
+    ub = _terminal_mst_upper_bound(tmst, terminals)
+    if not (ub < float("inf")):
+        ub = _sph_upper_bound(G, terminals, weight)
     if not (ub < float("inf")):
         return OrderedSet(), OrderedSet()
 
