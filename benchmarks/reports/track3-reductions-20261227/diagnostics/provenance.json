@@ -1,0 +1,173 @@
+{
+  "dataset": "PACE2018 Track3",
+  "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+  "sources": {
+    "baseline": {
+      "commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "recorded_graph_reducer_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "retrospective_files_sha256": {
+        "steinerpy/__init__.py": "e507878d614a7df06a9db002b17a8bec44cb38b1f029d68cfe6bccc3993e7f67",
+        "steinerpy/_composition.py": "09ddfa656d8f9c608ad232e1934a66b03f94bc1e8890f7974a2ba0c58f69da0c",
+        "steinerpy/_composition_budget.py": "c09ff33334f6801276aa7ef061fa6e7a29f4bf8ef2e6c63d2a5def5daddde9bd",
+        "steinerpy/_fastgraph.py": "2c3641aa415c9b92969d54ff758c449d27b781d937a3f5f60fe00e6c5fd7d383",
+        "steinerpy/_feature_composition.py": "9df414d1f1587621551d6b117b74432f9f8b14ab77d754500abb38254aac6e35",
+        "steinerpy/_feature_enumeration.py": "f3b4390c89cce3204c605a5c7f42374208f1a39f7ee65d053c2152ea93ba481e",
+        "steinerpy/_feature_preprocessing.py": "51b4700fb59368ec113c98bc64ee78e3510b9d5bd211e6edaeab835a98136fe3",
+        "steinerpy/_objective.py": "16b1a4972da00fa0e09871bdb20a5545816d1eb4f4a23ec570ae3b7dc017096c",
+        "steinerpy/_parallel.py": "d5ea8c2714c13623f46f849ec4bce4ad21940f49fa3fc7a3c31462413f4a4a2c",
+        "steinerpy/_problem_dispatch.py": "f65da2253989006b3468c4fb3149b02f0126dfd33e7154e3abbfbb0b91ee1d69",
+        "steinerpy/_problem_spec.py": "09c300b0a4bc7f647be794ad640ea7c96a9b914613a5cb778e36daccb65b2579",
+        "steinerpy/_problem_validation.py": "38de4f8cc52355753f597973d0ee72c299492b8405ef26159adbb318b4b7d0dc",
+        "steinerpy/_selection_model.py": "8f93dc461925e2bafeec4a714ada56f64a186140b75988d31f1d06b5efad98b5",
+        "steinerpy/_transformations.py": "2c1fa6cc31d094729cdbe08f044ef2072de744bf11f43cc06598240557d89a05",
+        "steinerpy/_uniform_node.py": "a29812f340eed7aecfb7f661c5857a216df6a7e5bad8ab5703d548bf73097337",
+        "steinerpy/_version.py": "e1292cd5145c70de6142136d67b2c9804e5f33b84753c7be2f4162dc91b6b841",
+        "steinerpy/dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08",
+        "steinerpy/dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de",
+        "steinerpy/graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+        "steinerpy/mathematical_model.py": "cba0af3e9fbb7cdb9aca36ae7140a81aaef8e8130b87f4079a0bd04e4719024c",
+        "steinerpy/objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "steinerpy/pc_reductions.py": "38ede0e82b9f458a3b7c83ae97315fac42ce691839bb83c610590b6fa2b90c00",
+        "steinerpy/pc_transform.py": "ba0eacd641b7e4195144ea55744d7c32b246836b3a32aaabb4b20c1edb0633da",
+        "steinerpy/primal_heuristics.py": "23eed6e107684ce8cd3b633f1e79bb3a5208f4193f0d7e4ebb102d7750083492",
+        "steinerpy/problem.py": "a2f3bb03d9d64eca06d548bf869cdc27e8a7dc0f5c58a49a04e0acdce78b20b8",
+        "steinerpy/rectilinear.py": "448a4ceed3f9ceeb6100ae5f4547a2eb1175965907a81086962dcaf9b9fbbc04",
+        "benchmarks/stp_parser.py": "3ffc2168bf4984d4287d2ff4348bc1a5da3bf8a71760d821f85caabc5252f063"
+      }
+    },
+    "candidate": {
+      "commit": "7ea26c5945ac556aaddb9051cbef88308747ed83",
+      "recorded_graph_reducer_sha256": "71a6a9111ff8dfbd1b6179452ce49ec25d2eccba8b2ccaa8baebc422db5aebe7",
+      "retrospective_files_sha256": {
+        "steinerpy/__init__.py": "e507878d614a7df06a9db002b17a8bec44cb38b1f029d68cfe6bccc3993e7f67",
+        "steinerpy/_composition.py": "09ddfa656d8f9c608ad232e1934a66b03f94bc1e8890f7974a2ba0c58f69da0c",
+        "steinerpy/_composition_budget.py": "c09ff33334f6801276aa7ef061fa6e7a29f4bf8ef2e6c63d2a5def5daddde9bd",
+        "steinerpy/_fastgraph.py": "2c3641aa415c9b92969d54ff758c449d27b781d937a3f5f60fe00e6c5fd7d383",
+        "steinerpy/_feature_composition.py": "9df414d1f1587621551d6b117b74432f9f8b14ab77d754500abb38254aac6e35",
+        "steinerpy/_feature_enumeration.py": "f3b4390c89cce3204c605a5c7f42374208f1a39f7ee65d053c2152ea93ba481e",
+        "steinerpy/_feature_preprocessing.py": "51b4700fb59368ec113c98bc64ee78e3510b9d5bd211e6edaeab835a98136fe3",
+        "steinerpy/_objective.py": "16b1a4972da00fa0e09871bdb20a5545816d1eb4f4a23ec570ae3b7dc017096c",
+        "steinerpy/_parallel.py": "d5ea8c2714c13623f46f849ec4bce4ad21940f49fa3fc7a3c31462413f4a4a2c",
+        "steinerpy/_problem_dispatch.py": "f65da2253989006b3468c4fb3149b02f0126dfd33e7154e3abbfbb0b91ee1d69",
+        "steinerpy/_problem_spec.py": "09c300b0a4bc7f647be794ad640ea7c96a9b914613a5cb778e36daccb65b2579",
+        "steinerpy/_problem_validation.py": "38de4f8cc52355753f597973d0ee72c299492b8405ef26159adbb318b4b7d0dc",
+        "steinerpy/_selection_model.py": "8f93dc461925e2bafeec4a714ada56f64a186140b75988d31f1d06b5efad98b5",
+        "steinerpy/_transformations.py": "2c1fa6cc31d094729cdbe08f044ef2072de744bf11f43cc06598240557d89a05",
+        "steinerpy/_uniform_node.py": "a29812f340eed7aecfb7f661c5857a216df6a7e5bad8ab5703d548bf73097337",
+        "steinerpy/_version.py": "e1292cd5145c70de6142136d67b2c9804e5f33b84753c7be2f4162dc91b6b841",
+        "steinerpy/dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08",
+        "steinerpy/dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de",
+        "steinerpy/graph_reducer.py": "71a6a9111ff8dfbd1b6179452ce49ec25d2eccba8b2ccaa8baebc422db5aebe7",
+        "steinerpy/mathematical_model.py": "cba0af3e9fbb7cdb9aca36ae7140a81aaef8e8130b87f4079a0bd04e4719024c",
+        "steinerpy/objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "steinerpy/pc_reductions.py": "38ede0e82b9f458a3b7c83ae97315fac42ce691839bb83c610590b6fa2b90c00",
+        "steinerpy/pc_transform.py": "ba0eacd641b7e4195144ea55744d7c32b246836b3a32aaabb4b20c1edb0633da",
+        "steinerpy/primal_heuristics.py": "23eed6e107684ce8cd3b633f1e79bb3a5208f4193f0d7e4ebb102d7750083492",
+        "steinerpy/problem.py": "a2f3bb03d9d64eca06d548bf869cdc27e8a7dc0f5c58a49a04e0acdce78b20b8",
+        "steinerpy/rectilinear.py": "448a4ceed3f9ceeb6100ae5f4547a2eb1175965907a81086962dcaf9b9fbbc04",
+        "benchmarks/stp_parser.py": "3ffc2168bf4984d4287d2ff4348bc1a5da3bf8a71760d821f85caabc5252f063"
+      }
+    }
+  },
+  "source_scope": "The original rows recorded the reducer hash (and baseline commit for structure/DA); DA also recorded objects.py and dual_ascent.py. Full source manifests were checked retrospectively against these commits, not captured before the exploratory runs.",
+  "environment_scope": "Retrospective inventory of the same global Python installation; no per-run full environment snapshot was captured.",
+  "environment": {
+    "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "networkx": "3.5",
+      "numpy": "2.4.2",
+      "scipy": "1.17.0",
+      "highspy": "1.12.0",
+      "psutil": "7.0.0"
+    }
+  },
+  "inputs_sha256": {
+    "instance001.gr": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+    "instance002.gr": "6cd5de5c7d8741d66e27ed494d1f965cb47dc0d5c7d450736e8cd10ee9d7c04b",
+    "instance003.gr": "89712dad1ac171e4c54ad2e8d655860e4fa3ad58f0295e1b360ce702d522f1bc",
+    "instance004.gr": "8aabfc9e949ccb81204c141cdf5338f2b47b478d484f5ebad8e136d765323b29",
+    "instance005.gr": "fc58080a3fdf7e7285afb5d3966bf4bdf837d70c7e2d5308166af4d51d952fa0",
+    "instance006.gr": "da585bac1953a97acb929dae5cf8392f05507d1c7cd9570b6a8ae3ab2c12b3b4",
+    "instance007.gr": "b1bc8a2a3aa13591a52260d7052a13714e232eac2d5dd788be5ff27f42825c7b",
+    "instance008.gr": "ea7715f5927d27ce8d5b21deaafab8fe1203b0de26af140388b9ff3e28b756d2",
+    "instance009.gr": "b61af395f8bb33d14652184170352f60df57c4e4a4aa67ffc10c9037106a11b3",
+    "instance119.gr": "ff86ebd066ac3f8238020056760a3b93f485e189413b0eddfb70aa700f31da19",
+    "instance199.gr": "efa84b4418ed315a3b78927d8906d6787abe8f927b84dd4054502b788b0f5294"
+  },
+  "stage_inputs": {
+    "structure": [
+      "instance002.gr",
+      "instance003.gr",
+      "instance004.gr",
+      "instance005.gr",
+      "instance006.gr",
+      "instance007.gr",
+      "instance008.gr",
+      "instance001.gr",
+      "instance009.gr",
+      "instance119.gr",
+      "instance199.gr"
+    ],
+    "local": [
+      "instance001.gr",
+      "instance002.gr",
+      "instance003.gr",
+      "instance004.gr",
+      "instance005.gr",
+      "instance006.gr",
+      "instance007.gr",
+      "instance008.gr",
+      "instance009.gr"
+    ],
+    "bounds": [
+      "instance001.gr",
+      "instance002.gr",
+      "instance003.gr",
+      "instance004.gr",
+      "instance005.gr",
+      "instance006.gr",
+      "instance007.gr",
+      "instance008.gr",
+      "instance009.gr"
+    ],
+    "optional-da": [
+      "instance002.gr",
+      "instance003.gr",
+      "instance004.gr",
+      "instance005.gr",
+      "instance006.gr",
+      "instance007.gr",
+      "instance008.gr"
+    ]
+  },
+  "artifact_sha256": {
+    "frozen/candidates.py": "cccab2c7aaf7dd5342617b404f6746627d5343a3aab375c8582b0f2fc906f653",
+    "frozen/optional_da.py": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d",
+    "frozen/structure.py": "c97568c93c84e9324532d5b75855b9381661a2af925c3d5fb0baed4d2e6343d5",
+    "results/bounds-results.json": "dc466c52877e81c35a48d8f3ad59fbe7bd253b35f5548001b14c5fae28f605cd",
+    "results/local-results.json": "d66e78bf5b4ccb5a4d6c2bb0e2c502b824be5ac54c4ebdad88c77459c5457cc4",
+    "results/optional-da-results.json": "91923afa5ee0575812f11e2a71161abae931234f4257fbc71abb1c7a9413b56a",
+    "results/structure-results.json": "96d4a897b496d621bf179ecd3842e2242b9b9960ebd21203992ca2181cc41160"
+  },
+  "exclusions": [
+    "phase199.py",
+    "phase199-results.json"
+  ],
+  "exclusion_reason": "An in-process timeout was swallowed by an existing broad exception handler. That artifact is not a completed constructor or valid wall-budget measurement; use the separately published external process-supervised probe.",
+  "interpretation_correction": {
+    "affected_artifact": "results/bounds-results.json",
+    "affected_fields": [
+      "node_bnd.region_mst_R",
+      "node_bnd.new_node_certificates",
+      "node_bnd.new_examples"
+    ],
+    "finding": "The frozen exploratory script does not check the positive-cost guard. Track3/009 has a zero-cost edge in the original and final graph; its 30 ungated algebraic candidates are not applicable certificates under the implemented rule.",
+    "verification": "../positive-gate/result.json",
+    "verification_sha256": "67670ee5b90cb2858e07c6af91c5b12ac1c511ac4023d4e997635d48518bd2f9",
+    "implemented_bound_on_track3_009": 0,
+    "ungated_algebraic_bound_on_track3_009": 3198856,
+    "guarded_additional_candidates": 0,
+    "raw_results_preserved": true
+  }
+}

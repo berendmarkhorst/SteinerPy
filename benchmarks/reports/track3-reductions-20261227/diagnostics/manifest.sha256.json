@@ -1,0 +1,12 @@
+{
+  "README.md": "720597482cfc5c3091f54aba09b53552efe04edefdccc52e756f62c484ba57e7",
+  "frozen/candidates.py": "cccab2c7aaf7dd5342617b404f6746627d5343a3aab375c8582b0f2fc906f653",
+  "frozen/optional_da.py": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d",
+  "frozen/structure.py": "c97568c93c84e9324532d5b75855b9381661a2af925c3d5fb0baed4d2e6343d5",
+  "provenance.json": "bb8e2f515a2dfe283ac25c4d82335c0eb56565dec52e181207bbca67dc6fb991",
+  "reproduce.py": "1b216aeea0ef3e918c12494c12983098c26876fccd1b26cf38824bf9f03a92af",
+  "results/bounds-results.json": "dc466c52877e81c35a48d8f3ad59fbe7bd253b35f5548001b14c5fae28f605cd",
+  "results/local-results.json": "d66e78bf5b4ccb5a4d6c2bb0e2c502b824be5ac54c4ebdad88c77459c5457cc4",
+  "results/optional-da-results.json": "91923afa5ee0575812f11e2a71161abae931234f4257fbc71abb1c7a9413b56a",
+  "results/structure-results.json": "96d4a897b496d621bf179ecd3842e2242b9b9960ebd21203992ca2181cc41160"
+}

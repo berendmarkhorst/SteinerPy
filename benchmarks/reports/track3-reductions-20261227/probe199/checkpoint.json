@@ -1,0 +1,121 @@
+{
+  "events": [
+    {
+      "phase": "parse",
+      "event": "start",
+      "elapsed": 6.332993507385254e-06
+    },
+    {
+      "phase": "_structural_fixpoint",
+      "event": "start",
+      "elapsed": 0.08695754100335762
+    },
+    {
+      "phase": "_structural_fixpoint",
+      "event": "end",
+      "elapsed": 0.0936714160052361
+    },
+    {
+      "phase": "_adjacent_terminal_pass",
+      "event": "start",
+      "elapsed": 0.09512016600638162
+    },
+    {
+      "phase": "_adjacent_terminal_pass",
+      "event": "end",
+      "elapsed": 0.11425487500673626
+    },
+    {
+      "phase": "_voronoi2",
+      "event": "start",
+      "elapsed": 0.11448637499415781
+    },
+    {
+      "phase": "_voronoi2",
+      "event": "end",
+      "elapsed": 0.22619020800630096
+    },
+    {
+      "phase": "_terminal_mst",
+      "event": "start",
+      "elapsed": 0.2266197910066694
+    },
+    {
+      "phase": "_terminal_mst",
+      "event": "end",
+      "elapsed": 0.3033046659984393
+    },
+    {
+      "phase": "_bottleneck_from_mst",
+      "event": "start",
+      "elapsed": 0.30371783299779054
+    },
+    {
+      "phase": "_bottleneck_from_mst",
+      "event": "end",
+      "elapsed": 0.3215949580044253
+    },
+    {
+      "phase": "_sl_pass",
+      "event": "start",
+      "elapsed": 0.3253019160038093
+    },
+    {
+      "phase": "_sl_pass",
+      "event": "end",
+      "elapsed": 0.35213804099475965
+    },
+    {
+      "phase": "_nv_pass",
+      "event": "start",
+      "elapsed": 0.3525931250042049
+    },
+    {
+      "phase": "_nv_pass",
+      "event": "end",
+      "elapsed": 0.37450304100639187
+    },
+    {
+      "phase": "special_distance_deletions",
+      "event": "start",
+      "elapsed": 0.37484000000404194
+    },
+    {
+      "phase": "special_distance_deletions",
+      "event": "end",
+      "elapsed": 0.4539326660014922
+    },
+    {
+      "phase": "long_edge_deletions",
+      "event": "start",
+      "elapsed": 0.45426741600385867
+    },
+    {
+      "phase": "long_edge_deletions",
+      "event": "end",
+      "elapsed": 0.5300975410063984
+    },
+    {
+      "phase": "bound_based_deletions",
+      "event": "start",
+      "elapsed": 0.5305072079936508
+    },
+    {
+      "phase": "_sph_upper_bound",
+      "event": "start",
+      "elapsed": 0.5306760829989798
+    }
+  ],
+  "networkx": {
+    "multi_source_dijkstra_path": {
+      "entered": 1,
+      "completed": 1,
+      "seconds": 0.046880042005795985
+    },
+    "shortest_path": {
+      "entered": 7900,
+      "completed": 7900,
+      "seconds": 13.868042027548654
+    }
+  }
+}

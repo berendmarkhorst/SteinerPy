@@ -1,0 +1,2141 @@
+[
+  {
+    "instance": "instance002.gr",
+    "input_sha256": "6cd5de5c7d8741d66e27ed494d1f965cb47dc0d5c7d450736e8cd10ee9d7c04b",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 7998,
+      "edges": 14734,
+      "terminals": 16,
+      "nonterminal_degrees": {
+        "2": 4,
+        "3": 2485,
+        "4": 5493
+      },
+      "terminal_degrees": {
+        "2": 15,
+        "3": 1
+      },
+      "weight_counts": [
+        [
+          48.0,
+          416
+        ],
+        [
+          44.0,
+          403
+        ],
+        [
+          12.0,
+          393
+        ],
+        [
+          24.0,
+          373
+        ],
+        [
+          22.0,
+          372
+        ],
+        [
+          16.0,
+          358
+        ],
+        [
+          52.0,
+          357
+        ],
+        [
+          50.0,
+          355
+        ],
+        [
+          26.0,
+          355
+        ],
+        [
+          4.0,
+          344
+        ]
+      ],
+      "distinct_weights": 108,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 2.9999995604157448e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.002871374992537312,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 3.083399496972561e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.027767541992943734,
+        "nonempty": 1,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.07740762499452103,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.06678958299744409,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.012743290993967094,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 0.2701269160024822,
+    "reduced": {
+      "nodes": 7993,
+      "edges": 14724,
+      "terminals": 16,
+      "nonterminal_degrees": {
+        "3": 2493,
+        "4": 5484
+      },
+      "terminal_degrees": {
+        "2": 15,
+        "3": 1
+      },
+      "weight_counts": [
+        [
+          48.0,
+          416
+        ],
+        [
+          44.0,
+          403
+        ],
+        [
+          12.0,
+          393
+        ],
+        [
+          24.0,
+          373
+        ],
+        [
+          22.0,
+          372
+        ],
+        [
+          52.0,
+          357
+        ],
+        [
+          16.0,
+          357
+        ],
+        [
+          26.0,
+          355
+        ],
+        [
+          50.0,
+          353
+        ],
+        [
+          4.0,
+          344
+        ]
+      ],
+      "distinct_weights": 109,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 0.0,
+    "terminal_mst_largest": [
+      2614.0,
+      2016.0,
+      1901.0,
+      1773.0,
+      1617.0
+    ],
+    "local_degree3": {
+      "total": 2493,
+      "global_pass": 0,
+      "sd_local_pass": 0,
+      "sd_local_new": 0,
+      "direct_plus_sd_new": 0,
+      "examples": []
+    },
+    "direct_dominated_nonterminals": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  {
+    "instance": "instance003.gr",
+    "input_sha256": "89712dad1ac171e4c54ad2e8d655860e4fa3ad58f0295e1b360ce702d522f1bc",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 8007,
+      "edges": 14743,
+      "terminals": 24,
+      "nonterminal_degrees": {
+        "2": 4,
+        "3": 2486,
+        "4": 5493
+      },
+      "terminal_degrees": {
+        "2": 24
+      },
+      "weight_counts": [
+        [
+          48.0,
+          418
+        ],
+        [
+          44.0,
+          400
+        ],
+        [
+          12.0,
+          394
+        ],
+        [
+          24.0,
+          374
+        ],
+        [
+          22.0,
+          372
+        ],
+        [
+          52.0,
+          358
+        ],
+        [
+          16.0,
+          358
+        ],
+        [
+          50.0,
+          357
+        ],
+        [
+          26.0,
+          354
+        ],
+        [
+          4.0,
+          344
+        ]
+      ],
+      "distinct_weights": 117,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 3.4334007068537176e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.003087083008722402,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 3.6999990697950125e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.029123042011633515,
+        "nonempty": 1,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.0627517090033507,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.055737250004312955,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.010580875008599833,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 0.24207295798987616,
+    "reduced": {
+      "nodes": 7999,
+      "edges": 14724,
+      "terminals": 24,
+      "nonterminal_degrees": {
+        "3": 2500,
+        "4": 5475
+      },
+      "terminal_degrees": {
+        "2": 24
+      },
+      "weight_counts": [
+        [
+          48.0,
+          416
+        ],
+        [
+          44.0,
+          399
+        ],
+        [
+          12.0,
+          394
+        ],
+        [
+          24.0,
+          374
+        ],
+        [
+          22.0,
+          372
+        ],
+        [
+          52.0,
+          357
+        ],
+        [
+          16.0,
+          357
+        ],
+        [
+          50.0,
+          355
+        ],
+        [
+          26.0,
+          354
+        ],
+        [
+          4.0,
+          343
+        ]
+      ],
+      "distinct_weights": 118,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 0.0,
+    "terminal_mst_largest": [
+      1572.0,
+      1366.0,
+      1219.0,
+      1186.0,
+      1158.0
+    ],
+    "local_degree3": {
+      "total": 2500,
+      "global_pass": 0,
+      "sd_local_pass": 0,
+      "sd_local_new": 0,
+      "direct_plus_sd_new": 0,
+      "examples": []
+    },
+    "direct_dominated_nonterminals": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  {
+    "instance": "instance004.gr",
+    "input_sha256": "8aabfc9e949ccb81204c141cdf5338f2b47b478d484f5ebad8e136d765323b29",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 19083,
+      "edges": 35636,
+      "terminals": 24,
+      "nonterminal_degrees": {
+        "2": 4,
+        "3": 5005,
+        "4": 14050
+      },
+      "terminal_degrees": {
+        "2": 23,
+        "3": 1
+      },
+      "weight_counts": [
+        [
+          8.0,
+          926
+        ],
+        [
+          2.0,
+          918
+        ],
+        [
+          48.0,
+          892
+        ],
+        [
+          6.0,
+          877
+        ],
+        [
+          44.0,
+          872
+        ],
+        [
+          24.0,
+          815
+        ],
+        [
+          28.0,
+          809
+        ],
+        [
+          18.0,
+          776
+        ],
+        [
+          42.0,
+          761
+        ],
+        [
+          14.0,
+          758
+        ]
+      ],
+      "distinct_weights": 116,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 4.383400664664805e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.007573583003249951,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 5.745800444856286e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.07235662499442697,
+        "nonempty": 1,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.15399833300034516,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.10992979200091213,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.027005750001990236,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 0.6053352500020992,
+    "reduced": {
+      "nodes": 19076,
+      "edges": 35623,
+      "terminals": 24,
+      "nonterminal_degrees": {
+        "3": 5011,
+        "4": 14041
+      },
+      "terminal_degrees": {
+        "2": 23,
+        "3": 1
+      },
+      "weight_counts": [
+        [
+          8.0,
+          926
+        ],
+        [
+          2.0,
+          918
+        ],
+        [
+          48.0,
+          892
+        ],
+        [
+          6.0,
+          877
+        ],
+        [
+          44.0,
+          871
+        ],
+        [
+          24.0,
+          815
+        ],
+        [
+          28.0,
+          809
+        ],
+        [
+          18.0,
+          775
+        ],
+        [
+          42.0,
+          761
+        ],
+        [
+          14.0,
+          758
+        ]
+      ],
+      "distinct_weights": 119,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 0.0,
+    "terminal_mst_largest": [
+      2305.0,
+      1859.0,
+      1740.0,
+      1632.0,
+      1384.0
+    ],
+    "local_degree3": {
+      "total": 5011,
+      "global_pass": 0,
+      "sd_local_pass": 0,
+      "sd_local_new": 0,
+      "direct_plus_sd_new": 0,
+      "examples": []
+    },
+    "direct_dominated_nonterminals": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  {
+    "instance": "instance005.gr",
+    "input_sha256": "fc58080a3fdf7e7285afb5d3966bf4bdf837d70c7e2d5308166af4d51d952fa0",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 8013,
+      "edges": 14749,
+      "terminals": 30,
+      "nonterminal_degrees": {
+        "2": 4,
+        "3": 2486,
+        "4": 5493
+      },
+      "terminal_degrees": {
+        "2": 30
+      },
+      "weight_counts": [
+        [
+          48.0,
+          415
+        ],
+        [
+          44.0,
+          400
+        ],
+        [
+          12.0,
+          393
+        ],
+        [
+          24.0,
+          373
+        ],
+        [
+          22.0,
+          372
+        ],
+        [
+          16.0,
+          360
+        ],
+        [
+          52.0,
+          359
+        ],
+        [
+          50.0,
+          358
+        ],
+        [
+          26.0,
+          355
+        ],
+        [
+          4.0,
+          344
+        ]
+      ],
+      "distinct_weights": 119,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 4.73749969387427e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.0032437500049127266,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 4.704199091065675e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.029604249997646548,
+        "nonempty": 1,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.06393062499410007,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.06200270900444593,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.01095516700297594,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 0.2533046249882318,
+    "reduced": {
+      "nodes": 8007,
+      "edges": 14738,
+      "terminals": 30,
+      "nonterminal_degrees": {
+        "3": 2492,
+        "4": 5485
+      },
+      "terminal_degrees": {
+        "2": 30
+      },
+      "weight_counts": [
+        [
+          48.0,
+          415
+        ],
+        [
+          44.0,
+          400
+        ],
+        [
+          12.0,
+          393
+        ],
+        [
+          24.0,
+          373
+        ],
+        [
+          22.0,
+          371
+        ],
+        [
+          52.0,
+          359
+        ],
+        [
+          16.0,
+          359
+        ],
+        [
+          50.0,
+          356
+        ],
+        [
+          26.0,
+          356
+        ],
+        [
+          4.0,
+          343
+        ]
+      ],
+      "distinct_weights": 120,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 0.0,
+    "terminal_mst_largest": [
+      1640.0,
+      1511.0,
+      1494.0,
+      1331.0,
+      1226.0
+    ],
+    "local_degree3": {
+      "total": 2492,
+      "global_pass": 0,
+      "sd_local_pass": 0,
+      "sd_local_new": 0,
+      "direct_plus_sd_new": 0,
+      "examples": []
+    },
+    "direct_dominated_nonterminals": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  {
+    "instance": "instance006.gr",
+    "input_sha256": "da585bac1953a97acb929dae5cf8392f05507d1c7cd9570b6a8ae3ab2c12b3b4",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 19091,
+      "edges": 35644,
+      "terminals": 31,
+      "nonterminal_degrees": {
+        "2": 4,
+        "3": 5006,
+        "4": 14050
+      },
+      "terminal_degrees": {
+        "2": 31
+      },
+      "weight_counts": [
+        [
+          8.0,
+          928
+        ],
+        [
+          2.0,
+          918
+        ],
+        [
+          48.0,
+          888
+        ],
+        [
+          6.0,
+          877
+        ],
+        [
+          44.0,
+          873
+        ],
+        [
+          24.0,
+          816
+        ],
+        [
+          28.0,
+          808
+        ],
+        [
+          18.0,
+          775
+        ],
+        [
+          42.0,
+          760
+        ],
+        [
+          14.0,
+          757
+        ]
+      ],
+      "distinct_weights": 124,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 6.09580019954592e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.008989499998278916,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 7.79999973019585e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.07943504200375173,
+        "nonempty": 1,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.1426813749858411,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.11751220899168402,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.026703625000664033,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 0.6344608340004925,
+    "reduced": {
+      "nodes": 19081,
+      "edges": 35625,
+      "terminals": 31,
+      "nonterminal_degrees": {
+        "3": 5012,
+        "4": 14038
+      },
+      "terminal_degrees": {
+        "2": 31
+      },
+      "weight_counts": [
+        [
+          8.0,
+          927
+        ],
+        [
+          2.0,
+          917
+        ],
+        [
+          48.0,
+          888
+        ],
+        [
+          6.0,
+          873
+        ],
+        [
+          44.0,
+          873
+        ],
+        [
+          24.0,
+          817
+        ],
+        [
+          28.0,
+          808
+        ],
+        [
+          18.0,
+          773
+        ],
+        [
+          42.0,
+          760
+        ],
+        [
+          14.0,
+          758
+        ]
+      ],
+      "distinct_weights": 127,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 0.0,
+    "terminal_mst_largest": [
+      3095.0,
+      1939.0,
+      1718.0,
+      1671.0,
+      1357.0
+    ],
+    "local_degree3": {
+      "total": 5012,
+      "global_pass": 0,
+      "sd_local_pass": 0,
+      "sd_local_new": 0,
+      "direct_plus_sd_new": 0,
+      "examples": []
+    },
+    "direct_dominated_nonterminals": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  {
+    "instance": "instance007.gr",
+    "input_sha256": "b1bc8a2a3aa13591a52260d7052a13714e232eac2d5dd788be5ff27f42825c7b",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 38282,
+      "edges": 71521,
+      "terminals": 34,
+      "nonterminal_degrees": {
+        "2": 4,
+        "3": 10011,
+        "4": 28233
+      },
+      "terminal_degrees": {
+        "2": 33,
+        "3": 1
+      },
+      "weight_counts": [
+        [
+          4.0,
+          1992
+        ],
+        [
+          2.0,
+          1912
+        ],
+        [
+          6.0,
+          1700
+        ],
+        [
+          40.0,
+          1699
+        ],
+        [
+          12.0,
+          1668
+        ],
+        [
+          16.0,
+          1667
+        ],
+        [
+          20.0,
+          1667
+        ],
+        [
+          30.0,
+          1621
+        ],
+        [
+          24.0,
+          1610
+        ],
+        [
+          8.0,
+          1596
+        ]
+      ],
+      "distinct_weights": 127,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 7.958299829624593e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.019393000009586103,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 0.00010104099055752158,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.1887012910010526,
+        "nonempty": 1,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.373805250012083,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.29018879200157244,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.06423495800117962,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 1.4829876250005327,
+    "reduced": {
+      "nodes": 38274,
+      "edges": 71500,
+      "terminals": 34,
+      "nonterminal_degrees": {
+        "3": 10029,
+        "4": 28211
+      },
+      "terminal_degrees": {
+        "2": 33,
+        "3": 1
+      },
+      "weight_counts": [
+        [
+          4.0,
+          1992
+        ],
+        [
+          2.0,
+          1911
+        ],
+        [
+          40.0,
+          1699
+        ],
+        [
+          6.0,
+          1699
+        ],
+        [
+          12.0,
+          1668
+        ],
+        [
+          16.0,
+          1667
+        ],
+        [
+          20.0,
+          1667
+        ],
+        [
+          30.0,
+          1621
+        ],
+        [
+          24.0,
+          1610
+        ],
+        [
+          8.0,
+          1596
+        ]
+      ],
+      "distinct_weights": 130,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 0.0,
+    "terminal_mst_largest": [
+      3250.0,
+      3096.0,
+      3095.0,
+      2971.0,
+      2918.0
+    ],
+    "local_degree3": {
+      "total": 10029,
+      "global_pass": 0,
+      "sd_local_pass": 0,
+      "sd_local_new": 0,
+      "direct_plus_sd_new": 0,
+      "examples": []
+    },
+    "direct_dominated_nonterminals": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  {
+    "instance": "instance008.gr",
+    "input_sha256": "ea7715f5927d27ce8d5b21deaafab8fe1203b0de26af140388b9ff3e28b756d2",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 8017,
+      "edges": 14753,
+      "terminals": 36,
+      "nonterminal_degrees": {
+        "2": 4,
+        "3": 2484,
+        "4": 5493
+      },
+      "terminal_degrees": {
+        "2": 34,
+        "3": 2
+      },
+      "weight_counts": [
+        [
+          48.0,
+          418
+        ],
+        [
+          44.0,
+          403
+        ],
+        [
+          12.0,
+          395
+        ],
+        [
+          24.0,
+          374
+        ],
+        [
+          22.0,
+          372
+        ],
+        [
+          16.0,
+          359
+        ],
+        [
+          52.0,
+          357
+        ],
+        [
+          50.0,
+          357
+        ],
+        [
+          26.0,
+          355
+        ],
+        [
+          4.0,
+          344
+        ]
+      ],
+      "distinct_weights": 120,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 5.4499992984347045e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.003029750005225651,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 5.995799438096583e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.03262095899845008,
+        "nonempty": 1,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.06581604099483229,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.05821450000803452,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.01107745899935253,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 0.26025766698876396,
+    "reduced": {
+      "nodes": 8011,
+      "edges": 14739,
+      "terminals": 36,
+      "nonterminal_degrees": {
+        "3": 2496,
+        "4": 5479
+      },
+      "terminal_degrees": {
+        "2": 34,
+        "3": 2
+      },
+      "weight_counts": [
+        [
+          48.0,
+          418
+        ],
+        [
+          44.0,
+          403
+        ],
+        [
+          12.0,
+          395
+        ],
+        [
+          24.0,
+          374
+        ],
+        [
+          22.0,
+          372
+        ],
+        [
+          16.0,
+          358
+        ],
+        [
+          52.0,
+          357
+        ],
+        [
+          50.0,
+          355
+        ],
+        [
+          26.0,
+          354
+        ],
+        [
+          4.0,
+          344
+        ]
+      ],
+      "distinct_weights": 121,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 0.0,
+    "terminal_mst_largest": [
+      1585.0,
+      1506.0,
+      1403.0,
+      1350.0,
+      1333.0
+    ],
+    "local_degree3": {
+      "total": 2496,
+      "global_pass": 0,
+      "sd_local_pass": 0,
+      "sd_local_new": 0,
+      "direct_plus_sd_new": 0,
+      "examples": []
+    },
+    "direct_dominated_nonterminals": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  {
+    "instance": "instance001.gr",
+    "input_sha256": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 6405,
+      "edges": 10454,
+      "terminals": 16,
+      "nonterminal_degrees": {
+        "1": 15,
+        "2": 793,
+        "3": 3075,
+        "4": 2506
+      },
+      "terminal_degrees": {
+        "2": 1,
+        "3": 4,
+        "4": 11
+      },
+      "weight_counts": [
+        [
+          5.0,
+          5435
+        ],
+        [
+          13.0,
+          5019
+        ]
+      ],
+      "distinct_weights": 2,
+      "terminal_terminal_edges": 5
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 9.579199831932783e-05,
+        "nonempty": 1,
+        "nodes_removed": 5,
+        "edges_removed": 5
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.0016653750062687322,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 2.604200562927872e-05,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.019185250013833866,
+        "nonempty": 1,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.03476141599821858,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.029566249999334104,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.0072977920062839985,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 0.1483923329942627,
+    "reduced": {
+      "nodes": 5576,
+      "edges": 9617,
+      "terminals": 11,
+      "nonterminal_degrees": {
+        "3": 3074,
+        "4": 2491
+      },
+      "terminal_degrees": {
+        "3": 3,
+        "4": 4,
+        "5": 1,
+        "6": 3
+      },
+      "weight_counts": [
+        [
+          5.0,
+          4546
+        ],
+        [
+          13.0,
+          4472
+        ],
+        [
+          10.0,
+          269
+        ],
+        [
+          26.0,
+          100
+        ],
+        [
+          39.0,
+          83
+        ],
+        [
+          15.0,
+          72
+        ],
+        [
+          18.0,
+          54
+        ],
+        [
+          28.0,
+          6
+        ],
+        [
+          20.0,
+          6
+        ],
+        [
+          36.0,
+          5
+        ]
+      ],
+      "distinct_weights": 12,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 25.0,
+    "terminal_mst_largest": [
+      582.0,
+      474.0,
+      342.0,
+      336.0,
+      222.0
+    ],
+    "local_degree3": {
+      "total": 3074,
+      "global_pass": 0,
+      "sd_local_pass": 4,
+      "sd_local_new": 4,
+      "direct_plus_sd_new": 11,
+      "examples": [
+        {
+          "vertex": 5,
+          "neighbors": [
+            127,
+            126,
+            128
+          ],
+          "star_cost": 49.0,
+          "global_W2": 1056.0,
+          "sd": [
+            33.0,
+            38.0,
+            38.0
+          ],
+          "local_mst": 71.0,
+          "with_direct_mst": 10.0
+        },
+        {
+          "vertex": 21,
+          "neighbors": [
+            143,
+            142,
+            144
+          ],
+          "star_cost": 49.0,
+          "global_W2": 1056.0,
+          "sd": [
+            164.0,
+            169.0,
+            169.0
+          ],
+          "local_mst": 333.0,
+          "with_direct_mst": 10.0
+        },
+        {
+          "vertex": 39,
+          "neighbors": [
+            163,
+            162,
+            164
+          ],
+          "star_cost": 49.0,
+          "global_W2": 1056.0,
+          "sd": [
+            10.0,
+            5.0,
+            10.0
+          ],
+          "local_mst": 15.0,
+          "with_direct_mst": 10.0
+        },
+        {
+          "vertex": 43,
+          "neighbors": [
+            44,
+            168,
+            167
+          ],
+          "star_cost": 36.0,
+          "global_W2": 1056.0,
+          "sd": [
+            23.0,
+            23.0,
+            5.0
+          ],
+          "local_mst": 28.0,
+          "with_direct_mst": 28.0
+        },
+        {
+          "vertex": 80,
+          "neighbors": [
+            202,
+            201,
+            203
+          ],
+          "star_cost": 49.0,
+          "global_W2": 1056.0,
+          "sd": [
+            217.0,
+            212.0,
+            217.0
+          ],
+          "local_mst": 429.0,
+          "with_direct_mst": 10.0
+        }
+      ]
+    },
+    "direct_dominated_nonterminals": {
+      "count": 6,
+      "examples": [
+        [
+          5,
+          127
+        ],
+        [
+          21,
+          143
+        ],
+        [
+          39,
+          163
+        ],
+        [
+          80,
+          202
+        ],
+        [
+          3132,
+          3131
+        ],
+        [
+          6304,
+          6179
+        ]
+      ]
+    }
+  },
+  {
+    "instance": "instance009.gr",
+    "input_sha256": "b61af395f8bb33d14652184170352f60df57c4e4a4aa67ffc10c9037106a11b3",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 3803,
+      "edges": 6213,
+      "terminals": 38,
+      "nonterminal_degrees": {
+        "1": 1,
+        "3": 2903,
+        "4": 762,
+        "5": 74,
+        "6": 23,
+        "7": 2
+      },
+      "terminal_degrees": {
+        "2": 2,
+        "3": 6,
+        "4": 26,
+        "5": 4
+      },
+      "weight_counts": [
+        [
+          150020.0,
+          12
+        ],
+        [
+          21.0,
+          11
+        ],
+        [
+          36.0,
+          11
+        ],
+        [
+          10.0,
+          11
+        ],
+        [
+          40.0,
+          9
+        ],
+        [
+          23.0,
+          8
+        ],
+        [
+          24.0,
+          8
+        ],
+        [
+          25.0,
+          8
+        ],
+        [
+          28.0,
+          8
+        ],
+        [
+          13.0,
+          8
+        ]
+      ],
+      "distinct_weights": 4952,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 5,
+        "seconds": 0.00029158299730625004,
+        "nonempty": 1,
+        "nodes_removed": 2,
+        "edges_removed": 2
+      },
+      "_sl_pass": {
+        "calls": 5,
+        "seconds": 0.003980541994678788,
+        "nonempty": 2,
+        "nodes_removed": 2,
+        "edges_removed": 3
+      },
+      "_nv_pass": {
+        "calls": 5,
+        "seconds": 0.0005427510186564177,
+        "nonempty": 3,
+        "nodes_removed": 16,
+        "edges_removed": 20
+      },
+      "special_distance_deletions": {
+        "calls": 5,
+        "seconds": 0.03459379100240767,
+        "nonempty": 5,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 5,
+        "seconds": 1.167376916986541,
+        "nonempty": 5,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 5,
+        "seconds": 0.07002983300480992,
+        "nonempty": 2,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 5,
+        "seconds": 0.012466248997952789,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 1.4068393329944229,
+    "reduced": {
+      "nodes": 1796,
+      "edges": 2744,
+      "terminals": 33,
+      "nonterminal_degrees": {
+        "3": 1640,
+        "4": 119,
+        "5": 4
+      },
+      "terminal_degrees": {
+        "2": 28,
+        "3": 4,
+        "4": 1
+      },
+      "weight_counts": [
+        [
+          487.0,
+          6
+        ],
+        [
+          281.0,
+          5
+        ],
+        [
+          486.0,
+          5
+        ],
+        [
+          488.0,
+          5
+        ],
+        [
+          345.0,
+          5
+        ],
+        [
+          312.0,
+          5
+        ],
+        [
+          149770.0,
+          4
+        ],
+        [
+          149910.0,
+          4
+        ],
+        [
+          149673.0,
+          4
+        ],
+        [
+          149820.0,
+          4
+        ]
+      ],
+      "distinct_weights": 2440,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 10760632.0,
+    "terminal_mst_largest": [
+      954301.0,
+      807820.0,
+      721044.0,
+      408492.0,
+      359853.0
+    ],
+    "local_degree3": {
+      "total": 1640,
+      "global_pass": 0,
+      "sd_local_pass": 6,
+      "sd_local_new": 6,
+      "direct_plus_sd_new": 28,
+      "examples": [
+        {
+          "vertex": 443,
+          "neighbors": [
+            441,
+            444,
+            445
+          ],
+          "star_cost": 306548.0,
+          "global_W2": 1762121.0,
+          "sd": [
+            211739.0,
+            211739.0,
+            55581.0
+          ],
+          "local_mst": 267320.0,
+          "with_direct_mst": 211828.0
+        },
+        {
+          "vertex": 583,
+          "neighbors": [
+            582,
+            3134,
+            580
+          ],
+          "star_cost": 449393.0,
+          "global_W2": 1762121.0,
+          "sd": [
+            971451.0,
+            966259.0,
+            971451.0
+          ],
+          "local_mst": 1937710.0,
+          "with_direct_mst": 8949.0
+        },
+        {
+          "vertex": 789,
+          "neighbors": [
+            3681,
+            3477,
+            2154
+          ],
+          "star_cost": 37246.0,
+          "global_W2": 1762121.0,
+          "sd": [
+            558195.0,
+            558195.0,
+            547081.0
+          ],
+          "local_mst": 1105276.0,
+          "with_direct_mst": 36543.0
+        },
+        {
+          "vertex": 1414,
+          "neighbors": [
+            1417,
+            1418,
+            1420
+          ],
+          "star_cost": 87742.0,
+          "global_W2": 1762121.0,
+          "sd": [
+            140479.0,
+            100767.0,
+            140479.0
+          ],
+          "local_mst": 241246.0,
+          "with_direct_mst": 40598.0
+        },
+        {
+          "vertex": 1420,
+          "neighbors": [
+            1417,
+            1419,
+            1414
+          ],
+          "star_cost": 24270.0,
+          "global_W2": 1762121.0,
+          "sd": [
+            100707.0,
+            123766.0,
+            123766.0
+          ],
+          "local_mst": 224473.0,
+          "with_direct_mst": 23883.0
+        }
+      ]
+    },
+    "direct_dominated_nonterminals": {
+      "count": 4,
+      "examples": [
+        [
+          583,
+          582
+        ],
+        [
+          1414,
+          1417
+        ],
+        [
+          1544,
+          1546
+        ],
+        [
+          3477,
+          789
+        ]
+      ]
+    }
+  },
+  {
+    "instance": "instance119.gr",
+    "input_sha256": "ff86ebd066ac3f8238020056760a3b93f485e189413b0eddfb70aa700f31da19",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 1081,
+      "edges": 3174,
+      "terminals": 552,
+      "nonterminal_degrees": {
+        "6": 529
+      },
+      "terminal_degrees": {
+        "4": 529,
+        "46": 23
+      },
+      "weight_counts": [
+        [
+          1.0,
+          3174
+        ]
+      ],
+      "distinct_weights": 1,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {
+      "_adjacent_terminal_pass": {
+        "calls": 1,
+        "seconds": 0.0008106250024866313,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_sl_pass": {
+        "calls": 1,
+        "seconds": 0.0015796670049894601,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_nv_pass": {
+        "calls": 1,
+        "seconds": 0.0007948330021463335,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "special_distance_deletions": {
+        "calls": 1,
+        "seconds": 0.007214249999378808,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "long_edge_deletions": {
+        "calls": 1,
+        "seconds": 0.028041875004419126,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "bound_based_deletions": {
+        "calls": 1,
+        "seconds": 0.033388958996511064,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      },
+      "_pseudo_eliminate_pass": {
+        "calls": 1,
+        "seconds": 0.0001744170003803447,
+        "nonempty": 0,
+        "nodes_removed": 0,
+        "edges_removed": 0
+      }
+    },
+    "preprocess_seconds": 0.08921695798926521,
+    "reduced": {
+      "nodes": 1081,
+      "edges": 3174,
+      "terminals": 552,
+      "nonterminal_degrees": {
+        "6": 529
+      },
+      "terminal_degrees": {
+        "4": 529,
+        "46": 23
+      },
+      "weight_counts": [
+        [
+          1.0,
+          3174
+        ]
+      ],
+      "distinct_weights": 1,
+      "terminal_terminal_edges": 0
+    },
+    "fixed_cost": 0.0,
+    "terminal_mst_largest": [
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "local_degree3": {
+      "total": 0,
+      "global_pass": 0,
+      "sd_local_pass": 0,
+      "sd_local_new": 0,
+      "direct_plus_sd_new": 0,
+      "examples": []
+    },
+    "direct_dominated_nonterminals": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  {
+    "instance": "instance199.gr",
+    "input_sha256": "efa84b4418ed315a3b78927d8906d6787abe8f927b84dd4054502b788b0f5294",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_sha256": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "original": {
+      "nodes": 18245,
+      "edges": 36038,
+      "terminals": 17795,
+      "nonterminal_degrees": {
+        "47": 2,
+        "49": 1,
+        "50": 1,
+        "51": 2,
+        "54": 1,
+        "55": 3,
+        "56": 2,
+        "57": 5,
+        "58": 8,
+        "59": 9,
+        "60": 5,
+        "61": 10,
+        "62": 8,
+        "63": 18,
+        "64": 9,
+        "65": 3,
+        "66": 10,
+        "67": 8,
+        "68": 10,
+        "69": 14,
+        "70": 10,
+        "71": 5,
+        "72": 9,
+        "73": 14,
+        "74": 10,
+        "75": 10,
+        "76": 10,
+        "77": 11,
+        "78": 10,
+        "79": 7,
+        "80": 12,
+        "81": 12,
+        "82": 13,
+        "83": 13,
+        "84": 11,
+        "85": 8,
+        "86": 7,
+        "87": 11,
+        "88": 6,
+        "89": 10,
+        "90": 11,
+        "91": 6,
+        "92": 13,
+        "93": 9,
+        "94": 5,
+        "95": 7,
+        "96": 3,
+        "97": 5,
+        "98": 9,
+        "99": 7,
+        "100": 5,
+        "101": 5,
+        "102": 4,
+        "104": 3,
+        "105": 3,
+        "106": 1,
+        "107": 1,
+        "108": 2,
+        "109": 2,
+        "110": 2,
+        "111": 1,
+        "112": 4,
+        "114": 4,
+        "115": 4,
+        "116": 1,
+        "117": 1,
+        "119": 1,
+        "124": 1,
+        "127": 1,
+        "129": 1
+      },
+      "terminal_degrees": {
+        "2": 17794,
+        "450": 1
+      },
+      "weight_counts": [
+        [
+          1.0,
+          36038
+        ]
+      ],
+      "distinct_weights": 1,
+      "terminal_terminal_edges": 0
+    },
+    "passes": {},
+    "note": "Original structure only; default constructor previously exceeded30s."
+  }
+]

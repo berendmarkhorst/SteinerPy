@@ -1,0 +1,29 @@
+{
+  "scope": "Correctness/interpretation diagnostic, not a performance or solve result",
+  "source_commit": "0c223bffa2d28a8f92e0c6da60394c1c89df77c6",
+  "reducer_sha256": "30f9734f6b01252f94a577b88252c06d6724e921eee3ca5529c16d717dc570e1",
+  "input_sha256": "b61af395f8bb33d14652184170352f60df57c4e4a4aa67ffc10c9037106a11b3",
+  "driver_sha256": "2c106712cdcbf535ae4b1fb615d5a5f4156f15242866a1d3133ec47213f7a193",
+  "original_nonpositive_edges": [
+    [
+      1459,
+      2184
+    ]
+  ],
+  "reduced_nodes": 1796,
+  "reduced_edges": 2744,
+  "reduced_terminals": 33,
+  "nonpositive_edges": [
+    [
+      1459,
+      2184
+    ]
+  ],
+  "region_connected": true,
+  "ungated_region_bound": 3198856.0,
+  "implemented_region_bound": 0.0,
+  "radius_bound": 2313793.0,
+  "feasible_upper_bound": 5267330.0,
+  "ungated_algebraic_candidates": 30,
+  "guarded_candidates": 0
+}

@@ -1,0 +1,226 @@
+[
+  {
+    "instance": "instance002.gr",
+    "input_sha256": "6cd5de5c7d8741d66e27ed494d1f965cb47dc0d5c7d450736e8cd10ee9d7c04b",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de"
+    },
+    "phase": "dual_ascent_reduction",
+    "da_reduce": true,
+    "bound_based": true,
+    "before_da": {
+      "nodes": 7993,
+      "edges": 14724,
+      "terminals": 16,
+      "positive_profit_vertices": 16,
+      "profit_source_terminals": 16,
+      "profit_sum": 340.0,
+      "profit_range": [
+        2.0,
+        88.0
+      ],
+      "weighted_graph_sha256": "39e8b6e2b1cbe643d543bc333ec1d32644bd544397a61be2c0810ece7503fa58"
+    },
+    "before_da_fixed_cost": 0.0,
+    "pre_da_seconds": 0.2498042910010554,
+    "status": "external_15s_timeout",
+    "outer_elapsed_seconds": 15.007111625003745,
+    "outer_limit_seconds": 15,
+    "script_sha256": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d"
+  },
+  {
+    "instance": "instance003.gr",
+    "input_sha256": "89712dad1ac171e4c54ad2e8d655860e4fa3ad58f0295e1b360ce702d522f1bc",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de"
+    },
+    "phase": "dual_ascent_reduction",
+    "da_reduce": true,
+    "bound_based": true,
+    "before_da": {
+      "nodes": 7999,
+      "edges": 14724,
+      "terminals": 24,
+      "positive_profit_vertices": 23,
+      "profit_source_terminals": 23,
+      "profit_sum": 734.0,
+      "profit_range": [
+        2.0,
+        112.0
+      ],
+      "weighted_graph_sha256": "979c62712206722bf9921758a60dbee854989598a2f67375681232a128cf9b0f"
+    },
+    "before_da_fixed_cost": 0.0,
+    "pre_da_seconds": 0.2696994580037426,
+    "status": "external_15s_timeout",
+    "outer_elapsed_seconds": 15.00605466599518,
+    "outer_limit_seconds": 15,
+    "script_sha256": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d"
+  },
+  {
+    "instance": "instance004.gr",
+    "input_sha256": "8aabfc9e949ccb81204c141cdf5338f2b47b478d484f5ebad8e136d765323b29",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de"
+    },
+    "phase": "dual_ascent_reduction",
+    "da_reduce": true,
+    "bound_based": true,
+    "before_da": {
+      "nodes": 19076,
+      "edges": 35623,
+      "terminals": 24,
+      "positive_profit_vertices": 24,
+      "profit_source_terminals": 24,
+      "profit_sum": 740.0,
+      "profit_range": [
+        4.0,
+        94.0
+      ],
+      "weighted_graph_sha256": "f6a3e460f13d610b063a10d84f06e89eaf0d189f976838048e6394e8cf121825"
+    },
+    "before_da_fixed_cost": 0.0,
+    "pre_da_seconds": 0.621308500005398,
+    "status": "external_15s_timeout",
+    "outer_elapsed_seconds": 15.006451625013142,
+    "outer_limit_seconds": 15,
+    "script_sha256": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d"
+  },
+  {
+    "instance": "instance005.gr",
+    "input_sha256": "fc58080a3fdf7e7285afb5d3966bf4bdf837d70c7e2d5308166af4d51d952fa0",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de"
+    },
+    "phase": "dual_ascent_reduction",
+    "da_reduce": true,
+    "bound_based": true,
+    "before_da": {
+      "nodes": 8007,
+      "edges": 14738,
+      "terminals": 30,
+      "positive_profit_vertices": 29,
+      "profit_source_terminals": 29,
+      "profit_sum": 746.0,
+      "profit_range": [
+        2.0,
+        82.0
+      ],
+      "weighted_graph_sha256": "dc8fff722dd2e5007ef4f72169d82c8e218b72a4cbac4e1229fc0a126bd7c718"
+    },
+    "before_da_fixed_cost": 0.0,
+    "pre_da_seconds": 0.2674242919893004,
+    "status": "external_15s_timeout",
+    "outer_elapsed_seconds": 15.005345915997168,
+    "outer_limit_seconds": 15,
+    "script_sha256": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d"
+  },
+  {
+    "instance": "instance006.gr",
+    "input_sha256": "da585bac1953a97acb929dae5cf8392f05507d1c7cd9570b6a8ae3ab2c12b3b4",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de"
+    },
+    "phase": "dual_ascent_reduction",
+    "da_reduce": true,
+    "bound_based": true,
+    "before_da": {
+      "nodes": 19081,
+      "edges": 35625,
+      "terminals": 31,
+      "positive_profit_vertices": 28,
+      "profit_source_terminals": 28,
+      "profit_sum": 768.0,
+      "profit_range": [
+        2.0,
+        98.0
+      ],
+      "weighted_graph_sha256": "8de23579c08e5aa0c72899a77d0a844197d156c52673c20e6af58ef2a06fd179"
+    },
+    "before_da_fixed_cost": 0.0,
+    "pre_da_seconds": 0.6647735410078894,
+    "status": "external_15s_timeout",
+    "outer_elapsed_seconds": 15.006491250009276,
+    "outer_limit_seconds": 15,
+    "script_sha256": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d"
+  },
+  {
+    "instance": "instance007.gr",
+    "input_sha256": "b1bc8a2a3aa13591a52260d7052a13714e232eac2d5dd788be5ff27f42825c7b",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de"
+    },
+    "phase": "dual_ascent_reduction",
+    "da_reduce": true,
+    "bound_based": true,
+    "before_da": {
+      "nodes": 38274,
+      "edges": 71500,
+      "terminals": 34,
+      "positive_profit_vertices": 32,
+      "profit_source_terminals": 32,
+      "profit_sum": 996.0,
+      "profit_range": [
+        2.0,
+        128.0
+      ],
+      "weighted_graph_sha256": "f3e57ebba220c3d898ed56e4450619f33df7d2b00bcb01f4e0beca5764fedfd3"
+    },
+    "before_da_fixed_cost": 0.0,
+    "pre_da_seconds": 1.451565292009036,
+    "status": "external_15s_timeout",
+    "outer_elapsed_seconds": 15.007196457998361,
+    "outer_limit_seconds": 15,
+    "script_sha256": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d"
+  },
+  {
+    "instance": "instance008.gr",
+    "input_sha256": "ea7715f5927d27ce8d5b21deaafab8fe1203b0de26af140388b9ff3e28b756d2",
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "dual_ascent.py": "b1c094a7de5561fb92203de39154d84f814582a5c4ebd072eaf4d20de1d115de"
+    },
+    "phase": "dual_ascent_reduction",
+    "da_reduce": true,
+    "bound_based": true,
+    "before_da": {
+      "nodes": 8011,
+      "edges": 14739,
+      "terminals": 36,
+      "positive_profit_vertices": 36,
+      "profit_source_terminals": 36,
+      "profit_sum": 1088.0,
+      "profit_range": [
+        2.0,
+        66.0
+      ],
+      "weighted_graph_sha256": "6d7863a8526dd10927446cf3b8ecb94427298306e411b526c56b2a895292c5ed"
+    },
+    "before_da_fixed_cost": 0.0,
+    "pre_da_seconds": 0.259088332997635,
+    "status": "external_15s_timeout",
+    "outer_elapsed_seconds": 15.005912958993576,
+    "outer_limit_seconds": 15,
+    "script_sha256": "b939b9e569c6bea48f2830e7fabe7e84a9ac3e42fb474860bfeac494a964d96d"
+  }
+]

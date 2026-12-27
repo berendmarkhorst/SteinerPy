@@ -1,0 +1,86 @@
+{
+  "predeclared_utc": "2026-12-27T11:41:05.876423+00:00",
+  "status": "NTD3 activation-selected supplement frozen before solve timings",
+  "selection_type": "post-activation targeted diagnostic, not primary or random sample",
+  "dataset": "PACE2018",
+  "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+  "manifest_sha256": {
+    "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+  },
+  "primary": {
+    "cases": [
+      "track3-001",
+      "track3-009"
+    ],
+    "repetitions": 2,
+    "revision_order": [
+      [
+        "baseline",
+        "candidate"
+      ],
+      [
+        "candidate",
+        "baseline"
+      ]
+    ],
+    "config": "classic HiGHS exact; preprocess=True; dual_ascent=False; decompose=False",
+    "decompose": false,
+    "dp_terminal_ceiling": 10,
+    "dp_terminal_ceiling_by_case": {
+      "track3-001": 11,
+      "track3-009": 10
+    },
+    "planned_observations": 8,
+    "source_baseline_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_candidate_commit": "7ea26c5945ac556aaddb9051cbef88308747ed83"
+  },
+  "resources": {
+    "whole_worker_wall_seconds": 30,
+    "sampled_rss_guard_gib": 4,
+    "rss_poll_seconds": 0.05,
+    "threads": 1,
+    "reduction_jobs": 1,
+    "ascent_jobs": 1,
+    "python_hash_seed": 0,
+    "fresh_process": true,
+    "serial": true
+  },
+  "cases": [
+    {
+      "id": "track3-001",
+      "track": 3,
+      "instance": "instance001.gr",
+      "nodes": 6405,
+      "edges": 10454,
+      "terminals": 16,
+      "sha256": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+      "reference_lower": 2256.0,
+      "reference_upper": 2256.0,
+      "selection_reason": "motivating primary case with actual NTD3 activation; equal explicit DP11 diagnostic in both arms",
+      "prior_constructor_screen": {
+        "reduced_nodes": 5576,
+        "reduced_edges": 9617,
+        "reduced_terminals": 11,
+        "fixed_cost": 25.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track3-009",
+      "track": 3,
+      "instance": "instance009.gr",
+      "nodes": 3803,
+      "edges": 6213,
+      "terminals": 38,
+      "reference_lower": 15841596.0,
+      "reference_upper": 15841596.0,
+      "sha256": "b61af395f8bb33d14652184170352f60df57c4e4a4aa67ffc10c9037106a11b3",
+      "selection_reason": "supplement selected after constructor activation screen; not an unbiased held-out case"
+    }
+  ],
+  "original_primary_plan": {
+    "selection_sha256": "1580a01cfd7794e6e4a04e80ad941421edc4c55a6ca942cfc7072b0a5c5a6751",
+    "status": "not executed; T3/002\u2013008 reduced weighted graphs unchanged under NTD3",
+    "planned_observations": 40
+  }
+}

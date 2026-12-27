@@ -1,0 +1,258 @@
+{
+  "predeclared_utc": "2026-12-27T11:34:14.678574+00:00",
+  "status": "primary cases and equal-DP configuration frozen; no timed runs; candidate implementation and activation gate pending",
+  "selection_type": "targeted engineering sample, not random or a PACE ranking",
+  "dataset": "PACE2018",
+  "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+  "manifest_sha256": {
+    "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+    "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+  },
+  "reference_source": "official pinned PACE CSV; all selected lower and upper bounds are equal",
+  "primary": {
+    "cases": [
+      "track3-001",
+      "track3-002",
+      "track3-003",
+      "track3-004",
+      "track3-005",
+      "track3-006",
+      "track3-007",
+      "track3-008",
+      "track1-001",
+      "track1-058"
+    ],
+    "repetitions": 2,
+    "revision_order": [
+      [
+        "baseline",
+        "candidate"
+      ],
+      [
+        "candidate",
+        "baseline"
+      ]
+    ],
+    "config": "classic HiGHS exact; preprocess=True; dual_ascent=False; decompose=False",
+    "dp_terminal_ceiling": 10,
+    "planned_observations": 40,
+    "decompose": false,
+    "source_baseline_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_candidate_commit": null
+  },
+  "optional_diagnostic": {
+    "cases": [
+      "track3-001"
+    ],
+    "repetitions": 2,
+    "revision_order": [
+      [
+        "baseline",
+        "candidate"
+      ],
+      [
+        "candidate",
+        "baseline"
+      ]
+    ],
+    "dp_terminal_ceiling": 11,
+    "planned_observations": 4,
+    "status": "not authorized for execution yet"
+  },
+  "resources": {
+    "whole_worker_wall_seconds": 30,
+    "sampled_rss_guard_gib": 4,
+    "rss_poll_seconds": 0.05,
+    "threads": 1,
+    "reduction_jobs": 1,
+    "ascent_jobs": 1,
+    "python_hash_seed": 0,
+    "fresh_process": true,
+    "serial": true
+  },
+  "cases": [
+    {
+      "id": "track3-001",
+      "track": 3,
+      "instance": "instance001.gr",
+      "nodes": 6405,
+      "edges": 10454,
+      "terminals": 16,
+      "sha256": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+      "reference_lower": 2256.0,
+      "reference_upper": 2256.0,
+      "selection_reason": "known motivating case; reduced11 core under existing rules",
+      "prior_constructor_screen": {
+        "reduced_nodes": 5576,
+        "reduced_edges": 9617,
+        "reduced_terminals": 11,
+        "fixed_cost": 25.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track3-002",
+      "track": 3,
+      "instance": "instance002.gr",
+      "nodes": 7998,
+      "edges": 14734,
+      "terminals": 16,
+      "sha256": "6cd5de5c7d8741d66e27ed494d1f965cb47dc0d5c7d450736e8cd10ee9d7c04b",
+      "reference_lower": 15076.0,
+      "reference_upper": 15076.0,
+      "selection_reason": "consecutive pre-existing T3 screening pool; retained regardless of new-rule result",
+      "prior_constructor_screen": {
+        "reduced_nodes": 7993,
+        "reduced_edges": 14724,
+        "reduced_terminals": 16,
+        "fixed_cost": 0.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track3-003",
+      "track": 3,
+      "instance": "instance003.gr",
+      "nodes": 8007,
+      "edges": 14743,
+      "terminals": 24,
+      "sha256": "89712dad1ac171e4c54ad2e8d655860e4fa3ad58f0295e1b360ce702d522f1bc",
+      "reference_lower": 17803.0,
+      "reference_upper": 17803.0,
+      "selection_reason": "consecutive pre-existing T3 screening pool; retained regardless of new-rule result",
+      "prior_constructor_screen": {
+        "reduced_nodes": 7999,
+        "reduced_edges": 14724,
+        "reduced_terminals": 24,
+        "fixed_cost": 0.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track3-004",
+      "track": 3,
+      "instance": "instance004.gr",
+      "nodes": 19083,
+      "edges": 35636,
+      "terminals": 24,
+      "sha256": "8aabfc9e949ccb81204c141cdf5338f2b47b478d484f5ebad8e136d765323b29",
+      "reference_lower": 23765.0,
+      "reference_upper": 23765.0,
+      "selection_reason": "consecutive pre-existing T3 screening pool; retained regardless of new-rule result",
+      "prior_constructor_screen": {
+        "reduced_nodes": 19076,
+        "reduced_edges": 35623,
+        "reduced_terminals": 24,
+        "fixed_cost": 0.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track3-005",
+      "track": 3,
+      "instance": "instance005.gr",
+      "nodes": 8013,
+      "edges": 14749,
+      "terminals": 30,
+      "sha256": "fc58080a3fdf7e7285afb5d3966bf4bdf837d70c7e2d5308166af4d51d952fa0",
+      "reference_lower": 21757.0,
+      "reference_upper": 21757.0,
+      "selection_reason": "consecutive pre-existing T3 screening pool; retained regardless of new-rule result",
+      "prior_constructor_screen": {
+        "reduced_nodes": 8007,
+        "reduced_edges": 14738,
+        "reduced_terminals": 30,
+        "fixed_cost": 0.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track3-006",
+      "track": 3,
+      "instance": "instance006.gr",
+      "nodes": 19091,
+      "edges": 35644,
+      "terminals": 31,
+      "sha256": "da585bac1953a97acb929dae5cf8392f05507d1c7cd9570b6a8ae3ab2c12b3b4",
+      "reference_lower": 27684.0,
+      "reference_upper": 27684.0,
+      "selection_reason": "consecutive pre-existing T3 screening pool; retained regardless of new-rule result",
+      "prior_constructor_screen": {
+        "reduced_nodes": 19081,
+        "reduced_edges": 35625,
+        "reduced_terminals": 31,
+        "fixed_cost": 0.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track3-007",
+      "track": 3,
+      "instance": "instance007.gr",
+      "nodes": 38282,
+      "edges": 71521,
+      "terminals": 34,
+      "sha256": "b1bc8a2a3aa13591a52260d7052a13714e232eac2d5dd788be5ff27f42825c7b",
+      "reference_lower": 45018.0,
+      "reference_upper": 45018.0,
+      "selection_reason": "consecutive pre-existing T3 screening pool; retained regardless of new-rule result",
+      "prior_constructor_screen": {
+        "reduced_nodes": 38274,
+        "reduced_edges": 71500,
+        "reduced_terminals": 34,
+        "fixed_cost": 0.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track3-008",
+      "track": 3,
+      "instance": "instance008.gr",
+      "nodes": 8017,
+      "edges": 14753,
+      "terminals": 36,
+      "sha256": "ea7715f5927d27ce8d5b21deaafab8fe1203b0de26af140388b9ff3e28b756d2",
+      "reference_lower": 20678.0,
+      "reference_upper": 20678.0,
+      "selection_reason": "consecutive pre-existing T3 screening pool; retained regardless of new-rule result",
+      "prior_constructor_screen": {
+        "reduced_nodes": 8011,
+        "reduced_edges": 14739,
+        "reduced_terminals": 36,
+        "fixed_cost": 0.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    },
+    {
+      "id": "track1-001",
+      "track": 1,
+      "instance": "instance001.gr",
+      "nodes": 53,
+      "edges": 80,
+      "terminals": 4,
+      "sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+      "reference_lower": 503.0,
+      "reference_upper": 503.0,
+      "selection_reason": "easy singleton-reduction control"
+    },
+    {
+      "id": "track1-058",
+      "track": 1,
+      "instance": "instance058.gr",
+      "nodes": 317,
+      "edges": 476,
+      "terminals": 11,
+      "sha256": "b9422acaf8591e51821d23e23ce68823036581beca4f2c5f977c94ecc1d6dc0e",
+      "reference_lower": 408.0,
+      "reference_upper": 408.0,
+      "selection_reason": "small nontrivial DP-eligible reduced10 control",
+      "prior_constructor_screen": {
+        "reduced_nodes": 242,
+        "reduced_edges": 395,
+        "reduced_terminals": 10,
+        "fixed_cost": 10.0,
+        "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021"
+      }
+    }
+  ]
+}
