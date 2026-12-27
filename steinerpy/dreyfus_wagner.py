@@ -50,6 +50,14 @@ def dw_max_terminals() -> int:
     return 11
 
 
+def dw_size_eligible(n: int, k: int) -> bool:
+    """Share the DP availability and size guards with reduction scheduling."""
+    from ._fastgraph import HAS_SCIPY
+
+    return (HAS_SCIPY and 2 <= k <= dw_max_terminals()
+            and (1 << (k - 1)) * (n + 1) <= 50_000_000)
+
+
 def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight"
                    ) -> Tuple[float, List[Tuple]]:
     """Exact minimum Steiner tree via the Dreyfus–Wagner/EMV dynamic program.

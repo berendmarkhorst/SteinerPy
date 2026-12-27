@@ -580,7 +580,7 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                      special_distance: bool = False, long_edge: bool = False,
                      max_settle: int = 2000, replace_nodes: bool = False,
                      contract: bool = False, bound_based: bool = False,
-                     enumeration_safe: bool = False
+                     enumeration_safe: bool = False, dp_aware: bool = False
                      ) -> Tuple[nx.Graph, ReductionTracker]:
     """Apply the structural (and, optionally, heavy) reductions to a fixpoint.
 
@@ -617,6 +617,12 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
         degree-1 case still fires (see below).
     :param bound_based: enable the BND node/edge deletions
         (:func:`bound_based_deletions`; Steiner **tree** only).
+    :param dp_aware: experimental early stop before expensive deletion and
+        replacement tests once structural/terminal reductions leave a graph
+        eligible for the exact few-terminal DP. Uses the same terminal and
+        memory limits as solve dispatch; off by default. Skipped for forests
+        and enumeration-safe preprocessing. The caller must disable it for
+        budget/degree/hop modifiers. Does not force DP at solve time.
     :param enumeration_safe: restrict reduction to tests that preserve the
         *complete set* of optimal solutions, not merely the optimal value —
         for use ahead of solution enumeration (steinerpy#43), where a
@@ -734,6 +740,11 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                                      contract_terminals=True)
                 if sd_on or rn_on or bnd_on:
                     vor, tmst, bott, mst_weights = _build_terminal_data()
+
+        if dp_aware and single_group and not enumeration_safe:
+            from .dreyfus_wagner import dw_size_eligible
+            if dw_size_eligible(reduced_graph.number_of_nodes(), len(all_terminals)):
+                break
 
         # Sound edge deletions (every deleted edge is provably in no optimal
         # solution). Applied with an undo log; a connectivity guard reverts the
