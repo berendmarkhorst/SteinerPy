@@ -1,0 +1,2920 @@
+{
+  "source_commits": {
+    "baseline": "94993eb3b806a30967cff98b3f60387694b44078",
+    "dpaware": "c9ff9d7dfe0cb3a75b76648f01fdf6a3364c160b",
+    "bndmst": "6dd57b920a4b18131e005fc1691c0dff495c25ea",
+    "zerocost": "112cccb8e5ca22b9c6eb5b2afe454edebe5f20d2"
+  },
+  "arms": {
+    "baseline": {
+      "runs": 16,
+      "valid_trees": 12,
+      "solver_reported_zero_gap": 12,
+      "cases_successful_twice": 6,
+      "cases_successful_at_least_once": 6,
+      "statuses": {
+        "proved_optimal": 12,
+        "no_incumbent": 2,
+        "timeout": 2
+      }
+    },
+    "dpaware": {
+      "runs": 16,
+      "valid_trees": 12,
+      "solver_reported_zero_gap": 12,
+      "cases_successful_twice": 6,
+      "cases_successful_at_least_once": 6,
+      "statuses": {
+        "proved_optimal": 12,
+        "no_incumbent": 2,
+        "timeout": 2
+      }
+    },
+    "bndmst": {
+      "runs": 16,
+      "valid_trees": 12,
+      "solver_reported_zero_gap": 12,
+      "cases_successful_twice": 6,
+      "cases_successful_at_least_once": 6,
+      "statuses": {
+        "proved_optimal": 12,
+        "no_incumbent": 2,
+        "timeout": 2
+      }
+    },
+    "zerocost": {
+      "runs": 16,
+      "valid_trees": 12,
+      "solver_reported_zero_gap": 12,
+      "cases_successful_twice": 6,
+      "cases_successful_at_least_once": 6,
+      "statuses": {
+        "proved_optimal": 12,
+        "no_incumbent": 2,
+        "timeout": 2
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "track1-052",
+      "arms": {
+        "baseline": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            25.0,
+            25.0
+          ],
+          "wall_seconds": [
+            18.178124166995985,
+            18.269701249999343
+          ],
+          "wall_termination_median_seconds": 18.223912708497664,
+          "preprocess_seconds": [
+            17.054724833011278,
+            17.1011273329932
+          ],
+          "preprocess_median_seconds": 17.07792608300224,
+          "api_call_seconds": [
+            0.263137750007445,
+            0.2675326250027865
+          ],
+          "api_call_median_seconds": 0.26533518750511575,
+          "api_allowance_seconds": [
+            10.885952958007692,
+            10.834289165999508
+          ],
+          "peak_rss_mb": [
+            161.78125,
+            165.8125
+          ],
+          "peak_rss_median_mb": 163.796875,
+          "reduced": [
+            {
+              "reduced_nodes": 2500,
+              "reduced_edges": 22949,
+              "reduced_terminals": 10,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "8e53a7111e238b9ff2ebbfa1d483619648d27815c6b239acf3092ab52a76073c"
+            },
+            {
+              "reduced_nodes": 2500,
+              "reduced_edges": 22949,
+              "reduced_terminals": 10,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "8e53a7111e238b9ff2ebbfa1d483619648d27815c6b239acf3092ab52a76073c"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            2,
+            2
+          ],
+          "bnd_completed": [
+            2,
+            2
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            27343,
+            27343
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "dpaware": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            25.0,
+            25.0
+          ],
+          "wall_seconds": [
+            1.5785196670040023,
+            1.5813604160066461
+          ],
+          "wall_termination_median_seconds": 1.5799400415053242,
+          "preprocess_seconds": [
+            0.36057487499783747,
+            0.3662336669949582
+          ],
+          "preprocess_median_seconds": 0.3634042709963978,
+          "api_call_seconds": [
+            0.32935974998690654,
+            0.33086504199309275
+          ],
+          "api_call_median_seconds": 0.33011239598999964,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            166.265625,
+            166.328125
+          ],
+          "peak_rss_median_mb": 166.296875,
+          "reduced": [
+            {
+              "reduced_nodes": 2500,
+              "reduced_edges": 62500,
+              "reduced_terminals": 10,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "fbceba0166b35a8ef5960bd1a61ff8404d6a1a2abad4bf132cf7f047269cba03"
+            },
+            {
+              "reduced_nodes": 2500,
+              "reduced_edges": 62500,
+              "reduced_terminals": 10,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "fbceba0166b35a8ef5960bd1a61ff8404d6a1a2abad4bf132cf7f047269cba03"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            0,
+            0
+          ],
+          "bnd_completed": [
+            0,
+            0
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 11.534559685653901
+        },
+        "bndmst": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            25.0,
+            25.0
+          ],
+          "wall_seconds": [
+            18.52113266699598,
+            18.420553917007055
+          ],
+          "wall_termination_median_seconds": 18.47084329200152,
+          "preprocess_seconds": [
+            17.418110583996167,
+            17.270195000004605
+          ],
+          "preprocess_median_seconds": 17.344152792000386,
+          "api_call_seconds": [
+            0.26519924998865463,
+            0.2669703339925036
+          ],
+          "api_call_median_seconds": 0.2660847919905791,
+          "api_allowance_seconds": [
+            10.518980749999173,
+            10.666284582999651
+          ],
+          "peak_rss_mb": [
+            165.828125,
+            162.84375
+          ],
+          "peak_rss_median_mb": 164.3359375,
+          "reduced": [
+            {
+              "reduced_nodes": 2500,
+              "reduced_edges": 23110,
+              "reduced_terminals": 10,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "b82cbd54232fcdf61a49500f2050d69e7e8432362dd1eeaa2b7f7c629d9ff474"
+            },
+            {
+              "reduced_nodes": 2500,
+              "reduced_edges": 23110,
+              "reduced_terminals": 10,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "b82cbd54232fcdf61a49500f2050d69e7e8432362dd1eeaa2b7f7c629d9ff474"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            2,
+            2
+          ],
+          "bnd_completed": [
+            2,
+            2
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            21085,
+            21085
+          ],
+          "successful_wall_speedup_vs_baseline": 0.9866313313582827
+        },
+        "zerocost": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            25.0,
+            25.0
+          ],
+          "wall_seconds": [
+            18.210638542004745,
+            18.5415994579962
+          ],
+          "wall_termination_median_seconds": 18.37611900000047,
+          "preprocess_seconds": [
+            17.086487042004592,
+            17.376090000005206
+          ],
+          "preprocess_median_seconds": 17.2312885210049,
+          "api_call_seconds": [
+            0.26655679200484883,
+            0.2678184590040473
+          ],
+          "api_call_median_seconds": 0.2671876255044481,
+          "api_allowance_seconds": [
+            10.85108149998996,
+            10.560927042010007
+          ],
+          "peak_rss_mb": [
+            166.578125,
+            163.640625
+          ],
+          "peak_rss_median_mb": 165.109375,
+          "reduced": [
+            {
+              "reduced_nodes": 2500,
+              "reduced_edges": 22949,
+              "reduced_terminals": 10,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "8e53a7111e238b9ff2ebbfa1d483619648d27815c6b239acf3092ab52a76073c"
+            },
+            {
+              "reduced_nodes": 2500,
+              "reduced_edges": 22949,
+              "reduced_terminals": 10,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "8e53a7111e238b9ff2ebbfa1d483619648d27815c6b239acf3092ab52a76073c"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            2,
+            2
+          ],
+          "bnd_completed": [
+            2,
+            2
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            27343,
+            27343
+          ],
+          "successful_wall_speedup_vs_baseline": 0.9917171688155261
+        }
+      }
+    },
+    {
+      "id": "track1-066",
+      "arms": {
+        "baseline": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            640.0,
+            640.0
+          ],
+          "wall_seconds": [
+            0.8724919589876663,
+            0.822099041994079
+          ],
+          "wall_termination_median_seconds": 0.8472955004908727,
+          "preprocess_seconds": [
+            0.030945042002713308,
+            0.028626792001887225
+          ],
+          "preprocess_median_seconds": 0.029785917002300266,
+          "api_call_seconds": [
+            0.15635624999413267,
+            0.15306116700230632
+          ],
+          "api_call_median_seconds": 0.1547087084982195,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            88.59375,
+            88.640625
+          ],
+          "peak_rss_median_mb": 88.6171875,
+          "reduced": [
+            {
+              "reduced_nodes": 825,
+              "reduced_edges": 1453,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "89b4846e6e4174dd6f41da4924f81f2e26e71d6b481fafb4aab675435f689b3c"
+            },
+            {
+              "reduced_nodes": 825,
+              "reduced_edges": 1453,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "89b4846e6e4174dd6f41da4924f81f2e26e71d6b481fafb4aab675435f689b3c"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "dpaware": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            640.0,
+            640.0
+          ],
+          "wall_seconds": [
+            0.8645752080046805,
+            0.9820219579996774
+          ],
+          "wall_termination_median_seconds": 0.9232985830021789,
+          "preprocess_seconds": [
+            0.008368667011382058,
+            0.00827512500109151
+          ],
+          "preprocess_median_seconds": 0.008321896006236784,
+          "api_call_seconds": [
+            0.15363149999757297,
+            0.15146045800065622
+          ],
+          "api_call_median_seconds": 0.1525459789991146,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            87.59375,
+            87.5625
+          ],
+          "peak_rss_median_mb": 87.578125,
+          "reduced": [
+            {
+              "reduced_nodes": 830,
+              "reduced_edges": 1462,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "8d5bb880c6c8f3cd56d1412a7f1783887872030117848867acc8d1c69c89577b"
+            },
+            {
+              "reduced_nodes": 830,
+              "reduced_edges": 1462,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "8d5bb880c6c8f3cd56d1412a7f1783887872030117848867acc8d1c69c89577b"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            0,
+            0
+          ],
+          "bnd_completed": [
+            0,
+            0
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 0.9176830941685449
+        },
+        "bndmst": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            640.0,
+            640.0
+          ],
+          "wall_seconds": [
+            0.981307125010062,
+            0.9765099999931408
+          ],
+          "wall_termination_median_seconds": 0.9789085625016014,
+          "preprocess_seconds": [
+            0.02613458299310878,
+            0.02639108400035184
+          ],
+          "preprocess_median_seconds": 0.02626283349673031,
+          "api_call_seconds": [
+            0.15188220799609553,
+            0.15352587500819936
+          ],
+          "api_call_median_seconds": 0.15270404150214745,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            88.359375,
+            88.328125
+          ],
+          "peak_rss_median_mb": 88.34375,
+          "reduced": [
+            {
+              "reduced_nodes": 825,
+              "reduced_edges": 1453,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "89b4846e6e4174dd6f41da4924f81f2e26e71d6b481fafb4aab675435f689b3c"
+            },
+            {
+              "reduced_nodes": 825,
+              "reduced_edges": 1453,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "89b4846e6e4174dd6f41da4924f81f2e26e71d6b481fafb4aab675435f689b3c"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 0.86555121994807
+        },
+        "zerocost": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            640.0,
+            640.0
+          ],
+          "wall_seconds": [
+            0.9726762499922188,
+            0.9826600829983363
+          ],
+          "wall_termination_median_seconds": 0.9776681664952775,
+          "preprocess_seconds": [
+            0.03093687500222586,
+            0.03074795899738092
+          ],
+          "preprocess_median_seconds": 0.03084241699980339,
+          "api_call_seconds": [
+            0.15127912499883678,
+            0.15282466600183398
+          ],
+          "api_call_median_seconds": 0.15205189550033538,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            88.78125,
+            88.640625
+          ],
+          "peak_rss_median_mb": 88.7109375,
+          "reduced": [
+            {
+              "reduced_nodes": 825,
+              "reduced_edges": 1453,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "89b4846e6e4174dd6f41da4924f81f2e26e71d6b481fafb4aab675435f689b3c"
+            },
+            {
+              "reduced_nodes": 825,
+              "reduced_edges": 1453,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "89b4846e6e4174dd6f41da4924f81f2e26e71d6b481fafb4aab675435f689b3c"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 0.8666493699270563
+        }
+      }
+    },
+    {
+      "id": "track1-079",
+      "arms": {
+        "baseline": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            1459.0,
+            1459.0
+          ],
+          "wall_seconds": [
+            1.7376451250020182,
+            1.6774262499966426
+          ],
+          "wall_termination_median_seconds": 1.7075356874993304,
+          "preprocess_seconds": [
+            0.12578795799345244,
+            0.11494433300686069
+          ],
+          "preprocess_median_seconds": 0.12036614550015656,
+          "api_call_seconds": [
+            0.775323624999146,
+            0.7692708329996094
+          ],
+          "api_call_median_seconds": 0.7722972289993777,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            121.53125,
+            121.5625
+          ],
+          "peak_rss_median_mb": 121.546875,
+          "reduced": [
+            {
+              "reduced_nodes": 3850,
+              "reduced_edges": 6884,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 5.0,
+              "reduced_graph_sha256": "91a10f76e7519ac0b792a681ca9cdf16542ce531cefd115004191bc40b9f405e"
+            },
+            {
+              "reduced_nodes": 3850,
+              "reduced_edges": 6884,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 5.0,
+              "reduced_graph_sha256": "91a10f76e7519ac0b792a681ca9cdf16542ce531cefd115004191bc40b9f405e"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            5,
+            5
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "dpaware": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            1459.0,
+            1459.0
+          ],
+          "wall_seconds": [
+            1.6230214170063846,
+            1.5717140000051586
+          ],
+          "wall_termination_median_seconds": 1.5973677085057716,
+          "preprocess_seconds": [
+            0.03780404099961743,
+            0.03572800000256393
+          ],
+          "preprocess_median_seconds": 0.03676602050109068,
+          "api_call_seconds": [
+            0.7889517919975333,
+            0.7535612089995993
+          ],
+          "api_call_median_seconds": 0.7712565004985663,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            120.34375,
+            119.859375
+          ],
+          "peak_rss_median_mb": 120.1015625,
+          "reduced": [
+            {
+              "reduced_nodes": 3859,
+              "reduced_edges": 6899,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 5.0,
+              "reduced_graph_sha256": "a6fac5a3eed8028337aae6bc1dd7fd2bf1ce2130729013d5287d13fd2ee48751"
+            },
+            {
+              "reduced_nodes": 3859,
+              "reduced_edges": 6899,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 5.0,
+              "reduced_graph_sha256": "a6fac5a3eed8028337aae6bc1dd7fd2bf1ce2130729013d5287d13fd2ee48751"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            0,
+            0
+          ],
+          "bnd_completed": [
+            0,
+            0
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.0689684525403442
+        },
+        "bndmst": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            1459.0,
+            1459.0
+          ],
+          "wall_seconds": [
+            1.6224260419985512,
+            1.6319238340074662
+          ],
+          "wall_termination_median_seconds": 1.6271749380030087,
+          "preprocess_seconds": [
+            0.09515691701381002,
+            0.0937441249989206
+          ],
+          "preprocess_median_seconds": 0.0944505210063653,
+          "api_call_seconds": [
+            0.7585867919988232,
+            0.741315040999325
+          ],
+          "api_call_median_seconds": 0.7499509164990741,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            121.0,
+            120.9375
+          ],
+          "peak_rss_median_mb": 120.96875,
+          "reduced": [
+            {
+              "reduced_nodes": 3850,
+              "reduced_edges": 6884,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 5.0,
+              "reduced_graph_sha256": "91a10f76e7519ac0b792a681ca9cdf16542ce531cefd115004191bc40b9f405e"
+            },
+            {
+              "reduced_nodes": 3850,
+              "reduced_edges": 6884,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 5.0,
+              "reduced_graph_sha256": "91a10f76e7519ac0b792a681ca9cdf16542ce531cefd115004191bc40b9f405e"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            4,
+            4
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.0493866686485145
+        },
+        "zerocost": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            1459.0,
+            1459.0
+          ],
+          "wall_seconds": [
+            1.682665750005981,
+            1.621970499996678
+          ],
+          "wall_termination_median_seconds": 1.6523181250013295,
+          "preprocess_seconds": [
+            0.12609687499934807,
+            0.11333187499258202
+          ],
+          "preprocess_median_seconds": 0.11971437499596504,
+          "api_call_seconds": [
+            0.7617449579993263,
+            0.7580085419904208
+          ],
+          "api_call_median_seconds": 0.7598767499948735,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            121.53125,
+            121.375
+          ],
+          "peak_rss_median_mb": 121.453125,
+          "reduced": [
+            {
+              "reduced_nodes": 3850,
+              "reduced_edges": 6884,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 5.0,
+              "reduced_graph_sha256": "91a10f76e7519ac0b792a681ca9cdf16542ce531cefd115004191bc40b9f405e"
+            },
+            {
+              "reduced_nodes": 3850,
+              "reduced_edges": 6884,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 5.0,
+              "reduced_graph_sha256": "91a10f76e7519ac0b792a681ca9cdf16542ce531cefd115004191bc40b9f405e"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            5,
+            5
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.0334182392981717
+        }
+      }
+    },
+    {
+      "id": "track2-001",
+      "arms": {
+        "baseline": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            1086.0,
+            1086.0
+          ],
+          "wall_seconds": [
+            1.0286039999919012,
+            1.0779770410008496
+          ],
+          "wall_termination_median_seconds": 1.0532905204963754,
+          "preprocess_seconds": [
+            0.01527845801319927,
+            0.015424083001562394
+          ],
+          "preprocess_median_seconds": 0.015351270507380832,
+          "api_call_seconds": [
+            0.24667133300681598,
+            0.24694745799934026
+          ],
+          "api_call_median_seconds": 0.24680939550307812,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            88.21875,
+            88.5625
+          ],
+          "peak_rss_median_mb": 88.390625,
+          "reduced": [
+            {
+              "reduced_nodes": 65,
+              "reduced_edges": 136,
+              "reduced_terminals": 22,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 65.0,
+              "reduced_graph_sha256": "7c559c52bf92bb5dfe41d7a1fb299ff20c0e7bfcfead26f65a3caa3f79048f2e"
+            },
+            {
+              "reduced_nodes": 65,
+              "reduced_edges": 136,
+              "reduced_terminals": 22,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 65.0,
+              "reduced_graph_sha256": "7c559c52bf92bb5dfe41d7a1fb299ff20c0e7bfcfead26f65a3caa3f79048f2e"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            2,
+            2
+          ],
+          "bnd_completed": [
+            2,
+            2
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "dpaware": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            1086.0,
+            1086.0
+          ],
+          "wall_seconds": [
+            1.0822851249977248,
+            1.0323963749979157
+          ],
+          "wall_termination_median_seconds": 1.0573407499978202,
+          "preprocess_seconds": [
+            0.01603941700886935,
+            0.01535695799975656
+          ],
+          "preprocess_median_seconds": 0.015698187504312955,
+          "api_call_seconds": [
+            0.24671183299506083,
+            0.2477873330062721
+          ],
+          "api_call_median_seconds": 0.24724958300066646,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            88.609375,
+            88.546875
+          ],
+          "peak_rss_median_mb": 88.578125,
+          "reduced": [
+            {
+              "reduced_nodes": 65,
+              "reduced_edges": 136,
+              "reduced_terminals": 22,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 65.0,
+              "reduced_graph_sha256": "7c559c52bf92bb5dfe41d7a1fb299ff20c0e7bfcfead26f65a3caa3f79048f2e"
+            },
+            {
+              "reduced_nodes": 65,
+              "reduced_edges": 136,
+              "reduced_terminals": 22,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 65.0,
+              "reduced_graph_sha256": "7c559c52bf92bb5dfe41d7a1fb299ff20c0e7bfcfead26f65a3caa3f79048f2e"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            2,
+            2
+          ],
+          "bnd_completed": [
+            2,
+            2
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 0.9961694188922037
+        },
+        "bndmst": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            1086.0,
+            1086.0
+          ],
+          "wall_seconds": [
+            1.0367548750073183,
+            1.0265713749977294
+          ],
+          "wall_termination_median_seconds": 1.0316631250025239,
+          "preprocess_seconds": [
+            0.013374917005421594,
+            0.013816958002280444
+          ],
+          "preprocess_median_seconds": 0.013595937503851019,
+          "api_call_seconds": [
+            0.24475095799425617,
+            0.2477639170101611
+          ],
+          "api_call_median_seconds": 0.24625743750220863,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            88.3125,
+            88.125
+          ],
+          "peak_rss_median_mb": 88.21875,
+          "reduced": [
+            {
+              "reduced_nodes": 65,
+              "reduced_edges": 136,
+              "reduced_terminals": 22,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 65.0,
+              "reduced_graph_sha256": "7c559c52bf92bb5dfe41d7a1fb299ff20c0e7bfcfead26f65a3caa3f79048f2e"
+            },
+            {
+              "reduced_nodes": 65,
+              "reduced_edges": 136,
+              "reduced_terminals": 22,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 65.0,
+              "reduced_graph_sha256": "7c559c52bf92bb5dfe41d7a1fb299ff20c0e7bfcfead26f65a3caa3f79048f2e"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            2,
+            2
+          ],
+          "bnd_completed": [
+            2,
+            2
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.0209636217188616
+        },
+        "zerocost": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            1086.0,
+            1086.0
+          ],
+          "wall_seconds": [
+            1.0265548340103123,
+            1.0176192079961766
+          ],
+          "wall_termination_median_seconds": 1.0220870210032444,
+          "preprocess_seconds": [
+            0.01519900000130292,
+            0.014162416991894133
+          ],
+          "preprocess_median_seconds": 0.014680708496598527,
+          "api_call_seconds": [
+            0.2613967500074068,
+            0.2589167910045944
+          ],
+          "api_call_median_seconds": 0.2601567705060006,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            88.65625,
+            88.6875
+          ],
+          "peak_rss_median_mb": 88.671875,
+          "reduced": [
+            {
+              "reduced_nodes": 65,
+              "reduced_edges": 136,
+              "reduced_terminals": 22,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 65.0,
+              "reduced_graph_sha256": "7c559c52bf92bb5dfe41d7a1fb299ff20c0e7bfcfead26f65a3caa3f79048f2e"
+            },
+            {
+              "reduced_nodes": 65,
+              "reduced_edges": 136,
+              "reduced_terminals": 22,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 65.0,
+              "reduced_graph_sha256": "7c559c52bf92bb5dfe41d7a1fb299ff20c0e7bfcfead26f65a3caa3f79048f2e"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            2,
+            2
+          ],
+          "bnd_completed": [
+            2,
+            2
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.0305292004026259
+        }
+      }
+    },
+    {
+      "id": "track2-014",
+      "arms": {
+        "baseline": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            358989.0,
+            358989.0
+          ],
+          "wall_seconds": [
+            4.433964707990526,
+            4.356657832991914
+          ],
+          "wall_termination_median_seconds": 4.39531127049122,
+          "preprocess_seconds": [
+            0.21244066700455733,
+            0.21428787500190083
+          ],
+          "preprocess_median_seconds": 0.21336427100322908,
+          "api_call_seconds": [
+            3.408265333986492,
+            3.3475088340055663
+          ],
+          "api_call_median_seconds": 3.377887083996029,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            153.875,
+            155.171875
+          ],
+          "peak_rss_median_mb": 154.5234375,
+          "reduced": [
+            {
+              "reduced_nodes": 532,
+              "reduced_edges": 829,
+              "reduced_terminals": 245,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 312523.0,
+              "reduced_graph_sha256": "1917f1a749dda6b9b5fda15a31f80e80144152d7c3548a7d2e87606362c53d52"
+            },
+            {
+              "reduced_nodes": 532,
+              "reduced_edges": 829,
+              "reduced_terminals": 245,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 312523.0,
+              "reduced_graph_sha256": "1917f1a749dda6b9b5fda15a31f80e80144152d7c3548a7d2e87606362c53d52"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            7,
+            7
+          ],
+          "bnd_completed": [
+            7,
+            7
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "dpaware": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            358989.0,
+            358989.0
+          ],
+          "wall_seconds": [
+            4.33912758299266,
+            4.392988874998991
+          ],
+          "wall_termination_median_seconds": 4.366058228995826,
+          "preprocess_seconds": [
+            0.2152499160001753,
+            0.21399895899230614
+          ],
+          "preprocess_median_seconds": 0.21462443749624072,
+          "api_call_seconds": [
+            3.3300942089990713,
+            3.399311792003573
+          ],
+          "api_call_median_seconds": 3.364703000501322,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            155.71875,
+            155.625
+          ],
+          "peak_rss_median_mb": 155.671875,
+          "reduced": [
+            {
+              "reduced_nodes": 532,
+              "reduced_edges": 829,
+              "reduced_terminals": 245,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 312523.0,
+              "reduced_graph_sha256": "1917f1a749dda6b9b5fda15a31f80e80144152d7c3548a7d2e87606362c53d52"
+            },
+            {
+              "reduced_nodes": 532,
+              "reduced_edges": 829,
+              "reduced_terminals": 245,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 312523.0,
+              "reduced_graph_sha256": "1917f1a749dda6b9b5fda15a31f80e80144152d7c3548a7d2e87606362c53d52"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            7,
+            7
+          ],
+          "bnd_completed": [
+            7,
+            7
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.006700103379547
+        },
+        "bndmst": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            358989.0,
+            358989.0
+          ],
+          "wall_seconds": [
+            4.3555566249997355,
+            4.279143291991204
+          ],
+          "wall_termination_median_seconds": 4.31734995849547,
+          "preprocess_seconds": [
+            0.15724312500969972,
+            0.15757275000214577
+          ],
+          "preprocess_median_seconds": 0.15740793750592275,
+          "api_call_seconds": [
+            3.363570959001663,
+            3.3124512909998884
+          ],
+          "api_call_median_seconds": 3.338011125000776,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            154.0625,
+            152.578125
+          ],
+          "peak_rss_median_mb": 153.3203125,
+          "reduced": [
+            {
+              "reduced_nodes": 532,
+              "reduced_edges": 829,
+              "reduced_terminals": 245,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 312523.0,
+              "reduced_graph_sha256": "1917f1a749dda6b9b5fda15a31f80e80144152d7c3548a7d2e87606362c53d52"
+            },
+            {
+              "reduced_nodes": 532,
+              "reduced_edges": 829,
+              "reduced_terminals": 245,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 312523.0,
+              "reduced_graph_sha256": "1917f1a749dda6b9b5fda15a31f80e80144152d7c3548a7d2e87606362c53d52"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            7,
+            7
+          ],
+          "bnd_completed": [
+            7,
+            7
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.0180576772198746
+        },
+        "zerocost": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            358989.0,
+            358989.0
+          ],
+          "wall_seconds": [
+            4.424470375000965,
+            4.348237083002459
+          ],
+          "wall_termination_median_seconds": 4.386353729001712,
+          "preprocess_seconds": [
+            0.21847375000652391,
+            0.21527858398621902
+          ],
+          "preprocess_median_seconds": 0.21687616699637147,
+          "api_call_seconds": [
+            3.4127135000017006,
+            3.3380095830070786
+          ],
+          "api_call_median_seconds": 3.3753615415043896,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            155.90625,
+            154.5
+          ],
+          "peak_rss_median_mb": 155.203125,
+          "reduced": [
+            {
+              "reduced_nodes": 532,
+              "reduced_edges": 829,
+              "reduced_terminals": 245,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 312523.0,
+              "reduced_graph_sha256": "1917f1a749dda6b9b5fda15a31f80e80144152d7c3548a7d2e87606362c53d52"
+            },
+            {
+              "reduced_nodes": 532,
+              "reduced_edges": 829,
+              "reduced_terminals": 245,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 312523.0,
+              "reduced_graph_sha256": "1917f1a749dda6b9b5fda15a31f80e80144152d7c3548a7d2e87606362c53d52"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            7,
+            7
+          ],
+          "bnd_completed": [
+            7,
+            7
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.002042138423603
+        }
+      }
+    },
+    {
+      "id": "track3-001",
+      "arms": {
+        "baseline": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            2256.0,
+            2256.0
+          ],
+          "wall_seconds": [
+            1.996434083004715,
+            1.9589392090128968
+          ],
+          "wall_termination_median_seconds": 1.9776866460088058,
+          "preprocess_seconds": [
+            0.15240725000330713,
+            0.15249199999379925
+          ],
+          "preprocess_median_seconds": 0.1524496249985532,
+          "api_call_seconds": [
+            1.0273499580071075,
+            1.0126964160008356
+          ],
+          "api_call_median_seconds": 1.0200231870039715,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            141.9375,
+            142.375
+          ],
+          "peak_rss_median_mb": 142.15625,
+          "reduced": [
+            {
+              "reduced_nodes": 5576,
+              "reduced_edges": 9617,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 25.0,
+              "reduced_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809"
+            },
+            {
+              "reduced_nodes": 5576,
+              "reduced_edges": 9617,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 25.0,
+              "reduced_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "dpaware": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            2256.0,
+            2256.0
+          ],
+          "wall_seconds": [
+            1.8409851659962442,
+            1.8539274169888813
+          ],
+          "wall_termination_median_seconds": 1.8474562914925627,
+          "preprocess_seconds": [
+            0.05390212500060443,
+            0.05324187500809785
+          ],
+          "preprocess_median_seconds": 0.05357200000435114,
+          "api_call_seconds": [
+            1.0095065829955274,
+            1.010146334010642
+          ],
+          "api_call_median_seconds": 1.0098264585030847,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            140.546875,
+            140.515625
+          ],
+          "peak_rss_median_mb": 140.53125,
+          "reduced": [
+            {
+              "reduced_nodes": 5577,
+              "reduced_edges": 9619,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 25.0,
+              "reduced_graph_sha256": "52ee8a4bd25ff9a5f17cf105bab621fd1528db2e52aaecf605b88458ae95ffc2"
+            },
+            {
+              "reduced_nodes": 5577,
+              "reduced_edges": 9619,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 25.0,
+              "reduced_graph_sha256": "52ee8a4bd25ff9a5f17cf105bab621fd1528db2e52aaecf605b88458ae95ffc2"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            0,
+            0
+          ],
+          "bnd_completed": [
+            0,
+            0
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.0704917107462553
+        },
+        "bndmst": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            2256.0,
+            2256.0
+          ],
+          "wall_seconds": [
+            1.946028958001989,
+            1.9493769999971846
+          ],
+          "wall_termination_median_seconds": 1.9477029789995868,
+          "preprocess_seconds": [
+            0.12914133298909292,
+            0.12920183398819063
+          ],
+          "preprocess_median_seconds": 0.12917158348864177,
+          "api_call_seconds": [
+            1.0167407090048073,
+            1.0211630420089932
+          ],
+          "api_call_median_seconds": 1.0189518755069003,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            141.8125,
+            141.875
+          ],
+          "peak_rss_median_mb": 141.84375,
+          "reduced": [
+            {
+              "reduced_nodes": 5576,
+              "reduced_edges": 9617,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 25.0,
+              "reduced_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809"
+            },
+            {
+              "reduced_nodes": 5576,
+              "reduced_edges": 9617,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 25.0,
+              "reduced_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 1.0153943734401536
+        },
+        "zerocost": {
+          "observations": 2,
+          "statuses": {
+            "proved_optimal": 2
+          },
+          "final_phases": [
+            "complete",
+            "complete"
+          ],
+          "valid_trees": 2,
+          "solver_reported_zero_gap": 2,
+          "reference_matches": 2,
+          "objectives": [
+            2256.0,
+            2256.0
+          ],
+          "wall_seconds": [
+            2.0093293329991866,
+            1.9590826670028036
+          ],
+          "wall_termination_median_seconds": 1.9842060000009951,
+          "preprocess_seconds": [
+            0.1548454169969773,
+            0.153511124997749
+          ],
+          "preprocess_median_seconds": 0.15417827099736314,
+          "api_call_seconds": [
+            1.059317374994862,
+            1.0136393749999115
+          ],
+          "api_call_median_seconds": 1.0364783749973867,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            142.359375,
+            142.0625
+          ],
+          "peak_rss_median_mb": 142.2109375,
+          "reduced": [
+            {
+              "reduced_nodes": 5576,
+              "reduced_edges": 9617,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 25.0,
+              "reduced_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809"
+            },
+            {
+              "reduced_nodes": 5576,
+              "reduced_edges": 9617,
+              "reduced_terminals": 11,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 25.0,
+              "reduced_graph_sha256": "e64cef94b77ba2396b8ef3d5745f73140600fb4c2eab379d410b3b2435bd9809"
+            }
+          ],
+          "dp_entered": [
+            1,
+            1
+          ],
+          "dp_completed": [
+            1,
+            1
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": 0.9967143764346111
+        }
+      }
+    },
+    {
+      "id": "track3-009",
+      "arms": {
+        "baseline": {
+          "observations": 2,
+          "statuses": {
+            "no_incumbent": 2
+          },
+          "final_phases": [
+            "solve",
+            "solve"
+          ],
+          "valid_trees": 0,
+          "solver_reported_zero_gap": 0,
+          "reference_matches": 0,
+          "objectives": [
+            null,
+            null
+          ],
+          "wall_seconds": [
+            27.23112029201002,
+            27.3774459999986
+          ],
+          "wall_termination_median_seconds": 27.30428314600431,
+          "preprocess_seconds": [
+            0.810656542002107,
+            0.7462002919928636
+          ],
+          "preprocess_median_seconds": 0.7784284169974853,
+          "api_call_seconds": [
+            25.603224457998294,
+            25.6910393750004
+          ],
+          "api_call_median_seconds": 25.647131916499347,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            731.390625,
+            721.90625
+          ],
+          "peak_rss_median_mb": 726.6484375,
+          "reduced": [
+            {
+              "reduced_nodes": 1796,
+              "reduced_edges": 2744,
+              "reduced_terminals": 33,
+              "reduced_zero_edges": 1,
+              "fixed_cost": 10760632.0,
+              "reduced_graph_sha256": "a1ba3a2044945b6c2ea5e778d6c75e9ecd7c03d15d03648478e68c5bc23c950d"
+            },
+            {
+              "reduced_nodes": 1796,
+              "reduced_edges": 2744,
+              "reduced_terminals": 33,
+              "reduced_zero_edges": 1,
+              "fixed_cost": 10760632.0,
+              "reduced_graph_sha256": "a1ba3a2044945b6c2ea5e778d6c75e9ecd7c03d15d03648478e68c5bc23c950d"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            5,
+            5
+          ],
+          "bnd_completed": [
+            5,
+            5
+          ],
+          "bnd_returned_node_certificates": [
+            145,
+            145
+          ],
+          "bnd_returned_edge_certificates": [
+            117,
+            117
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "dpaware": {
+          "observations": 2,
+          "statuses": {
+            "no_incumbent": 2
+          },
+          "final_phases": [
+            "solve",
+            "solve"
+          ],
+          "valid_trees": 0,
+          "solver_reported_zero_gap": 0,
+          "reference_matches": 0,
+          "objectives": [
+            null,
+            null
+          ],
+          "wall_seconds": [
+            27.130543125007534,
+            27.105790417001117
+          ],
+          "wall_termination_median_seconds": 27.118166771004326,
+          "preprocess_seconds": [
+            0.7424474999861559,
+            0.7431876670016209
+          ],
+          "preprocess_median_seconds": 0.7428175834938884,
+          "api_call_seconds": [
+            25.444989499999792,
+            25.4390175419976
+          ],
+          "api_call_median_seconds": 25.442003520998696,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            721.625,
+            723.734375
+          ],
+          "peak_rss_median_mb": 722.6796875,
+          "reduced": [
+            {
+              "reduced_nodes": 1796,
+              "reduced_edges": 2744,
+              "reduced_terminals": 33,
+              "reduced_zero_edges": 1,
+              "fixed_cost": 10760632.0,
+              "reduced_graph_sha256": "a1ba3a2044945b6c2ea5e778d6c75e9ecd7c03d15d03648478e68c5bc23c950d"
+            },
+            {
+              "reduced_nodes": 1796,
+              "reduced_edges": 2744,
+              "reduced_terminals": 33,
+              "reduced_zero_edges": 1,
+              "fixed_cost": 10760632.0,
+              "reduced_graph_sha256": "a1ba3a2044945b6c2ea5e778d6c75e9ecd7c03d15d03648478e68c5bc23c950d"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            5,
+            5
+          ],
+          "bnd_completed": [
+            5,
+            5
+          ],
+          "bnd_returned_node_certificates": [
+            145,
+            145
+          ],
+          "bnd_returned_edge_certificates": [
+            117,
+            117
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "bndmst": {
+          "observations": 2,
+          "statuses": {
+            "no_incumbent": 2
+          },
+          "final_phases": [
+            "solve",
+            "solve"
+          ],
+          "valid_trees": 0,
+          "solver_reported_zero_gap": 0,
+          "reference_matches": 0,
+          "objectives": [
+            null,
+            null
+          ],
+          "wall_seconds": [
+            27.109718167004758,
+            27.162456042002304
+          ],
+          "wall_termination_median_seconds": 27.13608710450353,
+          "preprocess_seconds": [
+            0.6852157499961322,
+            0.6833549580042018
+          ],
+          "preprocess_median_seconds": 0.684285354000167,
+          "api_call_seconds": [
+            25.481975874994532,
+            25.528822749998653
+          ],
+          "api_call_median_seconds": 25.505399312496593,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            723.21875,
+            720.5625
+          ],
+          "peak_rss_median_mb": 721.890625,
+          "reduced": [
+            {
+              "reduced_nodes": 1796,
+              "reduced_edges": 2744,
+              "reduced_terminals": 33,
+              "reduced_zero_edges": 1,
+              "fixed_cost": 10760632.0,
+              "reduced_graph_sha256": "a1ba3a2044945b6c2ea5e778d6c75e9ecd7c03d15d03648478e68c5bc23c950d"
+            },
+            {
+              "reduced_nodes": 1796,
+              "reduced_edges": 2744,
+              "reduced_terminals": 33,
+              "reduced_zero_edges": 1,
+              "fixed_cost": 10760632.0,
+              "reduced_graph_sha256": "a1ba3a2044945b6c2ea5e778d6c75e9ecd7c03d15d03648478e68c5bc23c950d"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            5,
+            5
+          ],
+          "bnd_completed": [
+            5,
+            5
+          ],
+          "bnd_returned_node_certificates": [
+            134,
+            134
+          ],
+          "bnd_returned_edge_certificates": [
+            115,
+            115
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "zerocost": {
+          "observations": 2,
+          "statuses": {
+            "no_incumbent": 2
+          },
+          "final_phases": [
+            "solve",
+            "solve"
+          ],
+          "valid_trees": 0,
+          "solver_reported_zero_gap": 0,
+          "reference_matches": 0,
+          "objectives": [
+            null,
+            null
+          ],
+          "wall_seconds": [
+            27.339291665994097,
+            27.273435042006895
+          ],
+          "wall_termination_median_seconds": 27.306363354000496,
+          "preprocess_seconds": [
+            0.7542880410037469,
+            0.7491233750042738
+          ],
+          "preprocess_median_seconds": 0.7517057080040104,
+          "api_call_seconds": [
+            25.669029083001078,
+            25.63662399999157
+          ],
+          "api_call_median_seconds": 25.652826541496324,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            631.75,
+            628.96875
+          ],
+          "peak_rss_median_mb": 630.359375,
+          "reduced": [
+            {
+              "reduced_nodes": 1795,
+              "reduced_edges": 2743,
+              "reduced_terminals": 33,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 10760632.0,
+              "reduced_graph_sha256": "615fd5f641e698cd28b516cbbf00099c0b1c83c100d58747049a3503b2c7a2b7"
+            },
+            {
+              "reduced_nodes": 1795,
+              "reduced_edges": 2743,
+              "reduced_terminals": 33,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 10760632.0,
+              "reduced_graph_sha256": "615fd5f641e698cd28b516cbbf00099c0b1c83c100d58747049a3503b2c7a2b7"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            5,
+            5
+          ],
+          "bnd_completed": [
+            5,
+            5
+          ],
+          "bnd_returned_node_certificates": [
+            145,
+            145
+          ],
+          "bnd_returned_edge_certificates": [
+            117,
+            117
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        }
+      }
+    },
+    {
+      "id": "track3-199",
+      "arms": {
+        "baseline": {
+          "observations": 2,
+          "statuses": {
+            "timeout": 2
+          },
+          "final_phases": [
+            "solve",
+            "solve"
+          ],
+          "valid_trees": 0,
+          "solver_reported_zero_gap": 0,
+          "reference_matches": 0,
+          "objectives": [
+            null,
+            null
+          ],
+          "wall_seconds": [
+            30.025157457988826,
+            30.03408587499871
+          ],
+          "wall_termination_median_seconds": 30.029621666493767,
+          "preprocess_seconds": [
+            27.733663457998773,
+            28.006657082994934
+          ],
+          "preprocess_median_seconds": 27.870160270496854,
+          "api_call_seconds": [
+            null,
+            null
+          ],
+          "api_call_median_seconds": null,
+          "api_allowance_seconds": [
+            0.22229345800587907,
+            0
+          ],
+          "peak_rss_mb": [
+            197.0,
+            177.140625
+          ],
+          "peak_rss_median_mb": 187.0703125,
+          "reduced": [
+            {
+              "reduced_nodes": 18245,
+              "reduced_edges": 36038,
+              "reduced_terminals": 17795,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "50bc23ab30c0fa31a119e79efcfd9b1f0d0022232175151ab5605d9684883959"
+            },
+            {
+              "reduced_nodes": 18245,
+              "reduced_edges": 36038,
+              "reduced_terminals": 17795,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "50bc23ab30c0fa31a119e79efcfd9b1f0d0022232175151ab5605d9684883959"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "dpaware": {
+          "observations": 2,
+          "statuses": {
+            "timeout": 2
+          },
+          "final_phases": [
+            "solve",
+            "solve"
+          ],
+          "valid_trees": 0,
+          "solver_reported_zero_gap": 0,
+          "reference_matches": 0,
+          "objectives": [
+            null,
+            null
+          ],
+          "wall_seconds": [
+            30.030899458011845,
+            30.030067083993345
+          ],
+          "wall_termination_median_seconds": 30.030483271002595,
+          "preprocess_seconds": [
+            28.49374745899695,
+            27.98491629199998
+          ],
+          "preprocess_median_seconds": 28.239331875498465,
+          "api_call_seconds": [
+            null,
+            null
+          ],
+          "api_call_median_seconds": null,
+          "api_allowance_seconds": [
+            0,
+            0
+          ],
+          "peak_rss_mb": [
+            163.25,
+            177.140625
+          ],
+          "peak_rss_median_mb": 170.1953125,
+          "reduced": [
+            {
+              "reduced_nodes": 18245,
+              "reduced_edges": 36038,
+              "reduced_terminals": 17795,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "50bc23ab30c0fa31a119e79efcfd9b1f0d0022232175151ab5605d9684883959"
+            },
+            {
+              "reduced_nodes": 18245,
+              "reduced_edges": 36038,
+              "reduced_terminals": 17795,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "50bc23ab30c0fa31a119e79efcfd9b1f0d0022232175151ab5605d9684883959"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "bndmst": {
+          "observations": 2,
+          "statuses": {
+            "timeout": 2
+          },
+          "final_phases": [
+            "solve",
+            "solve"
+          ],
+          "valid_trees": 0,
+          "solver_reported_zero_gap": 0,
+          "reference_matches": 0,
+          "objectives": [
+            null,
+            null
+          ],
+          "wall_seconds": [
+            30.04996079200646,
+            30.05930249999801
+          ],
+          "wall_termination_median_seconds": 30.054631646002235,
+          "preprocess_seconds": [
+            0.5858164160017623,
+            0.5746133750071749
+          ],
+          "preprocess_median_seconds": 0.5802148955044686,
+          "api_call_seconds": [
+            null,
+            null
+          ],
+          "api_call_median_seconds": null,
+          "api_allowance_seconds": [
+            25.0,
+            25.0
+          ],
+          "peak_rss_mb": [
+            242.484375,
+            254.96875
+          ],
+          "peak_rss_median_mb": 248.7265625,
+          "reduced": [
+            {
+              "reduced_nodes": 18245,
+              "reduced_edges": 36038,
+              "reduced_terminals": 17795,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "50bc23ab30c0fa31a119e79efcfd9b1f0d0022232175151ab5605d9684883959"
+            },
+            {
+              "reduced_nodes": 18245,
+              "reduced_edges": 36038,
+              "reduced_terminals": 17795,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "50bc23ab30c0fa31a119e79efcfd9b1f0d0022232175151ab5605d9684883959"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        },
+        "zerocost": {
+          "observations": 2,
+          "statuses": {
+            "timeout": 2
+          },
+          "final_phases": [
+            "solve",
+            "solve"
+          ],
+          "valid_trees": 0,
+          "solver_reported_zero_gap": 0,
+          "reference_matches": 0,
+          "objectives": [
+            null,
+            null
+          ],
+          "wall_seconds": [
+            30.053606207991834,
+            30.029890375008108
+          ],
+          "wall_termination_median_seconds": 30.04174829149997,
+          "preprocess_seconds": [
+            28.062739374989178,
+            28.488722750000306
+          ],
+          "preprocess_median_seconds": 28.275731062494742,
+          "api_call_seconds": [
+            null,
+            null
+          ],
+          "api_call_median_seconds": null,
+          "api_allowance_seconds": [
+            0,
+            0
+          ],
+          "peak_rss_mb": [
+            177.09375,
+            159.609375
+          ],
+          "peak_rss_median_mb": 168.3515625,
+          "reduced": [
+            {
+              "reduced_nodes": 18245,
+              "reduced_edges": 36038,
+              "reduced_terminals": 17795,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "50bc23ab30c0fa31a119e79efcfd9b1f0d0022232175151ab5605d9684883959"
+            },
+            {
+              "reduced_nodes": 18245,
+              "reduced_edges": 36038,
+              "reduced_terminals": 17795,
+              "reduced_zero_edges": 0,
+              "fixed_cost": 0.0,
+              "reduced_graph_sha256": "50bc23ab30c0fa31a119e79efcfd9b1f0d0022232175151ab5605d9684883959"
+            }
+          ],
+          "dp_entered": [
+            0,
+            0
+          ],
+          "dp_completed": [
+            0,
+            0
+          ],
+          "effective_dp_limit": [
+            11,
+            11
+          ],
+          "bnd_entered": [
+            1,
+            1
+          ],
+          "bnd_completed": [
+            1,
+            1
+          ],
+          "bnd_returned_node_certificates": [
+            0,
+            0
+          ],
+          "bnd_returned_edge_certificates": [
+            0,
+            0
+          ],
+          "successful_wall_speedup_vs_baseline": null
+        }
+      }
+    }
+  ],
+  "sample": "Eight targeted cases; independent arms compared only against their contemporaneous current-main baseline.",
+  "timing": "Wall medians are termination times. A speedup ratio requires two validated zero-gap successes in both baseline and arm.",
+  "proof": "Original primal trees/costs independently checked; zero gap is a solver report; reference equality is separate.",
+  "results_sha256": "e2f5cad671c3505ef6a2f9c033414847d7daacab363bca51b6ffede06bcb1109"
+}
