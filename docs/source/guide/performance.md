@@ -29,6 +29,7 @@ for restrictions.
 |---|---|---|
 | `preprocess` | `True` for undirected tree/forest | Reduce the graph before solving. |
 | `heavy` | `True` | Enable additional reductions when applicable. Requires preprocessing. |
+| `contract_zero_cost` | `False` | Experimentally contract zero-cost components of a plain single-tree problem before the other reductions. |
 | `dual_ascent` | `False` | Compute a lower bound and candidate solution before the exact solve. |
 | `da_reduce` | `False` | Use dual-ascent bounds to reduce an undirected graph. Requires preprocessing. |
 | `exact` (solve argument) | `True` | Search for and prove an optimum, subject to the time limit. |

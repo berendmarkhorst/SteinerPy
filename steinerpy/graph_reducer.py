@@ -77,6 +77,10 @@ class ReductionTracker:
         # Nodes promoted to terminals by the SL contraction (must be appended
         # to the single terminal group by the caller).
         self.added_terminals: List = []
+        # Initial zero-cost quotient: expand only the components a solution uses.
+        self.zero_components = {}       # representative -> (tree parents, terminals)
+        self.zero_representatives = {}  # original node -> component representative
+        self.zero_edge_origins = {}     # quotient endpoint pair -> original edge
 
     def add_degree_two_contraction(self, node: str, u: str, w: str, weight_uv: float, weight_vw: float, edge_id: str):
         """Record a degree-2 node contraction that actually created/modified an edge."""
@@ -115,6 +119,94 @@ class ReductionTracker:
         """Generate unique ID for contracted edges."""
         self._edge_counter += 1
         return f"contracted_edge_{self._edge_counter}"
+
+
+def _contract_zero_components(G, terminals, weight, tracker):
+    """Form the zero-cost quotient of a nonnegative, simple undirected graph.
+
+    A component is mandatory only if it contains a terminal. Its zero tree is
+    stored separately from fixed edges so unused optional components stay absent.
+    """
+    if G.is_directed() or G.is_multigraph():
+        return G
+    zero = nx.Graph()
+    for u, v, data in G.edges(data=True):
+        cost = data.get(weight, 1)
+        if cost < 0:
+            return G
+        if cost == 0 and u != v:
+            zero.add_edge(u, v)
+    if not zero:
+        return G
+
+    representatives = tracker.zero_representatives
+    for root in zero:
+        if root in representatives:
+            continue
+        parents = {root: None}
+        queue = deque([root])
+        while queue:
+            u = queue.popleft()
+            for v in zero[u]:
+                if v not in parents:
+                    parents[v] = u
+                    queue.append(v)
+        required = tuple(v for v in parents if v in terminals)
+        tracker.zero_components[root] = (parents, required)
+        representatives.update((v, root) for v in parents)
+        for terminal in required:
+            if terminal != root:
+                tracker.add_terminal_merge(terminal, root)
+
+    quotient = nx.Graph()
+    quotient.graph.update(G.graph)
+    quotient.add_nodes_from((v, attrs) for v, attrs in G.nodes(data=True)
+                            if representatives.get(v, v) == v)
+    for u, v, data in G.edges(data=True):
+        a, b = representatives.get(u, u), representatives.get(v, v)
+        if a == b:
+            continue
+        if quotient.has_edge(a, b) and data.get(weight, 1) >= quotient[a][b].get(weight, 1):
+            continue
+        attrs = dict(data)
+        # Existing reduction records must first recover atomic quotient edges.
+        attrs['edge_type'] = 'original'
+        attrs.pop('edge_id', None)
+        quotient.add_edge(a, b, **attrs)
+        key = frozenset((a, b))
+        if (a, b) != (u, v):
+            tracker.zero_edge_origins[key] = (u, v)
+        else:
+            tracker.zero_edge_origins.pop(key, None)
+    mapped = [representatives.get(t, t) for t in terminals]
+    terminals.clear()
+    terminals.update(mapped)
+    return quotient
+
+
+def _expand_zero_components(edges, tracker):
+    """Restore boundary edges and the zero-tree subtree joining their ports."""
+    if not tracker.zero_components:
+        return edges
+    original = [tracker.zero_edge_origins.get(frozenset(e), e) for e in edges]
+    required = {root: set(terminals)
+                for root, (_parents, terminals) in tracker.zero_components.items()}
+    for edge in original:
+        for v in edge:
+            if v in tracker.zero_representatives:
+                required[tracker.zero_representatives[v]].add(v)
+    for root, (parents, _terminals) in tracker.zero_components.items():
+        ports = required[root]
+        if len(ports) < 2:
+            continue
+        counts = {v: int(v in ports) for v in parents}
+        for v in reversed(list(parents)):
+            parent = parents[v]
+            if parent is not None:
+                if 0 < counts[v] < len(ports):
+                    original.append((v, parent))
+                counts[parent] += counts[v]
+    return original
 
 
 def _contract_terminal_edge(G: nx.Graph, keep, gone, weight: str,
@@ -580,7 +672,7 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                      special_distance: bool = False, long_edge: bool = False,
                      max_settle: int = 2000, replace_nodes: bool = False,
                      contract: bool = False, bound_based: bool = False,
-                     enumeration_safe: bool = False
+                     enumeration_safe: bool = False, contract_zero_cost: bool = False
                      ) -> Tuple[nx.Graph, ReductionTracker]:
     """Apply the structural (and, optionally, heavy) reductions to a fixpoint.
 
@@ -617,6 +709,10 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
         degree-1 case still fires (see below).
     :param bound_based: enable the BND node/edge deletions
         (:func:`bound_based_deletions`; Steiner **tree** only).
+    :param contract_zero_cost: opt into an initial zero-cost component quotient
+        (nonnegative, simple undirected Steiner tree only). Skipped for multiple
+        terminal groups and enumeration. Original terminals and selected boundary
+        endpoints are reconnected through zero edges during solution mapping.
     :param enumeration_safe: restrict reduction to tests that preserve the
         *complete set* of optimal solutions, not merely the optimal value —
         for use ahead of solution enumeration (steinerpy#43), where a
@@ -670,9 +766,14 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
         all_terminals.update(group)
     single_group = len(terminal_groups) == 1
 
-    reduced_graph = G.copy()
     tracker = ReductionTracker()
     ct_on = contract and single_group
+    reduced_graph = G
+    if contract_zero_cost and single_group and not enumeration_safe:
+        reduced_graph = _contract_zero_components(
+            G, all_terminals, weight, tracker)
+    if reduced_graph is G:
+        reduced_graph = G.copy()
 
     # Structural fixpoint first; the heavy tests then run on the smaller graph.
     _structural_fixpoint(reduced_graph, all_terminals, weight, tracker,
@@ -898,6 +999,8 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
     # problem but absent from the reduced graph; append their expansions.
     for (fu, fw, fid) in getattr(tracker, 'fixed_edges', ()):
         original_edges.extend(expand(fu, fw, fid, frozenset()))
+
+    original_edges = _expand_zero_components(original_edges, tracker)
 
     # De-duplicate while preserving order.
     seen: Set = set()

@@ -20,6 +20,7 @@ _COMMON_OPTIONS = {
     "long_edge",
     "replace_nodes",
     "contract_terminals",
+    "contract_zero_cost",
     "bound_based",
     "enumeration_safe",
     "primal_local_search",
