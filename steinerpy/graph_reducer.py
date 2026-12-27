@@ -1441,6 +1441,14 @@ def _pseudo_eliminate_pass(G: nx.Graph, terminals: OrderedSet, weight: str,
     leaves ``k`` components reconnectable by ``k - 1`` ``Y``-edges (real
     terminal-terminal shortest paths) of total cost ``W(k-1) <= C(k) <= c(Δ)``.
 
+    For degree three, also try the local NTD-3 bottleneck test (Uchoa,
+    "Reduction Tests for the Prize-Collecting Steiner Problem", Test 5):
+    the two cheapest neighbour-pair special-distance bounds must sum to at
+    most the incident-edge sum. Direct neighbour edges also bound these
+    distances. This can certify replacement when distant terminals make
+    the global MST bound too large; reconstruction preserves the optimum
+    value, including when zero-cost expansions share an original edge.
+
     The test is **non-strict** (the literature form): it preserves *at least
     one* optimum, which is the soundness contract of this module.  Replacement
     then deletes ``v`` and bridges each neighbour pair ``{u, w}`` with an edge
@@ -1487,6 +1495,16 @@ def _pseudo_eliminate_pass(G: nx.Graph, terminals: OrderedSet, weight: str,
             if W[s - 1] > csum[s] + eps:
                 ok = False
                 break
+        if not ok and deg == 3:
+            pair_bounds = []
+            for i, u in enumerate(nbrs):
+                for w in nbrs[i + 1:]:
+                    bound = _sd_bound(u, w, vor, bott)
+                    if G.has_edge(u, w):
+                        bound = min(bound, G[u][w].get(weight, 1))
+                    pair_bounds.append(bound)
+            pair_bounds.sort()
+            ok = pair_bounds[0] + pair_bounds[1] <= csum[3] + eps
         if not ok:
             continue
 
