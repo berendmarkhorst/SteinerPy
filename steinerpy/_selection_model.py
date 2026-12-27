@@ -245,7 +245,7 @@ def _checked_cost_matches(model, cost):
     )
 
 
-def solve_selection(model, coverage, decode, time_limit):
+def solve_selection(model, coverage, decode, time_limit, *, exact=True):
     """Share a deadline across coverage and cost phases, retaining valid incumbents."""
     started = perf_counter()
     deadline = started + time_limit
@@ -263,7 +263,7 @@ def solve_selection(model, coverage, decode, time_limit):
         if result[3] < claimed:
             raise RuntimeError("Feature composition overstates connected requirements.")
         gap = math.inf
-        if status == "optimal" and perf_counter() < deadline:
+        if exact and status == "optimal" and perf_counter() < deadline:
             model.add(model.sum(coverage) == claimed)
             cost_status, cost_incumbent = model.solve(model.cost, deadline)
             if cost_incumbent:

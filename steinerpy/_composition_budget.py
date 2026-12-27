@@ -46,7 +46,7 @@ def decode_budget(spec, compiled, arcs, claimed):
     return edges, nodes, cost, missed, covered
 
 
-def solve_budget(strategy, time_limit, logfile, solver, threads):
+def solve_budget(strategy, time_limit, logfile, solver, threads, *, exact=True):
     started = perf_counter()
     spec = strategy.spec
     if not spec.groups:
@@ -72,6 +72,8 @@ def solve_budget(strategy, time_limit, logfile, solver, threads):
         view, time_limit=time_limit, logfile=logfile, threads=threads, solver=solver
     )
     try:
+        if not exact:
+            mm._stop_after_first_incumbent(model, solver)
         model.addConstr(sum(x[a] for a in compiled.source_arcs) == 1)
         # Mandatory sinks are appended after the optional original groups.
         for terminal in compiled.terminals[len(spec.groups) :]:
@@ -91,7 +93,7 @@ def solve_budget(strategy, time_limit, logfile, solver, threads):
         gap = 0 if status == "optimal" and covered == claimed else math.inf
         remaining = max(0, time_limit - (perf_counter() - started))
         # First prove coverage, then minimize original edge plus node costs.
-        if status == "optimal" and remaining > 0:
+        if exact and status == "optimal" and remaining > 0:
             model.addConstr(
                 sum(penalties.values()) == len(compiled.terminals) - (count - 1)
             )

@@ -8,6 +8,7 @@ from .mathematical_model import (
     build_model_gurobi, run_model_gurobi,
     build_prize_collecting_model, run_prize_collecting_model,
     build_budget_model, run_budget_model,
+    _stop_after_first_incumbent,
 )
 from .graph_reducer import preprocess_graph, reduction_stats, map_solution_to_original, ReductionTracker
 from ._transformations import (
@@ -713,11 +714,9 @@ class BaseSteinerProblem:
             formulation is solved with Gurobi lazy-cut callbacks, which
             requires *gurobipy* and a valid Gurobi license to be installed.
         :param exact: when ``True`` (default) solve to optimality.  When
-            ``False`` run *heuristic-only* mode: return the dual-ascent primal
-            with no ILP — much faster, and the returned ``Solution.gap`` is a
-            valid optimality gap (``0.0`` ⇒ provably optimal).  Supported for
-            plain Steiner tree/forest and directed problems only; raises
-            ``NotImplementedError`` for budget/degree-constrained variants.
+            ``False`` uses the dual-ascent heuristic on eligible plain problems.
+            Constrained variants stop MIP search after a feasible incumbent,
+            still checking connectivity. A zero gap requires an optimality proof.
         :param primal_local_search: opt into vertex elimination and key-path
             exchange for undirected single-tree primal candidates.
         :param implied_profit: opt into the implied-profit shortest-path
@@ -785,7 +784,7 @@ class BaseSteinerProblem:
         # Heuristic-only mode: return the dual-ascent primal with no ILP. Much
         # faster (no MIP), and unlike a pure heuristic it carries a proven
         # optimality gap (gap == 0.0 ⇒ provably optimal).
-        if not exact:
+        if not exact and self._da_eligible():
             return self._heuristic_solution(primal_local_search, implied_profit)
 
         if self.budget is not None:
@@ -794,6 +793,8 @@ class BaseSteinerProblem:
                 self, time_limit=time_limit, logfile=log_file, threads=threads, solver=solver
             )
             try:
+                if not exact:
+                    _stop_after_first_incumbent(model, solver)
                 gap, runtime, connected_count, selected_edges, penalties, _status = run_budget_model(
                     model, self, x, penalty_vars, return_status=True, solver=solver
                 )
@@ -923,6 +924,8 @@ class BaseSteinerProblem:
             )
         elif solver == "gurobi":
             model, x, y1, y2, z = build_model_gurobi(self, time_limit=time_limit, logfile=log_file, threads=threads)
+            if not exact:
+                _stop_after_first_incumbent(model, solver)
             if da_cuts is not None:
                 from .dual_ascent import (
                     apply_fixes_gurobi, seed_cuts_gurobi, set_gurobi_cutoff,
@@ -939,6 +942,8 @@ class BaseSteinerProblem:
                 gap, runtime, objective, selected_edges, _status = run_model_gurobi(model, self, x, y2, z, return_status=True)
         else:
             model, x, y1, y2, z = build_model(self, time_limit=time_limit, logfile=log_file, threads=threads)
+            if not exact:
+                _stop_after_first_incumbent(model, solver)
             reapply_start = None
             if da_cuts is not None:
                 from .dual_ascent import (
@@ -1358,6 +1363,7 @@ class PartialTerminalSteinerProblem(SteinerProblem):
             raise ValueError("PartialTerminalSteinerProblem requires an undirected graph.")
         _validate_nonnegative_edge_costs(graph, weight, type(self).__name__)
         self.partial_terminals = set(partial_terminals)
+        self._ptstp_original_graph = graph
         all_terminals = {t for group in terminal_groups for t in group}
         missing = self.partial_terminals - all_terminals
         if missing:
@@ -1388,6 +1394,24 @@ class PartialTerminalSteinerProblem(SteinerProblem):
 
     def get_solution(self, *args, **kwargs) -> 'Solution':
         import math as _math
+        if not kwargs.get("exact", args[4] if len(args) > 4 else True):
+            import inspect
+            from .problem import Problem
+            options = inspect.signature(BaseSteinerProblem.get_solution).bind(
+                self, *args, **kwargs)
+            options.apply_defaults()
+            # Big-M encourages leaves only at optimality; enforce them directly
+            # before accepting an early feasible solution.
+            problem = Problem(
+                self._ptstp_original_graph,
+                terminal_groups=self.original_terminal_groups,
+                partial_terminals=self.partial_terminals, weight=self.weight,
+                budget=self.budget, max_degree=self.max_degree, hop_limit=self.hop_limit,
+            )
+            return problem.get_solution(**{
+                key: options.arguments[key]
+                for key in ("time_limit", "log_file", "solver", "threads", "exact")
+            })
         # When dropping the partial-partial edges leaves nothing to connect the
         # terminals, the instance is infeasible (and an empty edge set would make the
         # underlying solver choke on a constant objective).
@@ -1830,6 +1854,8 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         """
         if getattr(self, 'penalty_budget', None) is not None:
             return False
+        if getattr(self, 'hop_limit', None) is not None:
+            return False
         if getattr(self, 'budget', None) is not None:
             return False
         if getattr(self, 'max_degree', None) is not None:
@@ -2009,27 +2035,21 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         paths route through the classic PCSTP/MWCSP -> SAP transformation and the
         existing dual-ascent + directed-cut machinery:
 
-        * ``exact=False`` — heuristic-only mode: return the dual-ascent SAP primal
-          with no ILP; the ``Solution.gap`` is a *valid* optimality gap
-          (``0.0`` certifies provable optimality).
+        * ``exact=False`` — use the dual-ascent SAP heuristic for eligible classic
+          instances; otherwise stop the penalty model at a feasible incumbent.
+          ``gap == 0.0`` still requires an optimality proof.
         * ``pc_transform=True`` — exact solve via the SAP transformation with
           dual-ascent lower bound, reduced-cost fixing, cut-seeding, warm-start
           and proven-optimal early-exit.
 
-        Both require the instance to be a classic forgo-prize PCSTP (or an MWCSP);
-        otherwise a clear ``NotImplementedError`` is raised. ``solver`` selects
+        The SAP path requires classic forgo-prize PCSTP (or an MWCSP);
+        otherwise ``pc_transform=True`` raises ``NotImplementedError``. ``solver`` selects
         ``"highs"`` (default) or ``"gurobi"`` for the transform path's ILP.
         """
         solver = solver.lower()
         use_transform = self.pc_transform if pc_transform is None else pc_transform
 
-        if not exact:
-            if not self._pc_eligible():
-                raise NotImplementedError(
-                    "heuristic mode (exact=False) supports classic forgo-prize "
-                    "PCSTP and MWCSP only; not penalty_budget / multi-group / "
-                    "penalty_cost != 0 variants."
-                )
+        if not exact and self._pc_eligible():
             return self._pc_heuristic_solution()
 
         if use_transform:
@@ -2045,6 +2065,8 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         model, x, y1, y2, z, f, node_vars, penalty_vars = build_prize_collecting_model(
             self, time_limit=time_limit, logfile=log_file, threads=threads
         )
+        if not exact:
+            _stop_after_first_incumbent(model, "highs")
         
         (gap, runtime, objective, selected_edges, selected_nodes, penalties,
          _status) = run_prize_collecting_model(
@@ -2351,7 +2373,7 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
             "no-good cut enumerates against; see steinerpy#41 follow-up."
         )
 
-    def get_solution(self, time_limit: float = 300, log_file: str = "", solver: str = "highs", threads: int = None) -> 'NodeWeightedSolution':
+    def get_solution(self, time_limit: float = 300, log_file: str = "", solver: str = "highs", threads: int = None, exact: bool = True) -> 'NodeWeightedSolution':
         """Solve and map solution back to the original node-weighted graph."""
         from .mathematical_model import build_model, run_model, build_model_gurobi, run_model_gurobi
 
@@ -2361,9 +2383,13 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
 
         if solver == "gurobi":
             model, x, y1, y2, z = build_model_gurobi(self, time_limit=time_limit, logfile=log_file, threads=threads)
+            if not exact:
+                _stop_after_first_incumbent(model, solver)
             gap, runtime, objective, _, _status = run_model_gurobi(model, self, x, y2, z, return_status=True)
         else:
             model, x, y1, y2, z = build_model(self, time_limit=time_limit, logfile=log_file, threads=threads)
+            if not exact:
+                _stop_after_first_incumbent(model, solver)
             gap, runtime, objective, _, _status = run_model(model, self, x, y2, z, return_status=True)
 
         if _status == "incomplete" and objective == float("inf"):
@@ -2521,7 +2547,11 @@ class MaxWeightConnectedSubgraph(PrizeCollectingProblem):
     def _pc_eligible(self) -> bool:
         """MWCSP maps exactly to a classic PCSTP, so the penalty_cost check that
         applies to native PCSTP does not apply here. Only the structural modifiers
-        (budget / degree) would break the single-rooted SAP."""
+        (budgets / degree / hops) would break the single-rooted SAP."""
+        if getattr(self, 'penalty_budget', None) is not None:
+            return False
+        if getattr(self, 'hop_limit', None) is not None:
+            return False
         if getattr(self, 'budget', None) is not None:
             return False
         if getattr(self, 'max_degree', None) is not None:
@@ -2592,7 +2622,7 @@ class BudgetedMaxWeightConnectedSubgraph(MaxWeightConnectedSubgraph):
         super().__init__(graph, node_weights, root=root, weight=weight, **kwargs)
 
     def get_solution(self, time_limit: float = 300, log_file: str = "",
-                     solver: str = "highs", threads: int = None) -> 'PrizeCollectingSolution':
+                     solver: str = "highs", threads: int = None, exact: bool = True) -> 'PrizeCollectingSolution':
         from .mathematical_model import (
             build_mwcsb_model, run_mwcsb_model,
             build_mwcsb_model_gurobi, run_mwcsb_model_gurobi,
@@ -2605,6 +2635,8 @@ class BudgetedMaxWeightConnectedSubgraph(MaxWeightConnectedSubgraph):
             model, x, y1, y2, z, node_vars = build_mwcsb_model_gurobi(
                 self, time_limit=time_limit, logfile=log_file, threads=threads
             )
+            if not exact:
+                _stop_after_first_incumbent(model, solver)
             (gap, runtime, mwcs_weight, selected_edges, selected_nodes,
              _status) = run_mwcsb_model_gurobi(
                 model, self, y1, node_vars, return_status=True
@@ -2613,6 +2645,8 @@ class BudgetedMaxWeightConnectedSubgraph(MaxWeightConnectedSubgraph):
             model, x, y1, y2, z, node_vars = build_mwcsb_model(
                 self, time_limit=time_limit, logfile=log_file, threads=threads
             )
+            if not exact:
+                _stop_after_first_incumbent(model, solver)
             (gap, runtime, mwcs_weight, selected_edges, selected_nodes,
              _status) = run_mwcsb_model(
                 model, self, y1, node_vars, return_status=True

@@ -807,12 +807,12 @@ def test_heuristic_mode_directed():
     assert sol.gap == pytest.approx(0.0)
 
 
-def test_heuristic_mode_unsupported_raises():
+def test_constrained_fast_mode_preserves_constraints():
     g = _chain(5)
-    with pytest.raises(NotImplementedError):
-        SteinerProblem(g, [[0, 4]], preprocess=False, budget=3.0).get_solution(exact=False)
-    with pytest.raises(NotImplementedError):
-        SteinerProblem(g, [[0, 4]], preprocess=False, max_degree=2).get_solution(exact=False)
+    budget = SteinerProblem(g, [[0, 4]], preprocess=False, budget=3.0).get_solution(exact=False)
+    assert sum(g.edges[e]["weight"] for e in budget.edges) <= 3
+    degree = SteinerProblem(g, [[0, 4]], preprocess=False, max_degree=2).get_solution(exact=False)
+    assert max(dict(nx.Graph(degree.edges).degree()).values()) <= 2
 
 
 def test_heuristic_mode_disconnected_terminals_raises():

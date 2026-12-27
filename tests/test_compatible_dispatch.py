@@ -178,10 +178,9 @@ def test_composed_positional_options_keep_their_meaning(monkeypatch):
     ]
 
 
-def test_composed_heuristic_restriction_is_preserved():
+def test_composed_cost_only_supports_heuristic_solving():
     problem = Problem(nx.path_graph(3), terminals=[0, 2], node_costs={})
-    with pytest.raises(NotImplementedError, match="heuristic-only"):
-        problem.get_solution(exact=False)
+    assert problem.get_solution(exact=False).objective == 2
 
 
 def test_comparison_benchmark_still_forces_generic_formulation():

@@ -72,10 +72,6 @@ class Problem:
 
         from ._feature_composition import FeatureComposition
 
-        if not exact:
-            raise NotImplementedError(
-                "Feature composition does not support heuristic-only solving."
-            )
         # Composition's fourth positional argument is threads; the classic
         # signature uses that position for dual_ascent. Forward by name.
         solution = self._implementation.get_solution(
