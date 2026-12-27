@@ -1,0 +1,10 @@
+{
+  "baseline_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+  "candidate_commit": "41fd2c811e4c6abf08af7db9b10a4b2c562c4c90",
+  "candidate_measured_source_hashes": {
+    "graph_reducer.py": "80dcffceeca567e274575c99785a6ad5bffdce186287811acc5874eeccebac09",
+    "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+    "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+  },
+  "note": "Candidate measurements preceded this commit; every recorded solver file hash matches its committed version."
+}

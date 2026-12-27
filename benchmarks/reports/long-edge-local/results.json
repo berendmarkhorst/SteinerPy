@@ -1,0 +1,2514 @@
+[
+  {
+    "id": "track1-001",
+    "track": 1,
+    "instance": "instance001.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance001.gr",
+    "sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+    "instance_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+    "reference_lower": 503.0,
+    "reference_upper": 503.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.0,
+    "nodes": 53,
+    "edges": 80,
+    "terminals": 4,
+    "parse_seconds": 0.0007017500029178336,
+    "preprocess_seconds": 0.008813666005153209,
+    "reduced_nodes": 1,
+    "reduced_edges": 0,
+    "solve_seconds": 2.3250002413988113e-05,
+    "solver_seconds": 1.6927719116210938e-05,
+    "objective": 503.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        47,
+        25
+      ],
+      [
+        1,
+        25
+      ],
+      [
+        53,
+        47
+      ],
+      [
+        29,
+        17
+      ],
+      [
+        17,
+        24
+      ],
+      [
+        24,
+        40
+      ],
+      [
+        29,
+        7
+      ],
+      [
+        7,
+        9
+      ],
+      [
+        28,
+        8
+      ],
+      [
+        8,
+        29
+      ],
+      [
+        53,
+        11
+      ],
+      [
+        11,
+        14
+      ],
+      [
+        14,
+        28
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 503.0,
+    "worker_seconds": 0.009981499999412335,
+    "peak_rss_mb": 78.578125,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": false,
+      "reduced_terminals": 1,
+      "reduced_nodes": 1,
+      "reduced_edges": 0,
+      "fixed_cost": 503.0,
+      "dp_eligible": false,
+      "reduced_graph_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "label": "baseline",
+    "branch": "postmerge99a14a4",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 1,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 0.38645125000039116,
+    "sampled_peak_rss_mb": 77.640625,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track1-001",
+    "track": 1,
+    "instance": "instance001.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance001.gr",
+    "sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+    "instance_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+    "reference_lower": 503.0,
+    "reference_upper": 503.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.0,
+    "nodes": 53,
+    "edges": 80,
+    "terminals": 4,
+    "parse_seconds": 0.0012521659955382347,
+    "preprocess_seconds": 0.010173167000175454,
+    "reduced_nodes": 1,
+    "reduced_edges": 0,
+    "solve_seconds": 2.1166997612453997e-05,
+    "solver_seconds": 1.52587890625e-05,
+    "objective": 503.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        47,
+        25
+      ],
+      [
+        1,
+        25
+      ],
+      [
+        53,
+        47
+      ],
+      [
+        29,
+        17
+      ],
+      [
+        17,
+        24
+      ],
+      [
+        24,
+        40
+      ],
+      [
+        29,
+        7
+      ],
+      [
+        7,
+        9
+      ],
+      [
+        28,
+        8
+      ],
+      [
+        8,
+        29
+      ],
+      [
+        53,
+        11
+      ],
+      [
+        11,
+        14
+      ],
+      [
+        14,
+        28
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 503.0,
+    "worker_seconds": 0.011851707997266203,
+    "peak_rss_mb": 78.609375,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": false,
+      "reduced_terminals": 1,
+      "reduced_nodes": 1,
+      "reduced_edges": 0,
+      "fixed_cost": 503.0,
+      "dp_eligible": false,
+      "reduced_graph_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "label": "long-edge",
+    "branch": "codex/reduction-terminal-core",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 1,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "80dcffceeca567e274575c99785a6ad5bffdce186287811acc5874eeccebac09",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 0.3841199579910608,
+    "sampled_peak_rss_mb": 77.140625,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track1-001",
+    "track": 1,
+    "instance": "instance001.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance001.gr",
+    "sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+    "instance_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+    "reference_lower": 503.0,
+    "reference_upper": 503.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.0,
+    "nodes": 53,
+    "edges": 80,
+    "terminals": 4,
+    "parse_seconds": 0.0008744160004425794,
+    "preprocess_seconds": 0.00962633300514426,
+    "reduced_nodes": 1,
+    "reduced_edges": 0,
+    "solve_seconds": 2.7000001864507794e-05,
+    "solver_seconds": 1.8835067749023438e-05,
+    "objective": 503.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        47,
+        25
+      ],
+      [
+        1,
+        25
+      ],
+      [
+        53,
+        47
+      ],
+      [
+        29,
+        17
+      ],
+      [
+        17,
+        24
+      ],
+      [
+        24,
+        40
+      ],
+      [
+        29,
+        7
+      ],
+      [
+        7,
+        9
+      ],
+      [
+        28,
+        8
+      ],
+      [
+        8,
+        29
+      ],
+      [
+        53,
+        11
+      ],
+      [
+        11,
+        14
+      ],
+      [
+        14,
+        28
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 503.0,
+    "worker_seconds": 0.011011041002348065,
+    "peak_rss_mb": 78.546875,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": false,
+      "reduced_terminals": 1,
+      "reduced_nodes": 1,
+      "reduced_edges": 0,
+      "fixed_cost": 503.0,
+      "dp_eligible": false,
+      "reduced_graph_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "label": "long-edge",
+    "branch": "codex/reduction-terminal-core",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 2,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "80dcffceeca567e274575c99785a6ad5bffdce186287811acc5874eeccebac09",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 0.38639091700315475,
+    "sampled_peak_rss_mb": 77.640625,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track1-001",
+    "track": 1,
+    "instance": "instance001.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance001.gr",
+    "sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+    "instance_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+    "reference_lower": 503.0,
+    "reference_upper": 503.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.0,
+    "nodes": 53,
+    "edges": 80,
+    "terminals": 4,
+    "parse_seconds": 0.000960625009611249,
+    "preprocess_seconds": 0.011022167003829964,
+    "reduced_nodes": 1,
+    "reduced_edges": 0,
+    "solve_seconds": 2.2458989406004548e-05,
+    "solver_seconds": 1.621246337890625e-05,
+    "objective": 503.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        47,
+        25
+      ],
+      [
+        1,
+        25
+      ],
+      [
+        53,
+        47
+      ],
+      [
+        29,
+        17
+      ],
+      [
+        17,
+        24
+      ],
+      [
+        24,
+        40
+      ],
+      [
+        29,
+        7
+      ],
+      [
+        7,
+        9
+      ],
+      [
+        28,
+        8
+      ],
+      [
+        8,
+        29
+      ],
+      [
+        53,
+        11
+      ],
+      [
+        11,
+        14
+      ],
+      [
+        14,
+        28
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 503.0,
+    "worker_seconds": 0.012418833008268848,
+    "peak_rss_mb": 78.578125,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": false,
+      "reduced_terminals": 1,
+      "reduced_nodes": 1,
+      "reduced_edges": 0,
+      "fixed_cost": 503.0,
+      "dp_eligible": false,
+      "reduced_graph_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "label": "baseline",
+    "branch": "postmerge99a14a4",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 2,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 0.3866229159903014,
+    "sampled_peak_rss_mb": 77.671875,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track1-052",
+    "track": 1,
+    "instance": "instance052.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance052.gr",
+    "sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+    "instance_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+    "reference_lower": 25.0,
+    "reference_upper": 25.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.0,
+    "nodes": 2500,
+    "edges": 62500,
+    "terminals": 10,
+    "parse_seconds": 0.060988333003479056,
+    "preprocess_seconds": 23.699588833987946,
+    "reduced_nodes": 2500,
+    "reduced_edges": 23171,
+    "solve_seconds": 0.2703119170037098,
+    "solver_seconds": 0.27005910873413086,
+    "objective": 25.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        534,
+        561
+      ],
+      [
+        317,
+        2143
+      ],
+      [
+        130,
+        593
+      ],
+      [
+        415,
+        561
+      ],
+      [
+        1263,
+        2143
+      ],
+      [
+        1065,
+        1127
+      ],
+      [
+        1511,
+        2363
+      ],
+      [
+        534,
+        2363
+      ],
+      [
+        317,
+        1065
+      ],
+      [
+        33,
+        2363
+      ],
+      [
+        1718,
+        2412
+      ],
+      [
+        2010,
+        2306
+      ],
+      [
+        130,
+        317
+      ],
+      [
+        317,
+        320
+      ],
+      [
+        231,
+        1730
+      ],
+      [
+        1127,
+        2306
+      ],
+      [
+        1263,
+        1730
+      ],
+      [
+        1306,
+        2143
+      ],
+      [
+        415,
+        593
+      ],
+      [
+        1127,
+        2412
+      ],
+      [
+        33,
+        1390
+      ],
+      [
+        1306,
+        1947
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 25.0,
+    "worker_seconds": 24.032008166002925,
+    "peak_rss_mb": 151.78125,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": true,
+      "reduced_terminals": 10,
+      "reduced_nodes": 2500,
+      "reduced_edges": 23171,
+      "fixed_cost": 0.0,
+      "dp_eligible": true,
+      "reduced_graph_sha256": "706e2f6b3c5e9c9e90120e5dcc7bde42913fef0dbada064f3c3f7fd375a1c530"
+    },
+    "label": "baseline",
+    "branch": "postmerge99a14a4",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 1,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 24.447966833991813,
+    "sampled_peak_rss_mb": 151.5625,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track1-052",
+    "track": 1,
+    "instance": "instance052.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance052.gr",
+    "sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+    "instance_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+    "reference_lower": 25.0,
+    "reference_upper": 25.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.0,
+    "nodes": 2500,
+    "edges": 62500,
+    "terminals": 10,
+    "parse_seconds": 0.06153270899085328,
+    "preprocess_seconds": 18.268116124992957,
+    "reduced_nodes": 2500,
+    "reduced_edges": 23171,
+    "solve_seconds": 0.2683758749917615,
+    "solver_seconds": 0.2681097984313965,
+    "objective": 25.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        534,
+        561
+      ],
+      [
+        317,
+        2143
+      ],
+      [
+        130,
+        593
+      ],
+      [
+        415,
+        561
+      ],
+      [
+        1263,
+        2143
+      ],
+      [
+        1065,
+        1127
+      ],
+      [
+        1511,
+        2363
+      ],
+      [
+        534,
+        2363
+      ],
+      [
+        317,
+        1065
+      ],
+      [
+        33,
+        2363
+      ],
+      [
+        1718,
+        2412
+      ],
+      [
+        2010,
+        2306
+      ],
+      [
+        130,
+        317
+      ],
+      [
+        317,
+        320
+      ],
+      [
+        231,
+        1730
+      ],
+      [
+        1127,
+        2306
+      ],
+      [
+        1263,
+        1730
+      ],
+      [
+        1306,
+        2143
+      ],
+      [
+        415,
+        593
+      ],
+      [
+        1127,
+        2412
+      ],
+      [
+        33,
+        1390
+      ],
+      [
+        1306,
+        1947
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 25.0,
+    "worker_seconds": 18.59915258399269,
+    "peak_rss_mb": 166.671875,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": true,
+      "reduced_terminals": 10,
+      "reduced_nodes": 2500,
+      "reduced_edges": 23171,
+      "fixed_cost": 0.0,
+      "dp_eligible": true,
+      "reduced_graph_sha256": "706e2f6b3c5e9c9e90120e5dcc7bde42913fef0dbada064f3c3f7fd375a1c530"
+    },
+    "label": "long-edge",
+    "branch": "codex/reduction-terminal-core",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 1,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "80dcffceeca567e274575c99785a6ad5bffdce186287811acc5874eeccebac09",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 19.099313667000388,
+    "sampled_peak_rss_mb": 166.671875,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track1-052",
+    "track": 1,
+    "instance": "instance052.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance052.gr",
+    "sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+    "instance_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+    "reference_lower": 25.0,
+    "reference_upper": 25.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.0,
+    "nodes": 2500,
+    "edges": 62500,
+    "terminals": 10,
+    "parse_seconds": 0.06137829199724365,
+    "preprocess_seconds": 18.03002066600311,
+    "reduced_nodes": 2500,
+    "reduced_edges": 23171,
+    "solve_seconds": 0.2735314999881666,
+    "solver_seconds": 0.2732529640197754,
+    "objective": 25.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        534,
+        561
+      ],
+      [
+        317,
+        2143
+      ],
+      [
+        130,
+        593
+      ],
+      [
+        415,
+        561
+      ],
+      [
+        1263,
+        2143
+      ],
+      [
+        1065,
+        1127
+      ],
+      [
+        1511,
+        2363
+      ],
+      [
+        534,
+        2363
+      ],
+      [
+        317,
+        1065
+      ],
+      [
+        33,
+        2363
+      ],
+      [
+        1718,
+        2412
+      ],
+      [
+        2010,
+        2306
+      ],
+      [
+        130,
+        317
+      ],
+      [
+        317,
+        320
+      ],
+      [
+        231,
+        1730
+      ],
+      [
+        1127,
+        2306
+      ],
+      [
+        1263,
+        1730
+      ],
+      [
+        1306,
+        2143
+      ],
+      [
+        415,
+        593
+      ],
+      [
+        1127,
+        2412
+      ],
+      [
+        33,
+        1390
+      ],
+      [
+        1306,
+        1947
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 25.0,
+    "worker_seconds": 18.366054625003017,
+    "peak_rss_mb": 165.3125,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": true,
+      "reduced_terminals": 10,
+      "reduced_nodes": 2500,
+      "reduced_edges": 23171,
+      "fixed_cost": 0.0,
+      "dp_eligible": true,
+      "reduced_graph_sha256": "706e2f6b3c5e9c9e90120e5dcc7bde42913fef0dbada064f3c3f7fd375a1c530"
+    },
+    "label": "long-edge",
+    "branch": "codex/reduction-terminal-core",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 2,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "80dcffceeca567e274575c99785a6ad5bffdce186287811acc5874eeccebac09",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 18.868647541996324,
+    "sampled_peak_rss_mb": 164.40625,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track1-052",
+    "track": 1,
+    "instance": "instance052.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance052.gr",
+    "sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+    "instance_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+    "reference_lower": 25.0,
+    "reference_upper": 25.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.0,
+    "nodes": 2500,
+    "edges": 62500,
+    "terminals": 10,
+    "parse_seconds": 0.062369166989810765,
+    "preprocess_seconds": 22.506374999997206,
+    "reduced_nodes": 2500,
+    "reduced_edges": 23171,
+    "solve_seconds": 0.26797099999384955,
+    "solver_seconds": 0.2677121162414551,
+    "objective": 25.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        534,
+        561
+      ],
+      [
+        317,
+        2143
+      ],
+      [
+        130,
+        593
+      ],
+      [
+        415,
+        561
+      ],
+      [
+        1263,
+        2143
+      ],
+      [
+        1065,
+        1127
+      ],
+      [
+        1511,
+        2363
+      ],
+      [
+        534,
+        2363
+      ],
+      [
+        317,
+        1065
+      ],
+      [
+        33,
+        2363
+      ],
+      [
+        1718,
+        2412
+      ],
+      [
+        2010,
+        2306
+      ],
+      [
+        130,
+        317
+      ],
+      [
+        317,
+        320
+      ],
+      [
+        231,
+        1730
+      ],
+      [
+        1127,
+        2306
+      ],
+      [
+        1263,
+        1730
+      ],
+      [
+        1306,
+        2143
+      ],
+      [
+        415,
+        593
+      ],
+      [
+        1127,
+        2412
+      ],
+      [
+        33,
+        1390
+      ],
+      [
+        1306,
+        1947
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 25.0,
+    "worker_seconds": 22.837861833992065,
+    "peak_rss_mb": 165.390625,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": true,
+      "reduced_terminals": 10,
+      "reduced_nodes": 2500,
+      "reduced_edges": 23171,
+      "fixed_cost": 0.0,
+      "dp_eligible": true,
+      "reduced_graph_sha256": "706e2f6b3c5e9c9e90120e5dcc7bde42913fef0dbada064f3c3f7fd375a1c530"
+    },
+    "label": "baseline",
+    "branch": "postmerge99a14a4",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 2,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 23.365380290997564,
+    "sampled_peak_rss_mb": 164.859375,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track2-001",
+    "track": 2,
+    "instance": "instance001.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track2/instance001.gr",
+    "sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+    "instance_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+    "reference_lower": 1086.0,
+    "reference_upper": 1086.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.01766537500952836,
+    "nodes": 74,
+    "edges": 146,
+    "terminals": 25,
+    "parse_seconds": 0.003688917000545189,
+    "preprocess_seconds": 0.014487291002296843,
+    "reduced_nodes": 65,
+    "reduced_edges": 136,
+    "solve_seconds": 0.25136024999665096,
+    "solver_seconds": 0.222243070602417,
+    "objective": 1086.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        1,
+        47
+      ],
+      [
+        2,
+        41
+      ],
+      [
+        3,
+        41
+      ],
+      [
+        3,
+        39
+      ],
+      [
+        4,
+        50
+      ],
+      [
+        5,
+        39
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        34
+      ],
+      [
+        7,
+        34
+      ],
+      [
+        7,
+        8
+      ],
+      [
+        9,
+        51
+      ],
+      [
+        9,
+        71
+      ],
+      [
+        10,
+        51
+      ],
+      [
+        10,
+        37
+      ],
+      [
+        11,
+        37
+      ],
+      [
+        11,
+        50
+      ],
+      [
+        12,
+        51
+      ],
+      [
+        13,
+        71
+      ],
+      [
+        14,
+        56
+      ],
+      [
+        14,
+        62
+      ],
+      [
+        15,
+        35
+      ],
+      [
+        16,
+        59
+      ],
+      [
+        17,
+        30
+      ],
+      [
+        17,
+        62
+      ],
+      [
+        18,
+        63
+      ],
+      [
+        19,
+        63
+      ],
+      [
+        19,
+        29
+      ],
+      [
+        20,
+        62
+      ],
+      [
+        21,
+        57
+      ],
+      [
+        22,
+        68
+      ],
+      [
+        22,
+        63
+      ],
+      [
+        23,
+        29
+      ],
+      [
+        24,
+        67
+      ],
+      [
+        25,
+        67
+      ],
+      [
+        26,
+        68
+      ],
+      [
+        26,
+        67
+      ],
+      [
+        29,
+        59
+      ],
+      [
+        30,
+        59
+      ],
+      [
+        34,
+        56
+      ],
+      [
+        35,
+        57
+      ],
+      [
+        39,
+        50
+      ],
+      [
+        43,
+        71
+      ],
+      [
+        43,
+        47
+      ],
+      [
+        56,
+        57
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 1086.0,
+    "worker_seconds": 0.27001129199925344,
+    "peak_rss_mb": 87.21875,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": false,
+      "reduced_terminals": 22,
+      "reduced_nodes": 65,
+      "reduced_edges": 136,
+      "fixed_cost": 65.0,
+      "dp_eligible": false,
+      "reduced_graph_sha256": "167a1fc504d69641a4d64624308898f10c8eafd741f64f061995a6fbc2576a15"
+    },
+    "label": "baseline",
+    "branch": "postmerge99a14a4",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 1,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 0.6543621669989079,
+    "sampled_peak_rss_mb": 86.765625,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track2-001",
+    "track": 2,
+    "instance": "instance001.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track2/instance001.gr",
+    "sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+    "instance_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+    "reference_lower": 1086.0,
+    "reference_upper": 1086.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.017196790999150835,
+    "nodes": 74,
+    "edges": 146,
+    "terminals": 25,
+    "parse_seconds": 0.001349750004010275,
+    "preprocess_seconds": 0.014680042004329152,
+    "reduced_nodes": 65,
+    "reduced_edges": 136,
+    "solve_seconds": 0.25039708300027996,
+    "solver_seconds": 0.22200322151184082,
+    "objective": 1086.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        1,
+        47
+      ],
+      [
+        2,
+        41
+      ],
+      [
+        3,
+        41
+      ],
+      [
+        3,
+        39
+      ],
+      [
+        4,
+        50
+      ],
+      [
+        5,
+        39
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        34
+      ],
+      [
+        7,
+        34
+      ],
+      [
+        7,
+        8
+      ],
+      [
+        9,
+        51
+      ],
+      [
+        9,
+        71
+      ],
+      [
+        10,
+        51
+      ],
+      [
+        10,
+        37
+      ],
+      [
+        11,
+        37
+      ],
+      [
+        11,
+        50
+      ],
+      [
+        12,
+        51
+      ],
+      [
+        13,
+        71
+      ],
+      [
+        14,
+        56
+      ],
+      [
+        14,
+        62
+      ],
+      [
+        15,
+        35
+      ],
+      [
+        16,
+        59
+      ],
+      [
+        17,
+        30
+      ],
+      [
+        17,
+        62
+      ],
+      [
+        18,
+        63
+      ],
+      [
+        19,
+        63
+      ],
+      [
+        19,
+        29
+      ],
+      [
+        20,
+        62
+      ],
+      [
+        21,
+        57
+      ],
+      [
+        22,
+        68
+      ],
+      [
+        22,
+        63
+      ],
+      [
+        23,
+        29
+      ],
+      [
+        24,
+        67
+      ],
+      [
+        25,
+        67
+      ],
+      [
+        26,
+        68
+      ],
+      [
+        26,
+        67
+      ],
+      [
+        29,
+        59
+      ],
+      [
+        30,
+        59
+      ],
+      [
+        34,
+        56
+      ],
+      [
+        35,
+        57
+      ],
+      [
+        39,
+        50
+      ],
+      [
+        43,
+        71
+      ],
+      [
+        43,
+        47
+      ],
+      [
+        56,
+        57
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 1086.0,
+    "worker_seconds": 0.2669057910097763,
+    "peak_rss_mb": 87.1875,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": false,
+      "reduced_terminals": 22,
+      "reduced_nodes": 65,
+      "reduced_edges": 136,
+      "fixed_cost": 65.0,
+      "dp_eligible": false,
+      "reduced_graph_sha256": "167a1fc504d69641a4d64624308898f10c8eafd741f64f061995a6fbc2576a15"
+    },
+    "label": "long-edge",
+    "branch": "codex/reduction-terminal-core",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 1,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "80dcffceeca567e274575c99785a6ad5bffdce186287811acc5874eeccebac09",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 0.6446541250043083,
+    "sampled_peak_rss_mb": 86.625,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track2-001",
+    "track": 2,
+    "instance": "instance001.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track2/instance001.gr",
+    "sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+    "instance_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+    "reference_lower": 1086.0,
+    "reference_upper": 1086.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.017260749998968095,
+    "nodes": 74,
+    "edges": 146,
+    "terminals": 25,
+    "parse_seconds": 0.0009128340025199577,
+    "preprocess_seconds": 0.014261457996326499,
+    "reduced_nodes": 65,
+    "reduced_edges": 136,
+    "solve_seconds": 0.24910716598969884,
+    "solver_seconds": 0.22210311889648438,
+    "objective": 1086.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        1,
+        47
+      ],
+      [
+        2,
+        41
+      ],
+      [
+        3,
+        41
+      ],
+      [
+        3,
+        39
+      ],
+      [
+        4,
+        50
+      ],
+      [
+        5,
+        39
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        34
+      ],
+      [
+        7,
+        34
+      ],
+      [
+        7,
+        8
+      ],
+      [
+        9,
+        51
+      ],
+      [
+        9,
+        71
+      ],
+      [
+        10,
+        51
+      ],
+      [
+        10,
+        37
+      ],
+      [
+        11,
+        37
+      ],
+      [
+        11,
+        50
+      ],
+      [
+        12,
+        51
+      ],
+      [
+        13,
+        71
+      ],
+      [
+        14,
+        56
+      ],
+      [
+        14,
+        62
+      ],
+      [
+        15,
+        35
+      ],
+      [
+        16,
+        59
+      ],
+      [
+        17,
+        30
+      ],
+      [
+        17,
+        62
+      ],
+      [
+        18,
+        63
+      ],
+      [
+        19,
+        63
+      ],
+      [
+        19,
+        29
+      ],
+      [
+        20,
+        62
+      ],
+      [
+        21,
+        57
+      ],
+      [
+        22,
+        68
+      ],
+      [
+        22,
+        63
+      ],
+      [
+        23,
+        29
+      ],
+      [
+        24,
+        67
+      ],
+      [
+        25,
+        67
+      ],
+      [
+        26,
+        68
+      ],
+      [
+        26,
+        67
+      ],
+      [
+        29,
+        59
+      ],
+      [
+        30,
+        59
+      ],
+      [
+        34,
+        56
+      ],
+      [
+        35,
+        57
+      ],
+      [
+        39,
+        50
+      ],
+      [
+        43,
+        71
+      ],
+      [
+        43,
+        47
+      ],
+      [
+        56,
+        57
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 1086.0,
+    "worker_seconds": 0.26480554199952167,
+    "peak_rss_mb": 87.203125,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": false,
+      "reduced_terminals": 22,
+      "reduced_nodes": 65,
+      "reduced_edges": 136,
+      "fixed_cost": 65.0,
+      "dp_eligible": false,
+      "reduced_graph_sha256": "167a1fc504d69641a4d64624308898f10c8eafd741f64f061995a6fbc2576a15"
+    },
+    "label": "long-edge",
+    "branch": "codex/reduction-terminal-core",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 2,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "80dcffceeca567e274575c99785a6ad5bffdce186287811acc5874eeccebac09",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 0.6443445000040811,
+    "sampled_peak_rss_mb": 86.796875,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  },
+  {
+    "id": "track2-001",
+    "track": 2,
+    "instance": "instance001.gr",
+    "path": "/private/tmp/steinerpy-pace-inputs/Track2/instance001.gr",
+    "sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+    "instance_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+    "reference_lower": 1086.0,
+    "reference_upper": 1086.0,
+    "prior_known": false,
+    "status": "optimal",
+    "phase": "complete",
+    "feasible": true,
+    "gurobi_started": false,
+    "model_build_seconds": 0.01756112500152085,
+    "nodes": 74,
+    "edges": 146,
+    "terminals": 25,
+    "parse_seconds": 0.0013882500061299652,
+    "preprocess_seconds": 0.013787707997835241,
+    "reduced_nodes": 65,
+    "reduced_edges": 136,
+    "solve_seconds": 0.24814133300969843,
+    "solver_seconds": 0.22067832946777344,
+    "objective": 1086.0,
+    "gap": 0.0,
+    "solution_edges": [
+      [
+        1,
+        47
+      ],
+      [
+        2,
+        41
+      ],
+      [
+        3,
+        41
+      ],
+      [
+        3,
+        39
+      ],
+      [
+        4,
+        50
+      ],
+      [
+        5,
+        39
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        34
+      ],
+      [
+        7,
+        34
+      ],
+      [
+        7,
+        8
+      ],
+      [
+        9,
+        51
+      ],
+      [
+        9,
+        71
+      ],
+      [
+        10,
+        51
+      ],
+      [
+        10,
+        37
+      ],
+      [
+        11,
+        37
+      ],
+      [
+        11,
+        50
+      ],
+      [
+        12,
+        51
+      ],
+      [
+        13,
+        71
+      ],
+      [
+        14,
+        56
+      ],
+      [
+        14,
+        62
+      ],
+      [
+        15,
+        35
+      ],
+      [
+        16,
+        59
+      ],
+      [
+        17,
+        30
+      ],
+      [
+        17,
+        62
+      ],
+      [
+        18,
+        63
+      ],
+      [
+        19,
+        63
+      ],
+      [
+        19,
+        29
+      ],
+      [
+        20,
+        62
+      ],
+      [
+        21,
+        57
+      ],
+      [
+        22,
+        68
+      ],
+      [
+        22,
+        63
+      ],
+      [
+        23,
+        29
+      ],
+      [
+        24,
+        67
+      ],
+      [
+        25,
+        67
+      ],
+      [
+        26,
+        68
+      ],
+      [
+        26,
+        67
+      ],
+      [
+        29,
+        59
+      ],
+      [
+        30,
+        59
+      ],
+      [
+        34,
+        56
+      ],
+      [
+        35,
+        57
+      ],
+      [
+        39,
+        50
+      ],
+      [
+        43,
+        71
+      ],
+      [
+        43,
+        47
+      ],
+      [
+        56,
+        57
+      ]
+    ],
+    "reference_optimal": true,
+    "solver_proven_optimal": true,
+    "reference_ratio": 1.0,
+    "reported_lower_bound": 1086.0,
+    "worker_seconds": 0.2637804999976652,
+    "peak_rss_mb": 87.3125,
+    "instrumentation": {
+      "dp_environment": "10",
+      "effective_terminal_limit": 10,
+      "dp_executed": false,
+      "reduced_terminals": 22,
+      "reduced_nodes": 65,
+      "reduced_edges": 136,
+      "fixed_cost": 65.0,
+      "dp_eligible": false,
+      "reduced_graph_sha256": "167a1fc504d69641a4d64624308898f10c8eafd741f64f061995a6fbc2576a15"
+    },
+    "label": "baseline",
+    "branch": "postmerge99a14a4",
+    "suite": "long-edge",
+    "config": "highs",
+    "repeat": 2,
+    "run_identity": {
+      "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+      "source_hashes": {
+        "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+        "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+        "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+      },
+      "wrapper_sha256": "13b5a514333884c4cb5b638088df5b2d0664e8924cf23427a51ae88cbe86b953",
+      "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+      "reference_manifest_sha256": {
+        "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+        "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+        "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+      },
+      "pool_manifest_sha256": "40e9bb2b0daf98e3af3f6f42c15fcddfa070b6776de39bd3f5f9f64262d7b5ab",
+      "selection_sha256": "fc7cbd1b3b3fc44bc799fc1d34fdb902f3e2abd1dc611a8bd56e8631a0ef0cc5",
+      "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+      "input_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+      "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "networkx": "3.5",
+        "numpy": "2.4.2",
+        "scipy": "1.17.0",
+        "highspy": "1.12.0",
+        "psutil": "7.0.0"
+      },
+      "thread_environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "STEINERPY_THREADS": "1",
+        "STEINERPY_REDUCE_JOBS": "1",
+        "STEINERPY_ASCENT_JOBS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "STEINERPY_DW_MAX_TERMINALS": "10"
+      },
+      "dp_environment": "10",
+      "time_limit": 30,
+      "rss_gb": 4
+    },
+    "wall_seconds": 0.6466306250076741,
+    "sampled_peak_rss_mb": 87.3125,
+    "rss_measurement": "max(final worker/native ru_maxrss, 50ms live worker-plus-known-native-child RSS)",
+    "native_sampled_peak_rss_mb": null,
+    "rss_guard_gb": 4,
+    "time_limit": 30,
+    "hard_address_space_limit": false,
+    "threads": 1,
+    "seed": 0
+  }
+]

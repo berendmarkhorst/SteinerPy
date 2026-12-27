@@ -1,0 +1,41 @@
+{
+  "stage": "long-edge",
+  "cases": [
+    {
+      "id": "track1-001",
+      "track": 1,
+      "instance": "instance001.gr",
+      "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance001.gr",
+      "sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+      "instance_sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+      "reference_lower": 503.0,
+      "reference_upper": 503.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-052",
+      "track": 1,
+      "instance": "instance052.gr",
+      "path": "/private/tmp/steinerpy-pace-inputs/Track1/instance052.gr",
+      "sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+      "instance_sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+      "reference_lower": 25.0,
+      "reference_upper": 25.0,
+      "prior_known": false
+    },
+    {
+      "id": "track2-001",
+      "track": 2,
+      "instance": "instance001.gr",
+      "path": "/private/tmp/steinerpy-pace-inputs/Track2/instance001.gr",
+      "sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+      "instance_sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+      "reference_lower": 1086.0,
+      "reference_upper": 1086.0,
+      "prior_known": false
+    }
+  ],
+  "pool_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+  "screen_failures": [],
+  "selection_rule": "All successfully screened reduced11 cores; smallest/largest reduced10/12 controls by node count; prior-knownT3/001 separately labelled"
+}
