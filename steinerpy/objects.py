@@ -1808,6 +1808,7 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         # Both default off; the default path remains the penalty/Big-M flow ILP.
         self.pc_transform = kwargs.pop('pc_transform', False)
         self.pc_reduce = kwargs.pop('pc_reduce', False)
+        self.contract_zero_cost = kwargs.pop('contract_zero_cost', False)
         self.pc_reduction_stats = {}
         self._pc_reduction_options()  # validate even if this path is ineligible
 
@@ -1900,6 +1901,18 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         """Build the PCSTP -> SAP transform context (optionally PCD-reduced)."""
         from .pc_transform import transform_pcstp_to_sap
         graph, prizes, mwcsp_const = self._classic_pcstp()
+        tracker = ReductionTracker()
+        if (self.contract_zero_cost and type(self) is PrizeCollectingProblem
+                and self.hop_limit is None and not self.enumeration_safe
+                and all(p >= 0 for p in prizes.values())):
+            from .graph_reducer import OrderedSet, _contract_zero_components
+            graph = _contract_zero_components(graph, OrderedSet(), self.weight, tracker)
+            if tracker.zero_components:
+                combined = dict.fromkeys(graph, 0)
+                for node in self.graph:
+                    representative = tracker.zero_representatives.get(node, node)
+                    combined[representative] += prizes.get(node, 0)
+                prizes = combined
         if self.pc_reduce and not self._pc_reduced:
             from .pc_reductions import reduce_pcstp_graph
             graph, self.pc_reduction_stats = reduce_pcstp_graph(
@@ -1907,6 +1920,7 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
                 **self._pc_reduction_options())
         ctx = transform_pcstp_to_sap(graph, prizes, self.weight)
         ctx.mwcsp_const = mwcsp_const
+        ctx.zero_contraction = tracker if tracker.zero_components else None
         return ctx
 
     def _pc_make_solution(self, ctx, edges, nodes, pcstp_obj, gap, runtime) -> 'PrizeCollectingSolution':
@@ -1915,11 +1929,25 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         edge_cost = sum(
             ctx._orig_graph.get_edge_data(u, v).get(self.weight, 1) for (u, v) in edges
         )
+        original_edges = edges
+        if ctx.zero_contraction is not None:
+            tracker = ctx.zero_contraction
+            original_edges = [tracker.zero_edge_origins.get(frozenset(e), e) for e in edges]
+            original_nodes = []
+            for node in nodes:
+                if node in tracker.zero_components:
+                    parents, _ = tracker.zero_components[node]
+                    original_nodes.extend(parents)
+                    original_edges.extend((parent, v) for v, parent in parents.items()
+                                          if parent is not None)
+                else:
+                    original_nodes.append(node)
+            nodes = original_nodes
         return PrizeCollectingSolution(
             gap=gap, runtime=runtime, objective=pcstp_obj,
-            selected_edges=edges, original_selected_edges=edges,
+            selected_edges=edges, original_selected_edges=original_edges,
             selected_nodes=nodes, penalties={}, total_prize=total_prize,
-            edge_cost=edge_cost, was_preprocessed=False,
+            edge_cost=edge_cost, was_preprocessed=ctx.zero_contraction is not None,
         )
 
     def _pc_finalize(self, ctx, edges, nodes, pcstp_obj, gap, runtime) -> 'PrizeCollectingSolution':
@@ -1934,10 +1962,32 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
             edges, nodes, pcstp_obj = [], triv_nodes, triv_obj
         return self._pc_make_solution(ctx, edges, nodes, pcstp_obj, gap, runtime)
 
+    def _pc_primal_candidate(self, ctx, primal_edges):
+        """Share the feasible primal portfolio between exact and heuristic solves."""
+        from .pc_transform import (
+            map_sap_solution_to_pcstp, best_trivial_pcstp, refine_pcstp_tree,
+            pcstp_steiner_candidate,
+        )
+        edges, nodes, objective = map_sap_solution_to_pcstp(ctx, primal_edges)
+        if not ctx.directed:
+            edges, nodes, objective = refine_pcstp_tree(
+                ctx._orig_graph, edges, nodes, ctx.node_prizes, ctx.weight)
+            candidate = pcstp_steiner_candidate(ctx._orig_graph, ctx.node_prizes, ctx.weight)
+            if candidate is not None:
+                candidate = refine_pcstp_tree(
+                    ctx._orig_graph, candidate[0], candidate[1], ctx.node_prizes, ctx.weight)
+                if candidate[2] < objective:
+                    edges, nodes, objective = candidate
+        if ctx.pcstp_root is None:
+            triv_nodes, triv_obj = best_trivial_pcstp(ctx.node_prizes)
+            if triv_obj < objective:
+                edges, nodes, objective = [], triv_nodes, triv_obj
+        return edges, nodes, objective
+
     def _pc_exact_solution(self, time_limit, log_file, solver, threads=None) -> 'PrizeCollectingSolution':
         """Exact solve via the SAP transformation + dual-ascent-accelerated ILP."""
         import time as _time, math as _math
-        from .pc_transform import map_sap_solution_to_pcstp
+        from .pc_transform import map_sap_solution_to_pcstp, best_trivial_pcstp
         from .dual_ascent import dual_ascent as _run_da, reduced_cost_fixing, steiner_cuts
         from .mathematical_model import solve_sap_highs, solve_sap_gurobi
 
@@ -1957,15 +2007,29 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
             da_cuts = steiner_cuts(da, view.roots)
             da_ub = da.upper_bound
 
+        edges, nodes, pcstp_obj = self._pc_primal_candidate(
+            ctx, da.primal_edges if da.feasible else [])
         solve = solve_sap_gurobi if solver == "gurobi" else solve_sap_highs
-        gap, _rt, _sap_obj, sap_arcs, _status = solve(
+        sap_gap, _rt, sap_obj, sap_arcs, _status = solve(
             view, time_limit=time_limit, logfile=log_file,
             fixing=fixing, da_cuts=da_cuts, da_ub=da_ub, primal=da_primal,
             threads=threads, return_status=True,
         )
         self.cut_stats = dict(getattr(view, "cut_stats", {}))
 
-        edges, nodes, pcstp_obj = map_sap_solution_to_pcstp(ctx, sap_arcs)
+        if _math.isfinite(sap_obj):
+            candidate = map_sap_solution_to_pcstp(ctx, sap_arcs)
+            if candidate[2] < pcstp_obj:
+                edges, nodes, pcstp_obj = candidate
+
+        # A SAP relative gap cannot be reused after its constant offset or a
+        # change of incumbent. Recover the lower bound in PCST objective units.
+        lower = da.lower_bound - ctx.offset if _math.isfinite(da.lower_bound) else -_math.inf
+        if _status == "optimal" and _math.isfinite(sap_obj) and _math.isfinite(sap_gap):
+            lower = max(lower, sap_obj - abs(sap_obj) * sap_gap - ctx.offset)
+        if ctx.pcstp_root is None:
+            lower = min(lower, best_trivial_pcstp(ctx.node_prizes)[1])
+        gap = max(0.0, (pcstp_obj - lower) / max(1.0, abs(pcstp_obj)))
         return self._pc_finalize(ctx, edges, nodes, pcstp_obj, gap, _time.time() - t0)
 
     def _pc_heuristic_solution(self) -> 'PrizeCollectingSolution':
@@ -1975,10 +2039,6 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
         bounds how far it could be from the optimum.
         """
         import time as _time, math as _math
-        from .pc_transform import (
-            map_sap_solution_to_pcstp, best_trivial_pcstp, refine_pcstp_tree,
-            pcstp_steiner_candidate,
-        )
         from .dual_ascent import dual_ascent as _run_da
 
         ctx = self._build_pc_transform()
@@ -1989,26 +2049,7 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
             raise RuntimeError(
                 "dual-ascent heuristic found no feasible solution for the transformed SAP."
             )
-        # Primal portfolio, each cleaned by the same cost-monotone local search
-        # (greedy profitable-node insertion + MST + whole-subtree pruning):
-        #   A) the dual-ascent SAP primal mapped back to the PCSTP graph — strong
-        #      when few prizes are worth collecting (grows from what DA found);
-        #   B) a Steiner tree over *all* prize nodes, then pruned — strong on
-        #      dense-prize (P-type) instances where the DA primal is near-trivial.
-        # Keeping the cheaper makes the heuristic robust across both regimes; the
-        # dual-ascent lower bound is unchanged, so the certified gap stays valid.
-        edges, nodes, _ = map_sap_solution_to_pcstp(ctx, da.primal_edges)
-        edges, nodes, pcstp_obj = refine_pcstp_tree(
-            ctx._orig_graph, edges, nodes, ctx.node_prizes, ctx.weight)
-        cand = pcstp_steiner_candidate(ctx._orig_graph, ctx.node_prizes, ctx.weight)
-        if cand is not None:
-            e2, n2, o2 = refine_pcstp_tree(
-                ctx._orig_graph, cand[0], cand[1], ctx.node_prizes, ctx.weight)
-            if o2 < pcstp_obj:
-                edges, nodes, pcstp_obj = e2, n2, o2
-        triv_nodes, triv_obj = best_trivial_pcstp(ctx.node_prizes)
-        if triv_obj < pcstp_obj - 1e-9:
-            edges, nodes, pcstp_obj = [], triv_nodes, triv_obj
+        edges, nodes, pcstp_obj = self._pc_primal_candidate(ctx, da.primal_edges)
 
         if _math.isinf(da.lower_bound):
             gap = _math.inf

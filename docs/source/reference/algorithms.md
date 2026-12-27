@@ -142,9 +142,11 @@ only to plain, nonnegative, undirected single-tree problems, with no budget,
 degree or hop modifier, and is off by default. It preserves the optimum value:
 reconstruction connects the selected original boundary endpoints and required
 terminals inside each used component with zero-cost edges. An unused component
-without terminals remains absent. Multiple terminal groups, transformed variants
-and enumeration-safe preprocessing do not use this option. It is independent of
-`heavy` and `contract_terminals`; `preprocess=False` disables it.
+without terminals remains absent. Multiple terminal groups, other transformed
+variants and enumeration-safe preprocessing do not use this option. It is
+independent of `heavy` and `contract_terminals`; `preprocess=False` disables it on
+the plain Steiner path. The classic undirected PCST path also supports this flag
+with prize aggregation, as described below.
 
 ## Bound-based deletions (BND)
 
@@ -356,6 +358,12 @@ sol = problem.get_solution(pc_transform=True)
 # Heuristic-only: dual-ascent primal, no ILP, with a PROVEN optimality gap:
 sol = problem.get_solution(exact=False)
 
+# Contract zero-cost components and sum their prizes before the SAP transform:
+sol = Problem(
+    graph, variant="prize_collecting", terminals=[root],
+    node_prizes=node_prizes, penalty_cost=0, contract_zero_cost=True,
+).get_solution(pc_transform=True)
+
 # Historical prize-constrained-distance (PCD) edge reduction:
 sol = Problem(
     graph, variant="prize_collecting", terminals=[root],
@@ -382,7 +390,23 @@ sol = Problem(
 ).get_solution(pc_transform=True)
 ```
 
-All three feature families are off by default (the penalty ILP is unchanged) and gated to the classic forgo-prize objective: a `penalty_budget`, multiple terminal groups, or a non-zero `penalty_cost` raises `NotImplementedError` (use the default penalty ILP for those).
+These accelerators are off by default (the penalty ILP is unchanged) and gated to the classic forgo-prize objective: a `penalty_budget`, multiple terminal groups, or a non-zero `penalty_cost` raises `NotImplementedError` (use the default penalty ILP for those).
+
+Exact transform solves retain the same refined heuristic portfolio used by
+`exact=False`, replacing it only when the exact solver finds a cheaper PCST
+solution. A timeout or missing solver incumbent therefore preserves the best
+available tree. Reported gaps use the retained tree and the available lower
+bound, translated from the SAP objective.
+
+For classic undirected PCST, `contract_zero_cost=True` contracts components of
+exactly zero-cost edges and sums their nonnegative prizes. It works with
+`pc_transform=True` and `exact=False`, independently of ordinary `preprocess`
+(which remains disabled for prizes), and can be combined with `pc_reduce`.
+Only selected components are expanded, including a component selected without
+any paid edge. `solution.edges` and `solution.selected_nodes` refer to the
+original graph; `selected_edges` describes the quotient graph. The option is
+off by default and does not contract directed, multigraph, MWCSP, legacy penalty,
+degree/budget/hop-constrained, or enumeration-safe problems.
 
 `pc_reduce=True` and `pc_reduce="pcd"` retain the historical PCD stack.
 `"pcd+trd"` adds the terminal-regions decomposition and Proposition 12
