@@ -1968,7 +1968,7 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
                 "dual-ascent heuristic found no feasible solution for the transformed SAP."
             )
         # Primal portfolio, each cleaned by the same cost-monotone local search
-        # (greedy profitable-node insertion + MST + unprofitable-leaf pruning):
+        # (greedy profitable-node insertion + MST + whole-subtree pruning):
         #   A) the dual-ascent SAP primal mapped back to the PCSTP graph — strong
         #      when few prizes are worth collecting (grows from what DA found);
         #   B) a Steiner tree over *all* prize nodes, then pruned — strong on
