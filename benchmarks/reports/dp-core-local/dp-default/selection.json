@@ -1,0 +1,195 @@
+{
+  "stage": "dp-default",
+  "cases": [
+    {
+      "id": "track1-053",
+      "track": 1,
+      "instance": "instance053.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance053.gr",
+      "sha256": "ebb3cf0de87b88f794dfec1e40c3786194ffd8ddd37001d1bf4d245ce052cb47",
+      "instance_sha256": "ebb3cf0de87b88f794dfec1e40c3786194ffd8ddd37001d1bf4d245ce052cb47",
+      "reference_lower": 1100361.0,
+      "reference_upper": 1100361.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-054",
+      "track": 1,
+      "instance": "instance054.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance054.gr",
+      "sha256": "e5e010f84ec8d5eab64f0789eaaa6c65f35f98c98d11c740e9dc681d9b286d72",
+      "instance_sha256": "e5e010f84ec8d5eab64f0789eaaa6c65f35f98c98d11c740e9dc681d9b286d72",
+      "reference_lower": 1100179.0,
+      "reference_upper": 1100179.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-057",
+      "track": 1,
+      "instance": "instance057.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance057.gr",
+      "sha256": "6cddf94c66faa4d326adede216e01ccfbcb18a024d3197c8c967d567056af167",
+      "instance_sha256": "6cddf94c66faa4d326adede216e01ccfbcb18a024d3197c8c967d567056af167",
+      "reference_lower": 353.0,
+      "reference_upper": 353.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-058",
+      "track": 1,
+      "instance": "instance058.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance058.gr",
+      "sha256": "b9422acaf8591e51821d23e23ce68823036581beca4f2c5f977c94ecc1d6dc0e",
+      "instance_sha256": "b9422acaf8591e51821d23e23ce68823036581beca4f2c5f977c94ecc1d6dc0e",
+      "reference_lower": 408.0,
+      "reference_upper": 408.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-060",
+      "track": 1,
+      "instance": "instance060.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance060.gr",
+      "sha256": "165024aac055220a9d7aa51fd00ce86e597bdbad21e57d3030755b4cf53b6e34",
+      "instance_sha256": "165024aac055220a9d7aa51fd00ce86e597bdbad21e57d3030755b4cf53b6e34",
+      "reference_lower": 467.0,
+      "reference_upper": 467.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-062",
+      "track": 1,
+      "instance": "instance062.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance062.gr",
+      "sha256": "8ac661c3a68881ea8f4c5ff68d397f61da95f522a225f97ab3285c8ccb972552",
+      "instance_sha256": "8ac661c3a68881ea8f4c5ff68d397f61da95f522a225f97ab3285c8ccb972552",
+      "reference_lower": 494.0,
+      "reference_upper": 494.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-063",
+      "track": 1,
+      "instance": "instance063.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance063.gr",
+      "sha256": "6f21ed77e2ba26656ce3b0a1c52643abeacc4d68b50d2287e239877155003d7c",
+      "instance_sha256": "6f21ed77e2ba26656ce3b0a1c52643abeacc4d68b50d2287e239877155003d7c",
+      "reference_lower": 621.0,
+      "reference_upper": 621.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-064",
+      "track": 1,
+      "instance": "instance064.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance064.gr",
+      "sha256": "73e284afee979e962ac046c44bb79e4ef1911036c7b1101e5c26bf6d668a3483",
+      "instance_sha256": "73e284afee979e962ac046c44bb79e4ef1911036c7b1101e5c26bf6d668a3483",
+      "reference_lower": 506.0,
+      "reference_upper": 506.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-065",
+      "track": 1,
+      "instance": "instance065.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance065.gr",
+      "sha256": "2408726f7b170827c0a2059fce0f21da8cf81d3a82a225f3c3e513a2f6f713ea",
+      "instance_sha256": "2408726f7b170827c0a2059fce0f21da8cf81d3a82a225f3c3e513a2f6f713ea",
+      "reference_lower": 508.0,
+      "reference_upper": 508.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-066",
+      "track": 1,
+      "instance": "instance066.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance066.gr",
+      "sha256": "55f081bbb4d2d8def5b393cc7345466e734bf23f3f71bae62e0d5e2fa1080632",
+      "instance_sha256": "55f081bbb4d2d8def5b393cc7345466e734bf23f3f71bae62e0d5e2fa1080632",
+      "reference_lower": 640.0,
+      "reference_upper": 640.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-067",
+      "track": 1,
+      "instance": "instance067.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance067.gr",
+      "sha256": "1e354935adb1d95617d087e13ea8184f8b327c006f82b4459f8235a4a2d52f48",
+      "instance_sha256": "1e354935adb1d95617d087e13ea8184f8b327c006f82b4459f8235a4a2d52f48",
+      "reference_lower": 6673.0,
+      "reference_upper": 6673.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-068",
+      "track": 1,
+      "instance": "instance068.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance068.gr",
+      "sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+      "instance_sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+      "reference_lower": 1200237.0,
+      "reference_upper": 1200237.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-069",
+      "track": 1,
+      "instance": "instance069.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance069.gr",
+      "sha256": "ef3ba5eb2fd7ecbf55a3aa59bfe132dc45b865479e3573225198a0e3ba3938bf",
+      "instance_sha256": "ef3ba5eb2fd7ecbf55a3aa59bfe132dc45b865479e3573225198a0e3ba3938bf",
+      "reference_lower": 3271.0,
+      "reference_upper": 3271.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-073",
+      "track": 1,
+      "instance": "instance073.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance073.gr",
+      "sha256": "bd4e3597117053afe34a5f5f37d9426ae2bdd875be0f3582c8108c80f3f3d57d",
+      "instance_sha256": "bd4e3597117053afe34a5f5f37d9426ae2bdd875be0f3582c8108c80f3f3d57d",
+      "reference_lower": 386.0,
+      "reference_upper": 386.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-079",
+      "track": 1,
+      "instance": "instance079.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance079.gr",
+      "sha256": "78067f24a6789644349e6eca11002b217a3f371878f66c50b793dbde9da95073",
+      "instance_sha256": "78067f24a6789644349e6eca11002b217a3f371878f66c50b793dbde9da95073",
+      "reference_lower": 1459.0,
+      "reference_upper": 1459.0,
+      "prior_known": false
+    },
+    {
+      "id": "track1-080",
+      "track": 1,
+      "instance": "instance080.gr",
+      "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance080.gr",
+      "sha256": "c7358e4798e4460c08da61453a8483f443d88cd920bab6586194a2c5423c097c",
+      "instance_sha256": "c7358e4798e4460c08da61453a8483f443d88cd920bab6586194a2c5423c097c",
+      "reference_lower": 1571.0,
+      "reference_upper": 1571.0,
+      "prior_known": false
+    },
+    {
+      "id": "track3-001",
+      "track": 3,
+      "instance": "instance001.gr",
+      "path": "/private/tmp/steinerpy-pace-inputs/Track3/instance001.gr",
+      "sha256": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+      "instance_sha256": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+      "reference_lower": 2256.0,
+      "reference_upper": 2256.0,
+      "prior_known": true
+    }
+  ],
+  "pool_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+  "screen_failures": [],
+  "selection_rule": "All successfully screened reduced11 cores; smallest/largest reduced10/12 controls by node count; prior-knownT3/001 separately labelled"
+}

@@ -1,0 +1,245 @@
+{
+  "id": "track1-068",
+  "track": 1,
+  "instance": "instance068.gr",
+  "path": "/private/tmp/steinerpy-dp-inputs/Track1/instance068.gr",
+  "sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+  "instance_sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+  "reference_lower": 1200237.0,
+  "reference_upper": 1200237.0,
+  "prior_known": false,
+  "feasible": true,
+  "status": "optimal",
+  "dp_calls": [
+    {
+      "nodes": 8,
+      "edges": 11,
+      "terminals": 4
+    },
+    {
+      "nodes": 2,
+      "edges": 1,
+      "terminals": 2
+    },
+    {
+      "nodes": 69,
+      "edges": 127,
+      "terminals": 9
+    }
+  ],
+  "decompose": true,
+  "reduced_nodes": 77,
+  "reduced_edges": 139,
+  "reduced_terminals": 11,
+  "fixed_cost": 300035.0,
+  "blocks": [
+    {
+      "nodes": 8,
+      "demanded_terminals": 4
+    },
+    {
+      "nodes": 2,
+      "demanded_terminals": 2
+    },
+    {
+      "nodes": 69,
+      "demanded_terminals": 9
+    }
+  ],
+  "preprocess_seconds": 0.015517959007411264,
+  "solve_seconds": 0.008458958007395267,
+  "objective": 1200237.0,
+  "gap": 0.0,
+  "solution_edges": [
+    [
+      81,
+      31
+    ],
+    [
+      34,
+      33
+    ],
+    [
+      33,
+      82
+    ],
+    [
+      29,
+      31
+    ],
+    [
+      80,
+      29
+    ],
+    [
+      33,
+      31
+    ],
+    [
+      34,
+      38
+    ],
+    [
+      66,
+      68
+    ],
+    [
+      61,
+      63
+    ],
+    [
+      28,
+      41
+    ],
+    [
+      28,
+      38
+    ],
+    [
+      16,
+      76
+    ],
+    [
+      1,
+      68
+    ],
+    [
+      24,
+      43
+    ],
+    [
+      12,
+      75
+    ],
+    [
+      24,
+      46
+    ],
+    [
+      8,
+      74
+    ],
+    [
+      67,
+      69
+    ],
+    [
+      20,
+      48
+    ],
+    [
+      20,
+      51
+    ],
+    [
+      1,
+      73
+    ],
+    [
+      8,
+      67
+    ],
+    [
+      28,
+      79
+    ],
+    [
+      41,
+      43
+    ],
+    [
+      16,
+      53
+    ],
+    [
+      16,
+      56
+    ],
+    [
+      46,
+      48
+    ],
+    [
+      24,
+      78
+    ],
+    [
+      12,
+      58
+    ],
+    [
+      12,
+      61
+    ],
+    [
+      51,
+      53
+    ],
+    [
+      68,
+      69
+    ],
+    [
+      8,
+      63
+    ],
+    [
+      56,
+      58
+    ],
+    [
+      20,
+      77
+    ],
+    [
+      33,
+      36
+    ],
+    [
+      36,
+      83
+    ],
+    [
+      66,
+      37
+    ],
+    [
+      37,
+      84
+    ]
+  ],
+  "reference_optimal": true,
+  "solver_proven_optimal": true,
+  "reference_ratio": 1.0,
+  "worker_seconds": 0.02438287499535363,
+  "peak_rss_mb": 78.171875,
+  "wall_seconds": 0.4353247919934802,
+  "run_identity": {
+    "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+    "source_hashes": {
+      "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+      "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+      "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+    },
+    "script_sha256": "b618753f84118f77575249c6b7004cc5e59eddea397e7d76375b4e7cfb19f367",
+    "input_sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+    "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+    "selection_sha256": "c6a87aa82bb940b8e075966b9d1436472d30bf4adad155778bc4617b4905cdfc",
+    "environment": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONHASHSEED": "0",
+      "STEINERPY_THREADS": "1",
+      "STEINERPY_DW_MAX_TERMINALS": "10",
+      "STEINERPY_REDUCE_JOBS": "1",
+      "STEINERPY_ASCENT_JOBS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1"
+    },
+    "outer_wall_limit": 30,
+    "rss_guard_gb": 4,
+    "seed": 0
+  }
+}

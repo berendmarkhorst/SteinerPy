@@ -1,0 +1,28 @@
+{
+  "source_commit": "99a14a48d1bf883db48d8945c8084425053b6021",
+  "source_hashes": {
+    "graph_reducer.py": "ce7c4ce8865c7edd4c147732eb331e6882ad6feac788bf06746c7149051532e4",
+    "objects.py": "00e40b0491d76413c332c65419e4baad7e3dce889d1f9868aca718dfb8dc729d",
+    "dreyfus_wagner.py": "41f5a5d3095ad9300c1244f06e69be7569c7270748948650b869dc7d0c410e08"
+  },
+  "script_sha256": "b618753f84118f77575249c6b7004cc5e59eddea397e7d76375b4e7cfb19f367",
+  "input_sha256": "4d50a281c8f4e85f081884fa93770ec02ea580e74feb65d71766eb7296db5be4",
+  "supervisor_sha256": "f4d32a9bc208f6b241ae53420b4a9256549512119b5dd1fff47c21004cf2db31",
+  "selection_sha256": "c6a87aa82bb940b8e075966b9d1436472d30bf4adad155778bc4617b4905cdfc",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONHASHSEED": "0",
+    "STEINERPY_THREADS": "1",
+    "STEINERPY_DW_MAX_TERMINALS": "10",
+    "STEINERPY_REDUCE_JOBS": "1",
+    "STEINERPY_ASCENT_JOBS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "outer_wall_limit": 30,
+  "rss_guard_gb": 4,
+  "seed": 0
+}
