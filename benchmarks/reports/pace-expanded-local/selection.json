@@ -1,0 +1,201 @@
+{
+  "selected_utc": "2026-12-27T09:00:13.144664+00:00",
+  "sample_type": "Predeclared stratified engineering sample; not random or a competition ranking",
+  "dataset_url": "https://github.com/PACE-challenge/SteinerTree-PACE-2018-instances",
+  "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+  "cases": [
+    {
+      "id": "track1-001",
+      "track": 1,
+      "instance": "instance001.gr",
+      "nodes": 53,
+      "edges": 80,
+      "terminals": 4,
+      "reference_lower": 503.0,
+      "reference_upper": 503.0,
+      "sha256": "76ea79c05e41de49a8c3b24c953d512155a5ff7ad40109fb77c915ec6e7efed1",
+      "selection_reason": "small, easy few-terminal baseline"
+    },
+    {
+      "id": "track1-052",
+      "track": 1,
+      "instance": "instance052.gr",
+      "nodes": 2500,
+      "edges": 62500,
+      "terminals": 10,
+      "reference_lower": 25.0,
+      "reference_upper": 25.0,
+      "sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+      "selection_reason": "dense graph, ten terminals"
+    },
+    {
+      "id": "track1-101",
+      "track": 1,
+      "instance": "instance101.gr",
+      "nodes": 311,
+      "edges": 579,
+      "terminals": 16,
+      "reference_lower": 1601190.0,
+      "reference_upper": 1601190.0,
+      "sha256": "f3b57ceb37a9840155986ce81c3b6d1d056749dc68258a17ea0cfd50b3ca0c5c",
+      "selection_reason": "small graph but archived exact HiGHS difficulty"
+    },
+    {
+      "id": "track1-197",
+      "track": 1,
+      "instance": "instance197.gr",
+      "nodes": 10393,
+      "edges": 18043,
+      "terminals": 104,
+      "reference_lower": 4292.0,
+      "reference_upper": 4292.0,
+      "sha256": "07707628df1eb1fe566ed80cba2a6a8431735df983be3f85e2c199d4150ab0db",
+      "selection_reason": "large graph and many terminals, archived exact timeout"
+    },
+    {
+      "id": "track2-001",
+      "track": 2,
+      "instance": "instance001.gr",
+      "nodes": 74,
+      "edges": 146,
+      "terminals": 25,
+      "reference_lower": 1086.0,
+      "reference_upper": 1086.0,
+      "sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+      "selection_reason": "small low-treewidth-track baseline"
+    },
+    {
+      "id": "track2-037",
+      "track": 2,
+      "instance": "instance037.gr",
+      "nodes": 1172,
+      "edges": 1627,
+      "terminals": 500,
+      "reference_lower": 160586161.0,
+      "reference_upper": 160586161.0,
+      "sha256": "a342d55f97ab1b473b38c064a832086dbb6a183c13cc75fcbf8c92b6294570bc",
+      "selection_reason": "medium graph, many terminals"
+    },
+    {
+      "id": "track2-014",
+      "track": 2,
+      "instance": "instance014.gr",
+      "nodes": 3398,
+      "edges": 3966,
+      "terminals": 2392,
+      "reference_lower": 358989.0,
+      "reference_upper": 358989.0,
+      "sha256": "cfd5ef5490721bb7eb4102249f353faec505c89c7db15163b2a81aab4b95634b",
+      "selection_reason": "many-terminal memory stress"
+    },
+    {
+      "id": "track2-197",
+      "track": 2,
+      "instance": "instance197.gr",
+      "nodes": 6128,
+      "edges": 15264,
+      "terminals": 200,
+      "reference_lower": 111005.0,
+      "reference_upper": 111005.0,
+      "sha256": "1f6c19637408d0e719dc8cee55cc86ce9ab78d9db7758e2e0659a480e3841b09",
+      "selection_reason": "large graph with archived exact timeout"
+    },
+    {
+      "id": "track3-001",
+      "track": 3,
+      "instance": "instance001.gr",
+      "nodes": 6405,
+      "edges": 10454,
+      "terminals": 16,
+      "reference_lower": 2256.0,
+      "reference_upper": 2256.0,
+      "sha256": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+      "selection_reason": "retain previously observed incumbent regression"
+    },
+    {
+      "id": "track3-009",
+      "track": 3,
+      "instance": "instance009.gr",
+      "nodes": 3803,
+      "edges": 6213,
+      "terminals": 38,
+      "reference_lower": 15841596.0,
+      "reference_upper": 15841596.0,
+      "sha256": "b61af395f8bb33d14652184170352f60df57c4e4a4aa67ffc10c9037106a11b3",
+      "selection_reason": "medium weighted graph, archived exact difficulty"
+    },
+    {
+      "id": "track3-119",
+      "track": 3,
+      "instance": "instance119.gr",
+      "nodes": 1081,
+      "edges": 3174,
+      "terminals": 552,
+      "reference_lower": 689.0,
+      "reference_upper": 689.0,
+      "sha256": "ff86ebd066ac3f8238020056760a3b93f485e189413b0eddfb70aa700f31da19",
+      "selection_reason": "small graph with high terminal fraction and poor archived heuristic quality"
+    },
+    {
+      "id": "track3-199",
+      "track": 3,
+      "instance": "instance199.gr",
+      "nodes": 18245,
+      "edges": 36038,
+      "terminals": 17795,
+      "reference_lower": 18214.0,
+      "reference_upper": 18214.0,
+      "sha256": "efa84b4418ed315a3b78927d8906d6787abe8f927b84dd4054502b788b0f5294",
+      "selection_reason": "large graph with near-universal terminals and archived memory stress"
+    }
+  ],
+  "heuristic_branches": [
+    "main",
+    "memory",
+    "incumbent"
+  ],
+  "composition_cases": [
+    "track1-101",
+    "track2-001",
+    "track3-001"
+  ],
+  "composition_branches": [
+    "main",
+    "cuts"
+  ],
+  "exact_control_cases": [
+    "track1-001",
+    "track1-052",
+    "track1-101",
+    "track1-197",
+    "track2-001",
+    "track2-037",
+    "track2-014",
+    "track2-197",
+    "track3-001",
+    "track3-009",
+    "track3-119",
+    "track3-199"
+  ],
+  "exact_control_branches": [
+    "main",
+    "scip-jack"
+  ],
+  "repeats": 2,
+  "time_limit_seconds": 30,
+  "rss_guard_gib": 4,
+  "threads": 1,
+  "reduction_workers": 1,
+  "ascent_workers": 1,
+  "order": "For each case, repeat 1 uses listed branch order; repeat 2 reverses it. All workers serial.",
+  "tree_extraction": "Composition outputs independently checked as connected subgraphs. Separately extract and validate original-edge MST over selected vertices; no leaf pruning. Preserve raw and extracted certificates/objectives. Adapted gap only from finite valid raw lower bound.",
+  "planned_internal_workers": 108,
+  "planned_external_workers": 24,
+  "planned_total_workers": 132,
+  "external_solver": "Optional verified official historical SCIP-Jack 2.0 build; unavailable current SCIP-Jack 2.2 is not substituted or claimed.",
+  "pace_manifest_sha256": {
+    "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+    "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+    "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+  }
+}
