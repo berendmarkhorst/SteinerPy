@@ -71,7 +71,7 @@ def test_dp_aware_stops_heavy_tests_and_recovers_fixed_edges(monkeypatch):
     problem = Problem(graph, terminals=terminals, weight="cost", dp_aware=True)
     assert problem.implementation._dw_eligible()
     assert problem.implementation.reduction_tracker.fixed_cost == 2
-    solution = problem.get_solution(threads=1)
+    solution = problem.get_solution()
     assert solution.gap == 0
     assert solution.objective == pytest.approx(5)
     _check_solution(graph, terminals, solution)
@@ -94,7 +94,7 @@ def test_terminal_contraction_can_enter_dp_range(monkeypatch):
     assert len(set(terminals)) == 12
     assert len(problem.terminal_groups[0]) == 11
     assert problem._dw_eligible()
-    solution = problem.get_solution(threads=1)
+    solution = problem.get_solution()
     assert solution.gap == 0
     assert solution.objective == pytest.approx(13)
     tree = graph.edge_subgraph(solution.original_selected_edges)
@@ -155,7 +155,7 @@ def test_disabling_dp_after_construction_keeps_exact_fallback(monkeypatch):
     assert problem._dw_eligible()
     monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "0")
     assert not problem._dw_eligible()
-    solution = problem.get_solution(threads=1, time_limit=10)
+    solution = problem.get_solution(time_limit=10)
     assert solution.gap == 0
     assert solution.objective == pytest.approx(5)
     _check_solution(graph, terminals, solution)
@@ -164,7 +164,7 @@ def test_disabling_dp_after_construction_keeps_exact_fallback(monkeypatch):
 def test_heuristic_mode_remains_available():
     graph, terminals = _instance()
     problem = SteinerProblem(graph, [terminals], weight="cost", dp_aware=True)
-    solution = problem.get_solution(exact=False, threads=1)
+    solution = problem.get_solution(exact=False)
     _check_solution(graph, terminals, solution)
     assert solution.objective >= 5
 
@@ -187,7 +187,7 @@ def test_disconnected_dp_result_keeps_ilp_fallback():
     problem = SteinerProblem(graph, [[0, 4]], contract_terminals=False,
                              dp_aware=True)
     assert problem._dw_eligible()
-    solution = problem.get_solution(threads=1, time_limit=10)
+    solution = problem.get_solution(time_limit=10)
     assert math.isinf(solution.objective)
     assert math.isinf(solution.gap)
     assert solution.original_selected_edges == []
