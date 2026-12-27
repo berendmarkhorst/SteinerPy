@@ -17,7 +17,7 @@ def main():
     examples = root / "docs/source/examples"
     paths = [root / "example.ipynb"] + [
         examples / f"{name}.ipynb"
-        for name in ("connectivity", "costs_and_budgets", "constraints")
+        for name in ("connectivity", "costs_and_budgets", "constraints", "graphrag")
     ]
     output = root / "docs/_build/notebooks"
     output.mkdir(parents=True, exist_ok=True)
