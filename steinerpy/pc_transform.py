@@ -94,6 +94,8 @@ class PCTransform:
     mwcsp_const: Optional[float] = None
     # Original graph kept for direct (offset-independent) objective recomputation.
     _orig_graph: Optional[nx.Graph] = field(default=None, repr=False)
+    # Optional zero-cost quotient; expansion happens after choosing a PCST tree.
+    zero_contraction: object = field(default=None, repr=False)
 
 
 # ---------------------------------------------------------------------------
