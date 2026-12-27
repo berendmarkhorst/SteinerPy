@@ -1,0 +1,45 @@
+{
+  "bnd-full-tests.log": {
+    "raw_sha256": "6cc723fea17d6f2aad90e3a44ebb53b0fbc4eec44eef74ec200892c7927f80bf",
+    "tail": "    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_zero_budget\n  <bndmst-test-checkout>/tests/test_steiner_problem.py:972: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_inherits_steiner\n  <bndmst-test-checkout>/tests/test_steiner_problem.py:984: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    problem = BudgetConstrainedSteinerProblem(G, [['A', 'B']], budget=5.0)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4183 passed, 26 skipped, 9 warnings in 32.20s"
+  },
+  "combined-full-tests-single-thread.log": {
+    "raw_sha256": "165bcb684f9aa359274d6576ced08c6caaa9feb012fdb6bc7960a6f92c8c29ed",
+    "tail": "    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_zero_budget\n  <combined-test-checkout>/tests/test_steiner_problem.py:972: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_inherits_steiner\n  <combined-test-checkout>/tests/test_steiner_problem.py:984: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    problem = BudgetConstrainedSteinerProblem(G, [['A', 'B']], budget=5.0)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4247 passed, 26 skipped, 9 warnings in 30.89s"
+  },
+  "combined-full-tests.log": {
+    "raw_sha256": "dda65e0b08d3e60223dbddc6a71daee6cb33322df2a6cd1f1f32eafb7b0883d2",
+    "tail": "    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_zero_budget\n  <combined-test-checkout>/tests/test_steiner_problem.py:972: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_inherits_steiner\n  <combined-test-checkout>/tests/test_steiner_problem.py:984: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    problem = BudgetConstrainedSteinerProblem(G, [['A', 'B']], budget=5.0)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4247 passed, 26 skipped, 9 warnings in 30.97s"
+  },
+  "dp-full-tests.log": {
+    "raw_sha256": "b27b01723f93c7392f44b091e5a90089ed6cfdc895b1149cc622efbc8395523a",
+    "tail": "    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_zero_budget\n  <dpaware-test-checkout>/tests/test_steiner_problem.py:972: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_inherits_steiner\n  <dpaware-test-checkout>/tests/test_steiner_problem.py:984: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    problem = BudgetConstrainedSteinerProblem(G, [['A', 'B']], budget=5.0)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4194 passed, 26 skipped, 9 warnings in 30.34s"
+  },
+  "zero-full-tests.log": {
+    "raw_sha256": "2c1e52afa51ef89a706cdd141c7a94e263ce520e9aeabddaeb111d17370c7928",
+    "tail": "    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_zero_budget\n  <zerocost-test-checkout>/tests/test_steiner_problem.py:972: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    solution = BudgetConstrainedSteinerProblem(\n\ntests/test_steiner_problem.py::test_budget_constrained_inherits_steiner\n  <zerocost-test-checkout>/tests/test_steiner_problem.py:984: DeprecationWarning: BudgetConstrainedSteinerProblem is deprecated. Pass budget directly to SteinerProblem (or any other problem class) instead: SteinerProblem(graph, terminal_groups, budget=budget).\n    problem = BudgetConstrainedSteinerProblem(G, [['A', 'B']], budget=5.0)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4206 passed, 26 skipped, 9 warnings in 30.25s"
+  },
+  "combined-interaction-result.json": {
+    "scope": "Separate combined-feature compatibility checks; excluded from the64 timed observations and the full-suite counts.",
+    "tested_commit": "981207f8fa2dd6ae035d561b555aea1bc5625c80",
+    "later_full_suite_commit": "8211c370a58dd04ed0d4dfd18a27da7e8122f6ea",
+    "production_tree_git_oid": "f025b38f7e4b18091fde475b2178e58dfb3a3951",
+    "production_tree_unchanged_between_commits": true,
+    "script": "test_combined_reductions.py",
+    "script_sha256": "a8628c08412cf62f9ed156f6ef2ed4d0739c49bebcd9d2609b1007ef6132a44a",
+    "working_directory": "COMBINED_CHECKOUT at tested_commit",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=NETWORKX_OVERLAY:COMBINED_CHECKOUT python3 -m pytest -q -o addopts='' REPORT/test_combined_reductions.py",
+    "command_path_note": "Original local absolute paths normalized to the named locations; options, environment and command order preserved.",
+    "exit_code": 0,
+    "passed": 4,
+    "elapsed_seconds": 0.75,
+    "retained_completion_excerpt": "4 passed in 0.75s",
+    "evidence": "Parent-reported retained tool/conversation result; no separate full stdout log was saved.",
+    "test_cases": [
+      "zero recovery with DP-aware early stop",
+      "zero recovery and disabled DP with terminal-MST BND upper bound",
+      "zero recovery and disabled DP with SPH fallback",
+      "trivial zero quotient with DP policy"
+    ]
+  }
+}

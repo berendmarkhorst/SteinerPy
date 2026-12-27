@@ -1,0 +1,23 @@
+{
+  "scope": "Separate combined-feature compatibility checks; excluded from the64 timed observations and the full-suite counts.",
+  "tested_commit": "981207f8fa2dd6ae035d561b555aea1bc5625c80",
+  "later_full_suite_commit": "8211c370a58dd04ed0d4dfd18a27da7e8122f6ea",
+  "production_tree_git_oid": "f025b38f7e4b18091fde475b2178e58dfb3a3951",
+  "production_tree_unchanged_between_commits": true,
+  "script": "test_combined_reductions.py",
+  "script_sha256": "a8628c08412cf62f9ed156f6ef2ed4d0739c49bebcd9d2609b1007ef6132a44a",
+  "working_directory": "COMBINED_CHECKOUT at tested_commit",
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=NETWORKX_OVERLAY:COMBINED_CHECKOUT python3 -m pytest -q -o addopts='' REPORT/test_combined_reductions.py",
+  "command_path_note": "Original local absolute paths normalized to the named locations; options, environment and command order preserved.",
+  "exit_code": 0,
+  "passed": 4,
+  "elapsed_seconds": 0.75,
+  "retained_completion_excerpt": "4 passed in 0.75s",
+  "evidence": "Parent-reported retained tool/conversation result; no separate full stdout log was saved.",
+  "test_cases": [
+    "zero recovery with DP-aware early stop",
+    "zero recovery and disabled DP with terminal-MST BND upper bound",
+    "zero recovery and disabled DP with SPH fallback",
+    "trivial zero quotient with DP policy"
+  ]
+}

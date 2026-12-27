@@ -1,0 +1,524 @@
+{
+  "status": "passed",
+  "observations": 64,
+  "source_commits": {
+    "baseline": "94993eb3b806a30967cff98b3f60387694b44078",
+    "dpaware": "c9ff9d7dfe0cb3a75b76648f01fdf6a3364c160b",
+    "bndmst": "6dd57b920a4b18131e005fc1691c0dff495c25ea",
+    "zerocost": "112cccb8e5ca22b9c6eb5b2afe454edebe5f20d2"
+  },
+  "runtime": {
+    "python": "3.13.4 (v3.13.4:8a526ec7cbe, Jun  3 2025, 21:14:54) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "networkx": "3.6.1",
+      "numpy": "2.4.2",
+      "scipy": "1.17.0",
+      "highspy": "1.12.0",
+      "psutil": "7.0.0"
+    },
+    "thread_environment_common": {
+      "STEINERPY_THREADS": "1",
+      "STEINERPY_REDUCE_JOBS": "1",
+      "STEINERPY_ASCENT_JOBS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONHASHSEED": "0"
+    }
+  },
+  "accepted_original_trees": 48,
+  "solver_reported_zero_gap": 48,
+  "published_reference_matches": 48,
+  "unaccepted_statuses": {
+    "no_incumbent": 8,
+    "timeout": 8
+  },
+  "proof_scope": "Independent primal tree/cost validation; zero gap is a solver report, not an independently checked dual proof.",
+  "source_check": "All source files and archive hashes checked against the exact declared git commits.",
+  "certificates": [
+    {
+      "id": "track1-052",
+      "arm": "baseline",
+      "repeat": 1,
+      "original_vertices": 23,
+      "original_edges": 22,
+      "exact_original_cost": "25",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-052",
+      "arm": "dpaware",
+      "repeat": 1,
+      "original_vertices": 23,
+      "original_edges": 22,
+      "exact_original_cost": "25",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-052",
+      "arm": "bndmst",
+      "repeat": 1,
+      "original_vertices": 23,
+      "original_edges": 22,
+      "exact_original_cost": "25",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-052",
+      "arm": "zerocost",
+      "repeat": 1,
+      "original_vertices": 23,
+      "original_edges": 22,
+      "exact_original_cost": "25",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-052",
+      "arm": "zerocost",
+      "repeat": 2,
+      "original_vertices": 23,
+      "original_edges": 22,
+      "exact_original_cost": "25",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-052",
+      "arm": "bndmst",
+      "repeat": 2,
+      "original_vertices": 23,
+      "original_edges": 22,
+      "exact_original_cost": "25",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-052",
+      "arm": "dpaware",
+      "repeat": 2,
+      "original_vertices": 23,
+      "original_edges": 22,
+      "exact_original_cost": "25",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-052",
+      "arm": "baseline",
+      "repeat": 2,
+      "original_vertices": 23,
+      "original_edges": 22,
+      "exact_original_cost": "25",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-066",
+      "arm": "baseline",
+      "repeat": 1,
+      "original_vertices": 97,
+      "original_edges": 96,
+      "exact_original_cost": "640",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-066",
+      "arm": "dpaware",
+      "repeat": 1,
+      "original_vertices": 97,
+      "original_edges": 96,
+      "exact_original_cost": "640",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-066",
+      "arm": "bndmst",
+      "repeat": 1,
+      "original_vertices": 97,
+      "original_edges": 96,
+      "exact_original_cost": "640",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-066",
+      "arm": "zerocost",
+      "repeat": 1,
+      "original_vertices": 97,
+      "original_edges": 96,
+      "exact_original_cost": "640",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-066",
+      "arm": "zerocost",
+      "repeat": 2,
+      "original_vertices": 97,
+      "original_edges": 96,
+      "exact_original_cost": "640",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-066",
+      "arm": "bndmst",
+      "repeat": 2,
+      "original_vertices": 97,
+      "original_edges": 96,
+      "exact_original_cost": "640",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-066",
+      "arm": "dpaware",
+      "repeat": 2,
+      "original_vertices": 97,
+      "original_edges": 96,
+      "exact_original_cost": "640",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-066",
+      "arm": "baseline",
+      "repeat": 2,
+      "original_vertices": 97,
+      "original_edges": 96,
+      "exact_original_cost": "640",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-079",
+      "arm": "baseline",
+      "repeat": 1,
+      "original_vertices": 168,
+      "original_edges": 167,
+      "exact_original_cost": "1459",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-079",
+      "arm": "dpaware",
+      "repeat": 1,
+      "original_vertices": 168,
+      "original_edges": 167,
+      "exact_original_cost": "1459",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-079",
+      "arm": "bndmst",
+      "repeat": 1,
+      "original_vertices": 168,
+      "original_edges": 167,
+      "exact_original_cost": "1459",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-079",
+      "arm": "zerocost",
+      "repeat": 1,
+      "original_vertices": 168,
+      "original_edges": 167,
+      "exact_original_cost": "1459",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-079",
+      "arm": "zerocost",
+      "repeat": 2,
+      "original_vertices": 168,
+      "original_edges": 167,
+      "exact_original_cost": "1459",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-079",
+      "arm": "bndmst",
+      "repeat": 2,
+      "original_vertices": 168,
+      "original_edges": 167,
+      "exact_original_cost": "1459",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-079",
+      "arm": "dpaware",
+      "repeat": 2,
+      "original_vertices": 168,
+      "original_edges": 167,
+      "exact_original_cost": "1459",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track1-079",
+      "arm": "baseline",
+      "repeat": 2,
+      "original_vertices": 168,
+      "original_edges": 167,
+      "exact_original_cost": "1459",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-001",
+      "arm": "baseline",
+      "repeat": 1,
+      "original_vertices": 45,
+      "original_edges": 44,
+      "exact_original_cost": "1086",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-001",
+      "arm": "dpaware",
+      "repeat": 1,
+      "original_vertices": 45,
+      "original_edges": 44,
+      "exact_original_cost": "1086",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-001",
+      "arm": "bndmst",
+      "repeat": 1,
+      "original_vertices": 45,
+      "original_edges": 44,
+      "exact_original_cost": "1086",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-001",
+      "arm": "zerocost",
+      "repeat": 1,
+      "original_vertices": 45,
+      "original_edges": 44,
+      "exact_original_cost": "1086",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-001",
+      "arm": "zerocost",
+      "repeat": 2,
+      "original_vertices": 45,
+      "original_edges": 44,
+      "exact_original_cost": "1086",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-001",
+      "arm": "bndmst",
+      "repeat": 2,
+      "original_vertices": 45,
+      "original_edges": 44,
+      "exact_original_cost": "1086",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-001",
+      "arm": "dpaware",
+      "repeat": 2,
+      "original_vertices": 45,
+      "original_edges": 44,
+      "exact_original_cost": "1086",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-001",
+      "arm": "baseline",
+      "repeat": 2,
+      "original_vertices": 45,
+      "original_edges": 44,
+      "exact_original_cost": "1086",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-014",
+      "arm": "baseline",
+      "repeat": 1,
+      "original_vertices": 3201,
+      "original_edges": 3200,
+      "exact_original_cost": "358989",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-014",
+      "arm": "dpaware",
+      "repeat": 1,
+      "original_vertices": 3201,
+      "original_edges": 3200,
+      "exact_original_cost": "358989",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-014",
+      "arm": "bndmst",
+      "repeat": 1,
+      "original_vertices": 3201,
+      "original_edges": 3200,
+      "exact_original_cost": "358989",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-014",
+      "arm": "zerocost",
+      "repeat": 1,
+      "original_vertices": 3201,
+      "original_edges": 3200,
+      "exact_original_cost": "358989",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-014",
+      "arm": "zerocost",
+      "repeat": 2,
+      "original_vertices": 3201,
+      "original_edges": 3200,
+      "exact_original_cost": "358989",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-014",
+      "arm": "bndmst",
+      "repeat": 2,
+      "original_vertices": 3201,
+      "original_edges": 3200,
+      "exact_original_cost": "358989",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-014",
+      "arm": "dpaware",
+      "repeat": 2,
+      "original_vertices": 3201,
+      "original_edges": 3200,
+      "exact_original_cost": "358989",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track2-014",
+      "arm": "baseline",
+      "repeat": 2,
+      "original_vertices": 3201,
+      "original_edges": 3200,
+      "exact_original_cost": "358989",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track3-001",
+      "arm": "baseline",
+      "repeat": 1,
+      "original_vertices": 289,
+      "original_edges": 288,
+      "exact_original_cost": "2256",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track3-001",
+      "arm": "dpaware",
+      "repeat": 1,
+      "original_vertices": 289,
+      "original_edges": 288,
+      "exact_original_cost": "2256",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track3-001",
+      "arm": "bndmst",
+      "repeat": 1,
+      "original_vertices": 289,
+      "original_edges": 288,
+      "exact_original_cost": "2256",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track3-001",
+      "arm": "zerocost",
+      "repeat": 1,
+      "original_vertices": 289,
+      "original_edges": 288,
+      "exact_original_cost": "2256",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track3-001",
+      "arm": "zerocost",
+      "repeat": 2,
+      "original_vertices": 289,
+      "original_edges": 288,
+      "exact_original_cost": "2256",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track3-001",
+      "arm": "bndmst",
+      "repeat": 2,
+      "original_vertices": 289,
+      "original_edges": 288,
+      "exact_original_cost": "2256",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track3-001",
+      "arm": "dpaware",
+      "repeat": 2,
+      "original_vertices": 289,
+      "original_edges": 288,
+      "exact_original_cost": "2256",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    },
+    {
+      "id": "track3-001",
+      "arm": "baseline",
+      "repeat": 2,
+      "original_vertices": 289,
+      "original_edges": 288,
+      "exact_original_cost": "2256",
+      "solver_reported_zero_gap": true,
+      "reference_match": true
+    }
+  ]
+}
