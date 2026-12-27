@@ -858,3 +858,57 @@ def test_heuristic_portfolio_beats_dual_ascent_primal():
     exact = SteinerProblem(g, [terms], preprocess=False).get_solution(time_limit=30).objective
     assert sol.objective + 1e-9 >= exact
     assert _connected_per_group(sol.edges, [terms])
+
+
+@pytest.mark.parametrize('limit', [0, 7, 100, None])
+def test_cut_budget_preserves_bounds_residuals_and_primal(limit):
+    graph = _chain(40)
+    problem = SteinerProblem(graph, [[0, 39]], preprocess=False)
+    complete = dual_ascent(problem, cut_limit=None)
+    bounded = dual_ascent(problem, cut_limit=limit)
+    assert bounded.lower_bound == complete.lower_bound
+    assert bounded.upper_bound == complete.upper_bound
+    assert bounded.primal_edges == complete.primal_edges
+    assert bounded.groups[0].reduced_costs == complete.groups[0].reduced_costs
+    if limit is not None:
+        assert sum(len(c) for g in bounded.groups for c in g.cuts) <= limit
+    if limit == 0:
+        assert steiner_cuts(bounded) == []
+
+
+def test_forest_cut_budget_is_shared_between_groups():
+    problem = SteinerProblem(_chain(20), [[0, 7], [10, 19]], preprocess=False)
+    complete = dual_ascent(problem, cut_limit=None)
+    bounded = dual_ascent(problem, cut_limit=8)
+    assert bounded.lower_bound == complete.lower_bound
+    assert bounded.upper_bound == complete.upper_bound
+    assert bounded.residual == complete.residual
+    assert sum(len(c) for g in bounded.groups for c in g.cuts) <= 8
+
+
+def test_zero_budget_never_materializes_vertex_cut_sets(monkeypatch):
+    import steinerpy.dual_ascent as da_mod
+
+    def forbidden(*args):
+        raise AssertionError('cut history allocated')
+
+    monkeypatch.setattr(da_mod, 'frozenset', forbidden, raising=False)
+    arcs = [(i, i + 1) for i in range(100)]
+    result = da_mod._ascent(arcs, 0, [100], dict.fromkeys(arcs, 1),
+                            set(range(101)), cut_limit=0)
+    assert result.lower_bound == 100
+    assert result.cuts == []
+
+
+def test_parallel_worker_respects_cut_budget(monkeypatch):
+    import steinerpy._parallel as parallel
+    import steinerpy.dual_ascent as da_mod
+
+    graph = _chain(10)
+    arcs = list(graph.edges) + [(v, u) for u, v in graph.edges]
+    payload = (graph, arcs, [0, 9], dict.fromkeys(arcs, 1), 'weight', False, 0)
+    monkeypatch.setattr(parallel, 'get_shared', lambda: payload)
+    result, primal, upper = da_mod._ascent_primal_worker(0)
+    assert result.cuts == []
+    assert result.lower_bound == upper == 9
+    assert len(primal) == 9

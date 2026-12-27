@@ -78,3 +78,12 @@ def test_last_pass_graph_changes_do_not_leave_a_stale_bound():
         graph, [[0, 1, 2]], 'weight', ReductionTracker(), max_passes=1, _reuse=reuse)
     assert 'leaf' not in reduced
     assert not reuse
+
+
+def test_heuristic_reuse_discards_seed_history_without_another_ascent(monkeypatch):
+    calls = _count_ascents(monkeypatch)
+    problem = _problem()
+    result = da.dual_ascent(problem, cut_limit=0)
+    assert len(calls) == 1
+    assert all(not group.cuts for group in result.groups)
+    assert result.lower_bound == result.upper_bound == 3
