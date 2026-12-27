@@ -1,0 +1,173 @@
+{
+  "predeclared_utc": "2026-12-27T16:06:50.895493+00:00",
+  "sample_type": "Same eight targeted engineering cases, four isolated arms; not random or a ranking",
+  "dataset_url": "https://github.com/PACE-challenge/SteinerTree-PACE-2018-instances",
+  "dataset_commit": "4df73cea9c311faea7d03e6d6bffa8733c34a1aa",
+  "manifest_sha256": {
+    "track1.csv": "a528be515e4d77abf3ef968989f619a62ab5eddc61f099a874c6f8527c39fdaa",
+    "track2.csv": "e96d8d4450db97d67f3e1000c4653fa8330d98ba9ddcaa9a8db9667b0f78ede6",
+    "track3.csv": "39f91cc4f7fc8fc3e807a0a483983187a420384ed6031827c28ff4df97c07632"
+  },
+  "primary": {
+    "cases": [
+      "track1-052",
+      "track1-066",
+      "track1-079",
+      "track2-001",
+      "track2-014",
+      "track3-001",
+      "track3-009",
+      "track3-199"
+    ],
+    "source_baseline_commit": "94993eb3b806a30967cff98b3f60387694b44078",
+    "repetitions": 2,
+    "planned_observations": 64,
+    "revision_order": [
+      [
+        "baseline",
+        "dpaware",
+        "bndmst",
+        "zerocost"
+      ],
+      [
+        "zerocost",
+        "bndmst",
+        "dpaware",
+        "baseline"
+      ]
+    ],
+    "constructor_kwargs": {
+      "baseline": {},
+      "dpaware": {
+        "dp_aware": true
+      },
+      "bndmst": {},
+      "zerocost": {
+        "contract_zero_cost": true
+      }
+    },
+    "config": "classic HiGHS exact; preprocess=True; dual_ascent=False; decompose=False; production DP default11",
+    "hypotheses": {
+      "dpaware": "avoid expensive reductions on DP-compatible cores",
+      "bndmst": "avoid repeated SPH path queries in BND; possibly weaker deletions",
+      "zerocost": "exact optional-component quotient and recovery; may enable positive-cost rules later"
+    },
+    "source_commits": {
+      "baseline": "94993eb3b806a30967cff98b3f60387694b44078",
+      "dpaware": "c9ff9d7dfe0cb3a75b76648f01fdf6a3364c160b",
+      "bndmst": "6dd57b920a4b18131e005fc1691c0dff495c25ea",
+      "zerocost": "112cccb8e5ca22b9c6eb5b2afe454edebe5f20d2"
+    }
+  },
+  "resources": {
+    "api_solve_cap_seconds": 25,
+    "whole_worker_wall_seconds": 30,
+    "sampled_rss_guard_gib": 4,
+    "rss_poll_seconds": 0.05,
+    "threads": 1,
+    "reduction_jobs": 1,
+    "ascent_jobs": 1,
+    "python_hash_seed": 0,
+    "fresh_process": true,
+    "serial": true
+  },
+  "cases": [
+    {
+      "id": "track1-052",
+      "track": 1,
+      "instance": "instance052.gr",
+      "nodes": 2500,
+      "edges": 62500,
+      "terminals": 10,
+      "sha256": "90b4a5a97ec4ff4c24cba6dd30a14606ddd529b77e383339df7222826331886d",
+      "reference_lower": 25.0,
+      "reference_upper": 25.0,
+      "selection_reason": "prior preprocessing bottleneck"
+    },
+    {
+      "id": "track1-066",
+      "track": 1,
+      "instance": "instance066.gr",
+      "nodes": 921,
+      "edges": 1558,
+      "terminals": 11,
+      "sha256": "55f081bbb4d2d8def5b393cc7345466e734bf23f3f71bae62e0d5e2fa1080632",
+      "reference_lower": 640.0,
+      "reference_upper": 640.0,
+      "selection_reason": "known11-terminal DP crossover"
+    },
+    {
+      "id": "track1-079",
+      "track": 1,
+      "instance": "instance079.gr",
+      "nodes": 4045,
+      "edges": 7094,
+      "terminals": 12,
+      "sha256": "78067f24a6789644349e6eca11002b217a3f371878f66c50b793dbde9da95073",
+      "reference_lower": 1459.0,
+      "reference_upper": 1459.0,
+      "selection_reason": "larger11-terminal DP crossover"
+    },
+    {
+      "id": "track2-001",
+      "track": 2,
+      "instance": "instance001.gr",
+      "nodes": 74,
+      "edges": 146,
+      "terminals": 25,
+      "sha256": "c3913bf1709f5dd21c4c94204810b24f0fb100d29571ecfa25bc162dacde490b",
+      "reference_lower": 1086.0,
+      "reference_upper": 1086.0,
+      "selection_reason": "easy reduction control"
+    },
+    {
+      "id": "track2-014",
+      "track": 2,
+      "instance": "instance014.gr",
+      "nodes": 3398,
+      "edges": 3966,
+      "terminals": 2392,
+      "sha256": "cfd5ef5490721bb7eb4102249f353faec505c89c7db15163b2a81aab4b95634b",
+      "reference_lower": 358989.0,
+      "reference_upper": 358989.0,
+      "selection_reason": "medium Track2 control"
+    },
+    {
+      "id": "track3-001",
+      "track": 3,
+      "instance": "instance001.gr",
+      "nodes": 6405,
+      "edges": 10454,
+      "terminals": 16,
+      "sha256": "57b06e0686347939436566441bedf41e22dd0abee6d48145243ccbe92d2f7fae",
+      "reference_lower": 2256.0,
+      "reference_upper": 2256.0,
+      "selection_reason": "known hard Track3 DP crossover"
+    },
+    {
+      "id": "track3-009",
+      "track": 3,
+      "instance": "instance009.gr",
+      "nodes": 3803,
+      "edges": 6213,
+      "terminals": 38,
+      "sha256": "b61af395f8bb33d14652184170352f60df57c4e4a4aa67ffc10c9037106a11b3",
+      "reference_lower": 15841596.0,
+      "reference_upper": 15841596.0,
+      "selection_reason": "unresolved large-core control"
+    },
+    {
+      "id": "track3-199",
+      "track": 3,
+      "instance": "instance199.gr",
+      "nodes": 18245,
+      "edges": 36038,
+      "terminals": 17795,
+      "sha256": "efa84b4418ed315a3b78927d8906d6787abe8f927b84dd4054502b788b0f5294",
+      "reference_lower": 18214.0,
+      "reference_upper": 18214.0,
+      "selection_reason": "preprocessing-heavy Track3 control"
+    }
+  ],
+  "source_freeze_utc": "2026-12-27T16:13:12.853084+00:00"
+}
