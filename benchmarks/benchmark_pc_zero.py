@@ -41,9 +41,10 @@ def main():
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--label", required=True)
     parser.add_argument("--contract", action="store_true")
-    parser.add_argument("--repeat", type=int, default=5)
-    parser.add_argument("--sizes", type=int, nargs="+", default=[40, 100, 200])
+    parser.add_argument("--repeat", type=int, default=3)
+    parser.add_argument("--sizes", type=int, nargs="+", default=[20, 40, 80])
     parser.add_argument("--seeds", type=int, nargs="+", default=[7, 19, 41])
+    parser.add_argument("--time-limit", type=float, default=10)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     sys.path.insert(0, str(args.source.resolve()))
@@ -63,7 +64,7 @@ def main():
                         graph.copy(), [[0]], dict(prizes), penalty_cost=0,
                         contract_zero_cost=args.contract,
                     )
-                    solution = problem.get_solution(pc_transform=True, time_limit=30, threads=1)
+                    solution = problem.get_solution(pc_transform=True, time_limit=args.time_limit, threads=1)
                     elapsed = perf_counter() - started
                     selected = nx.Graph()
                     selected.add_nodes_from(solution.selected_nodes)
@@ -83,7 +84,7 @@ def main():
                             repetition=repetition, seconds=elapsed,
                             objective=solution.objective, gap=solution.gap,
                         ))
-                print(f"{args.label}: size={size} seed={seed} virtual={virtual} done", flush=True)
+                print(f"{args.label}: size={size} seed={seed} virtual={virtual} objective={solution.objective} gap={solution.gap} seconds={elapsed:.4f}", flush=True)
     result = dict(
         platform=platform.platform(), python=sys.version, networkx=nx.__version__,
         highs=highspy.Highs().version(), threads=1, warmups=1, rows=rows,
