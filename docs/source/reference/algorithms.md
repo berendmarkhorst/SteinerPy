@@ -28,8 +28,8 @@ When enabled it additionally warm-starts the cut loop with the Steiner cuts foun
 
 ## Connectivity cut separation
 
-The directed-cut formulations for HiGHS and Gurobi use the accelerated SciPy
-separator. Before computing
+The directed-cut formulations for HiGHS and Gurobi share the same separator.
+Before computing
 per-terminal maximum flows, it checks for paths whose arcs each carry enough
 capacity to satisfy the connectivity demand. Such terminals need no maximum
 flow. Remaining flows skip residual graph traversal when their value already
@@ -54,11 +54,13 @@ reject the candidate. A final independent check covers every demand. These
 empirical thresholds can affect search time and the incumbent at a time
 limit. Transformed models and constrained variants keep LP cuts.
 
-Separation uses one thread by default: on the measured 500–1,000-node SteinLib
-instances, dispatching many small tasks to a thread pool costs more than it
-saves. To benchmark parallel separation on larger instances, set
-`STEINERPY_SEP_THREADS=4` (or another positive count). This setting is independent
-of the `threads` argument to `get_solution()`, which controls the MIP solver.
+The optional native separator batches eight or more pending demands. It
+shares the graph topology, keeps separate residual capacities per worker
+and returns the cuts in terminal and model arc order. Each search can stop
+once it routes the requested flow. If it needs more than 32 augmentations,
+SciPy retries that terminal from scratch. Source, back and nested cuts use
+the same scaled capacities and tolerances on both paths. See
+{doc}`../guide/performance` for thread settings.
 
 ## Bound-based graph reduction
 
@@ -117,15 +119,16 @@ It composes with `da_reduce=True` and `dual_ascent=True`:
 Problem(graph, terminals=terminals, da_reduce=True, dual_ascent=True)
 ```
 
-Experimental `dp_aware=True` stops the heavy deletion/replacement rounds after
-structural and terminal reductions reach the existing few-terminal DP limits:
+`dp_aware=True` stops heavy deletion and replacement rounds once structural
+and terminal reductions reach the few-terminal DP limits.
 
 ```python
 Problem(graph, terminals=terminals, dp_aware=True).get_solution()
 ```
 
-This policy is off by default. It requires SciPy, a plain undirected single
-tree, and the same terminal-count and label-memory guards as solve dispatch.
+Plain undirected single-tree inputs with at least 1,500 nodes use this policy
+automatically unless the caller configures heavy tests or terminal contraction.
+It requires SciPy and the same size guards as solve dispatch.
 It is inactive for enumeration-safe preprocessing and budget/degree/hop
 modifiers. It can leave a larger graph, and does not force the later solve to
 use DP: heuristic mode, an environment change disabling DP, or an infeasible
@@ -196,7 +199,23 @@ For classic tree/forest preprocessing, two restrictions apply:
 For a plain (undirected, single-group, unconstrained) Steiner tree with few terminals, the exact [Dreyfus–Wagner (1971)](https://doi.org/10.1002/net.3230010302) dynamic program — in the [Erickson–Monma–Veinott (1987)](https://doi.org/10.1287/moor.12.4.634) formulation — solves the reduced instance outright, bypassing the ILP entirely.
 This is the reductions + DP recipe of the winning PACE 2018 solvers; it is `O(3^k)` in the terminal count `k` but only linearithmic in the graph size, so its usefulness depends strongly on the terminal count.
 
-It is auto-selected after preprocessing whenever the (reduced) terminal count is at most `STEINERPY_DW_MAX_TERMINALS` (default `11`; `0` disables) and returns the identical optimum with `gap == 0.0`. Compatible legacy terminal-leaf and rectilinear adapters can also use this path; general feature composition and group problems use their own formulations. The existing label-array memory guard also applies. The DP does not currently enforce `time_limit` internally. Set `STEINERPY_DW_MAX_TERMINALS=0` to disable this path; enforce a hard end-to-end deadline with external process supervision.
+The portable solver considers up to 11 reduced terminals. With the optional
+native extension the default is 12, increasing up to 16 on smaller graphs.
+The dispatcher compares the estimated merge work `n * 3**(k - 1)` with that
+of a 12-terminal table at the memory limit. An explicit
+`STEINERPY_DW_MAX_TERMINALS` overrides the terminal limit. Zero disables DP.
+Both versions limit automatic selection to 50 million label entries,
+counted as `(n + 1) * 2**(k - 1)`.
+
+The native forward pass releases the Python interpreter lock. Subsets of the
+same cardinality have disjoint output rows and depend only on earlier layers.
+Each worker merges complementary subsets and propagates shortest distances
+using a private heap. The solver joins all workers before advancing a layer.
+Both versions reconstruct the tree using the same SciPy predecessors and
+split order. The DP does not enforce `time_limit` internally.
+
+Compatible legacy terminal-leaf and rectilinear adapters can also use this
+path. General feature composition and group problems use their own formulations.
 
 (uniform-edge-costs)=
 ## Uniform edge costs
@@ -243,7 +262,8 @@ from steinerpy import Problem
 
 graph = nx.grid_graph((2,) * 5, periodic=(False,) * 5)  # 5-dimensional hypercube
 terminals = [node for node in graph if sum(node) % 2 == 0]
-# Sixteen terminals exceed the default few-terminal DP limit.
+# Sixteen terminals exceed the portable DP limit. With the optional
+# extension, set STEINERPY_DW_MAX_TERMINALS=0 to exercise the node model.
 problem = Problem(graph, terminals=terminals, preprocess=False)
 solution = problem.get_solution(solver="highs")
 assert solution.gap == 0.0

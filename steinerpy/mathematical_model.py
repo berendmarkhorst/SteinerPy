@@ -14,6 +14,11 @@ from ._fastgraph import (
     capacity_support, reachable_mask,
 )
 
+try:
+    from _steinerpy_native import cuts as _native_cuts
+except ImportError:
+    _native_cuts = None
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 
@@ -101,17 +106,16 @@ def _stop_after_first_incumbent(model, solver):
         model.Params.SolutionLimit = 1
 
 
-# Separation parallelism: number of worker threads for the per-terminal min-cut
-# computations. Sparse allocation and Python processing can outweigh native
-# parallelism; use serial separation unless explicitly requested.
-def _sep_thread_count() -> int:
+# Only the native batch solver inherits an explicit solver thread budget.
+# Python-side sparse allocation can outweigh parallelism on the SciPy path.
+def _sep_thread_count(solver_threads=1) -> int:
     env = os.environ.get("STEINERPY_SEP_THREADS")
     if env is not None:
         try:
             return max(1, int(env))
         except ValueError:
             pass
-    return 1
+    return max(1, min(8, solver_threads)) if _native_cuts is not None else 1
 
 
 # Below this many independent min-cut tasks per group it is not worth paying the
@@ -347,6 +351,7 @@ def make_model(time_limit: float, logfile: str = "", threads=None) -> hp.HighsMo
     model.setOptionValue("output_flag", False)  # Disable/enable console output
 
     nthreads = _resolve_threads(threads)
+    model._steinerpy_threads = nthreads
     try:
         model.setOptionValue("threads", nthreads)
         # Enable parallel MIP/simplex unless the caller pinned a single thread.
@@ -949,7 +954,31 @@ def _group_cuts_scipy(steiner_problem, csr, group_id_k, tasks, y2_vals,
         violated, pending = _integral_cut_certificates(
             csr, group_id_k, pending, capacities, support, reached, eps, back_cuts,
         )
-    # Both paths keep task order and discard residual partitions per terminal.
+    # Share one residual topology across the batch. Keep model arc order,
+    # including for back cuts, nested cuts and individual SciPy retries.
+    if (_native_cuts is not None and len(pending) >= 8 and max_nested < 2**31 - 1
+            and np.all((cap >= 0) & (cap <= 2))):
+        tails, heads = csr.tails.tolist(), csr.heads.tolist()
+        capacities = np.rint(cap * FLOW_SCALE).astype(np.int32).tolist()
+        # Bound temporary cut-index lists on instances with thousands of sinks.
+        for offset in range(0, len(pending), 256):
+            chunk = pending[offset:offset + 256]
+            batches = _native_cuts(
+                csr.n, tails, heads, capacities, src_idx,
+                [ni[t] for _, t, _ in chunk], [z - eps for _, _, z in chunk],
+                FLOW_SCALE, back_cuts, max_nested, min(threads, 8),
+            )
+            for task, batch in zip(chunk, batches):
+                if batch is None:
+                    violated.extend(_solve(task))
+                elif batch:
+                    group_id_l, t, _ = task
+                    violated.extend(_emit_cuts_for_terminal(
+                        group_id_k, group_id_l, t,
+                        ([csr.arcs[i] for i in cut] for cut in batch),
+                    ))
+        return violated
+
     if threads > 1 and len(pending) >= _SEP_PARALLEL_MIN_TASKS:
         with ThreadPoolExecutor(max_workers=min(threads, len(pending))) as ex:
             for cuts in ex.map(_solve, pending):
@@ -1020,9 +1049,8 @@ def find_violated_cuts_from_values(
 
     The capacity graph for a fixed source group ``k`` is built **once** and
     reused across every ``l >= k`` and every terminal (it depends only on ``k``).
-    Minimum cuts are computed with ``scipy.sparse.csgraph.maximum_flow`` (C, GIL
-    releasing) when scipy is available, optionally using terminal worker threads;
-    otherwise a networkx ``preflow_push`` fallback is used.
+    Minimum cuts use SciPy or the optional native batch solver, with a
+    NetworkX ``preflow_push`` fallback when SciPy is unavailable.
 
     Two acceleration techniques from Schmidt, Zey & Margot (2021), Sect. 4.1 are
     applied: *creep flows* (the ``eps`` added to each arc capacity, which biases
@@ -1121,6 +1149,7 @@ def find_violated_cuts(
         z_vals = {key: model.variableValue(var) for key, var in z.items()}
     return find_violated_cuts_from_values(
         steiner_problem, y2_vals, z_vals, eps, back_cuts,
+        threads=_sep_thread_count(getattr(model, "_steinerpy_threads", 1)),
         integral_cuts=integral_cuts,
     )
 
@@ -2008,6 +2037,8 @@ def run_model_gurobi(
         and len(set(steiner_problem.terminal_groups[0])) > 256
     )
 
+    sep_threads = _sep_thread_count(model.Params.Threads)
+
     def _cut_callback(cb_model, where):
         # Lazy cuts at integer solutions; user cuts at fractional LP nodes.
         if where == GRB.Callback.MIPSOL:
@@ -2025,6 +2056,7 @@ def run_model_gurobi(
         # Both callback readers accept whole variable dictionaries.
         violated = find_violated_cuts_from_values(
             steiner_problem, get_val(y2), get_val(z),
+            threads=sep_threads,
             integral_cuts=(where == GRB.Callback.MIPSOL),
         )
         if large_directed:
@@ -2191,6 +2223,7 @@ def solve_sap_highs(view, time_limit: float = 300, logfile: str = "",
                 xa_vals = {(0, a): col_value[xa[a].index] for a in arcs}
                 violated = find_violated_cuts_from_values(
                     view, xa_vals, {(0, 0): 1.0}, integral_cuts=False,
+                    threads=_sep_thread_count(_resolve_threads(threads)),
                 )
                 cut_pool.record_separation()
                 if not violated:
@@ -2387,6 +2420,7 @@ def solve_sap_gurobi(view, time_limit: float = 300, logfile: str = "",
             return
         violated = find_violated_cuts_from_values(
             view, get_val(grouped), {(0, 0): 1.0},
+            threads=_sep_thread_count(_gthreads),
             integral_cuts=(where == GRB.Callback.MIPSOL),
         )
         for (_k, _l, cut_arcs) in violated:

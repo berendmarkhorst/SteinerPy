@@ -165,6 +165,14 @@ class BaseSteinerProblem:
                     )
             _heavy_ok = (kwargs.get('budget') is None and kwargs.get('max_degree') is None
                          and kwargs.get('hop_limit') is None)
+            # Avoid spawning reduction workers for a large core already small
+            # enough for exact DP. Explicit reduction settings take precedence.
+            from .graph_reducer import _LONG_EDGE_PARALLEL_MIN_NODES
+            auto_dp = (
+                type(self) is SteinerProblem and len(graph) >= _LONG_EDGE_PARALLEL_MIN_NODES
+                and not kwargs.keys() & {"heavy", "special_distance", "long_edge",
+                                         "replace_nodes", "bound_based", "contract_terminals"}
+            )
             self.graph, self.reduction_tracker = preprocess_graph(
                 graph, terminal_groups, weight,
                 special_distance=bool(sd_opt) and _heavy_ok,
@@ -173,7 +181,7 @@ class BaseSteinerProblem:
                 contract=bool(ct_opt) and _heavy_ok,
                 bound_based=bool(bb_opt) and _heavy_ok,
                 enumeration_safe=self.enumeration_safe,
-                dp_aware=bool(kwargs.get('dp_aware', False)) and _heavy_ok,
+                dp_aware=bool(kwargs.get('dp_aware', auto_dp)) and _heavy_ok,
                 # Experimental zero quotient is limited to the classic path.
                 contract_zero_cost=(kwargs.get('contract_zero_cost', False)
                                     and _heavy_ok and type(self) is SteinerProblem),
@@ -269,7 +277,8 @@ class BaseSteinerProblem:
         no budget/degree/hop modifier.  It is exponential in the terminal count
         so it is only auto-selected for at most
         :func:`~steinerpy.dreyfus_wagner.dw_max_terminals` terminals (default
-        11, ``STEINERPY_DW_MAX_TERMINALS`` overrides, ``0`` disables), with a
+        11, or 12–16 with the native extension, ``STEINERPY_DW_MAX_TERMINALS``
+        overrides, ``0`` disables), with a
         memory guard on ``2^(k-1)`` label arrays of length ``n``.
         """
         if isinstance(self.graph, nx.DiGraph):
@@ -848,7 +857,7 @@ class BaseSteinerProblem:
             from .dreyfus_wagner import dreyfus_wagner
             _t0 = _time_dw.time()
             dw_cost, dw_edges = dreyfus_wagner(
-                self.graph, self.terminal_groups[0], self.weight
+                self.graph, self.terminal_groups[0], self.weight, threads=threads
             )
             if _math_dw.isfinite(dw_cost):
                 runtime = _time_dw.time() - _t0

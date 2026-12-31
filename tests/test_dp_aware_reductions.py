@@ -1,4 +1,4 @@
-"""Opt-in reduction scheduling must preserve the later solver's choices."""
+"""Reduction scheduling must preserve the later solver's choices."""
 import importlib
 import math
 
@@ -108,6 +108,25 @@ def test_default_keeps_requested_reductions(monkeypatch):
     graph, terminals = _instance()
     SteinerProblem(graph, [terminals], weight="cost")
     assert calls
+
+
+def test_large_classic_tree_stops_before_pool_unless_overridden(monkeypatch):
+    import steinerpy.graph_reducer as reducer
+
+    graph, terminals = _instance()
+    monkeypatch.setattr(reducer, "_LONG_EDGE_PARALLEL_MIN_NODES", len(graph))
+    monkeypatch.setenv("STEINERPY_REDUCE_JOBS", "1")
+    monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "11")
+    calls = _record_long_edge(monkeypatch)
+    problem = Problem(graph, terminals=terminals, weight="cost")
+    assert not calls
+    solution = problem.get_solution(threads=1)
+    assert solution.objective == 5 and solution.gap == 0
+    _check_solution(graph, terminals, solution)
+    for options in ({"dp_aware": False}, {"long_edge": True}, {"heavy": True}):
+        calls.clear()
+        Problem(graph, terminals=terminals, weight="cost", **options)
+        assert calls
 
 
 @pytest.mark.parametrize("guard", ["terminal_cap", "disabled", "scipy"])

@@ -55,6 +55,13 @@ jobs:
       run: |
         uv run --frozen --python ${{ matrix.python-version }} pytest tests/ -v --cov=steinerpy --cov-report=xml --cov-report=html
 
+    - name: Check optional threaded kernels against the portable solver
+      if: matrix.python-version == '3.13'
+      run: |
+        uv pip install ./native
+        .venv/bin/python -c "import _steinerpy_native"
+        .venv/bin/python -m pytest -o addopts='' -q tests/test_native_dw.py tests/test_native_cuts.py tests/test_cut_separation.py tests/test_dreyfus_wagner.py tests/test_dp_aware_reductions.py
+
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4
       with:

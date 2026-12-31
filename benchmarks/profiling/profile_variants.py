@@ -114,7 +114,10 @@ def measure(name, inputs, args):
 
     def solve():
         return Problem(**inputs).get_solution(
-            threads=1, time_limit=10, exact=not args.feasible, solver=args.solver
+            threads=args.threads,
+            time_limit=10,
+            exact=not args.feasible,
+            solver=args.solver,
         )
 
     logging.disable(logging.CRITICAL)
@@ -137,6 +140,7 @@ def measure(name, inputs, args):
     row = dict(
         case=name,
         solver=args.solver,
+        threads=args.threads,
         exact=not args.feasible,
         nodes=len(inputs["graph"]) if "graph" in inputs else None,
         objective=reference.objective,
@@ -161,7 +165,8 @@ def main():
     parser.add_argument("--profiles", type=Path)
     parser.add_argument("--feasible", action="store_true")
     parser.add_argument("--solver", choices=("highs", "gurobi"), default="highs")
-    parser.add_argument("--case", help="Case name or path to a SteinLib .stp tree")
+    parser.add_argument("--threads", type=int, default=1)
+    parser.add_argument("--case", help="Case name, SteinLib .stp or PACE .gr file")
     parser.add_argument(
         "--size",
         type=int,
@@ -174,6 +179,8 @@ def main():
     sys.path.insert(0, str(source))
     if args.repeats < 1:
         parser.error("--repeats must be positive")
+    if args.threads < 1:
+        parser.error("--threads must be positive")
     if args.size is not None:
         scalable = (
             "large-node",
@@ -188,7 +195,7 @@ def main():
             parser.error(
                 "--size requires at least 21 nodes and one of " + ", ".join(scalable)
             )
-    if args.case and args.case.endswith(".stp"):
+    if args.case and args.case.endswith((".stp", ".gr")):
         from benchmarks.stp_parser import read_stp
 
         graph, groups = read_stp(args.case)

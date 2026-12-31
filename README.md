@@ -60,6 +60,12 @@ building `highspy` from source with a C++ toolchain; see the
 To use Gurobi, install [gurobipy](https://pypi.org/project/gurobipy/) and provide
 a valid license; its Python compatibility is separate from HiGHS support.
 
+For threaded exact dynamic programming and connectivity cuts, run
+`python -m pip install ./native` from a source checkout with a C++17 compiler.
+Use `get_solution(threads=4)` to give the solver and these optional kernels
+four threads. The standard installation works without the extension.
+See the [PACE measurements](benchmarks/reports/variant-profiles/threads.md).
+
 ## Quick start
 
 ```python

@@ -9,11 +9,13 @@ n))`` for ``k`` terminals, which for small ``k`` (roughly ``k <= 11``) solves
 the instance outright and can avoid ILP overhead.  This DP + reductions is the
 approach behind the winning solvers of the PACE 2018 Steiner tree challenge.
 
-The implementation is vectorised: the merge step is elementwise ``numpy`` over
+The portable implementation is vectorised: the merge step is elementwise ``numpy`` over
 all vertices, and the grow step is one ``scipy`` Dijkstra per subset from a
 *virtual source* connected to every vertex with its merged label as arc cost —
 a standard trick to run Dijkstra with initial potentials.  scipy is required
 (callers gate on :data:`steinerpy._fastgraph.HAS_SCIPY`).
+The optional native forward pass distributes equal-cardinality subsets across
+threads, sharing the graph and the completed subset labels.
 
 Only the subset label arrays are retained during the forward pass.
 Reconstruction recomputes split choices and shortest-path predecessors for the
@@ -28,13 +30,21 @@ from typing import Hashable, List, Tuple
 
 from ._fastgraph import HAS_SCIPY
 
+try:
+    from _steinerpy_native import forward as _native_forward
+except ImportError:
+    _native_forward = None
+
 if HAS_SCIPY:  # pragma: no branch
     import numpy as np
     from scipy.sparse import csr_matrix
     from scipy.sparse.csgraph import dijkstra as _sp_dijkstra
 
 
-def dw_max_terminals() -> int:
+_MAX_LABELS = 50_000_000
+
+
+def dw_max_terminals(n: int = 0) -> int:
     """Terminal-count ceiling for auto-selecting the DP over the ILP.
 
     The DP is exponential in the terminal count (``3^k`` merge work and ``2^k``
@@ -47,24 +57,32 @@ def dw_max_terminals() -> int:
             return max(0, int(env))
         except ValueError:
             pass
-    return 11
+    if _native_forward is None:
+        return 11
+    # Compare estimated merge work with a 12-terminal table at the memory limit.
+    budget = (_MAX_LABELS // (1 << 11) - 1) * 3**11
+    for k in range(16, 12, -1):
+        if n * 3**(k - 1) <= budget:
+            return k
+    return 12
 
 
 def dw_size_eligible(n: int, k: int) -> bool:
     """Share the DP availability and size guards with reduction scheduling."""
     from ._fastgraph import HAS_SCIPY
 
-    return (HAS_SCIPY and 2 <= k <= dw_max_terminals()
-            and (1 << (k - 1)) * (n + 1) <= 50_000_000)
+    return (HAS_SCIPY and 2 <= k <= dw_max_terminals(n)
+            and (1 << (k - 1)) * (n + 1) <= _MAX_LABELS)
 
 
-def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight"
+def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight", *, threads=None
                    ) -> Tuple[float, List[Tuple]]:
     """Exact minimum Steiner tree via the Dreyfus–Wagner/EMV dynamic program.
 
     :param graph: undirected ``networkx`` graph with non-negative edge weights.
     :param terminals: terminals to connect (duplicates are ignored).
     :param weight: edge-weight attribute (missing weights default to 1).
+    :param threads: thread budget for the optional native forward pass.
     :returns: ``(cost, edges)`` of a minimum Steiner tree, with ``cost``
         recomputed from the returned edge set.  ``(inf, [])`` when the
         terminals are not connected in ``graph``.
@@ -120,15 +138,6 @@ def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight"
     kb = len(base)
     full = (1 << kb) - 1
 
-    # Forward DP stores only l(S, v). Predecessors and split choices are needed
-    # solely along the final tree, so reconstruction recomputes those few states
-    # instead of retaining two additional subset-indexed array families.
-    labels = [None] * (full + 1)
-
-    # Base case: l({t}, v) = d(t, v) — one plain Dijkstra per base terminal.
-    for i, ti in enumerate(base):
-        labels[1 << i] = _sp_dijkstra(graph_csr, directed=True, indices=ti)[:n]
-
     # The sorted virtual row contains exactly one arc per real vertex.
     best = graph_csr.data[graph_csr.indptr[virtual]:]
     scratch = np.empty(n)
@@ -146,9 +155,26 @@ def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight"
         return _sp_dijkstra(graph_csr, directed=True, indices=virtual,
                             return_predecessors=return_predecessors)
 
-    for mask in range(1, full + 1):
-        if mask & (mask - 1):  # singletons already done
-            labels[mask] = grow(mask)[:n]
+    entries = (full + 1) * (n + 1)
+    if (_native_forward is not None and entries <= _MAX_LABELS
+            and graph_csr.indices.dtype == np.int32):
+        from .mathematical_model import _resolve_threads
+        from ._parallel import cpu_jobs
+
+        jobs = min(_resolve_threads(threads) or 4, cpu_jobs(), 8)
+        # Avoid thread startup for small tables. The last CSR row is virtual.
+        end = graph_csr.indptr[virtual]
+        labels = _native_forward(
+            graph_csr.indptr[:-1], graph_csr.indices[:end], graph_csr.data[:end],
+            base, jobs if entries >= 65536 else 1,
+        )
+    else:
+        labels = [None] * (full + 1)
+        for i, ti in enumerate(base):
+            labels[1 << i] = _sp_dijkstra(graph_csr, directed=True, indices=ti)[:n]
+        for mask in range(1, full + 1):
+            if mask & (mask - 1):  # singletons already done
+                labels[mask] = grow(mask)[:n]
 
     total = labels[full][root]
     if not np.isfinite(total):
