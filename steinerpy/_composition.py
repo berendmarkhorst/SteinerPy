@@ -101,13 +101,28 @@ def make_view(spec, compiled):
     return view
 
 
-def decode_groups(spec, compiled, selected_arcs, objective, *, require_all_groups=True):
+def decode_groups(
+    spec,
+    compiled,
+    selected_arcs,
+    objective,
+    *,
+    require_all_groups=True,
+    incomplete=False,
+):
     """Map and independently validate a candidate in the original graph."""
     selected = nx.DiGraph()
     selected.add_node(compiled.root)
     selected.add_edges_from(selected_arcs)
     reachable = nx.descendants(selected, compiled.root) | {compiled.root}
-    used = {(u, v) for u, v in selected.edges if u in reachable}
+    used = set()
+    discarded_cost = 0
+    for arc in selected.edges:
+        if arc[0] in reachable:
+            used.add(arc)
+        elif incomplete:
+            # An unproven incumbent can pay for disconnected cycles.
+            discarded_cost += compiled.graph.edges[arc][spec.weight]
     if sum(arc in used for arc in compiled.source_arcs) != 1:
         raise RuntimeError(
             "Composed solution does not select exactly one original root."
@@ -142,7 +157,7 @@ def decode_groups(spec, compiled, selected_arcs, objective, *, require_all_group
         raise RuntimeError("Composed solution omits mandatory terminals.")
     cost = replace(spec, budget=None).objective(None).value(edges, nodes)
     if objective is not None and not math.isclose(
-        cost, objective, rel_tol=1e-7, abs_tol=1e-7
+        cost + discarded_cost, objective, rel_tol=1e-7, abs_tol=1e-7
     ):
         raise RuntimeError("Composed solution objective does not match original costs.")
     return edges, nodes, cost
@@ -193,7 +208,9 @@ class GroupComposition:
                 )
             value = mm._solution_value(model, solver)
             arcs = [a for a in view.arcs if value(y1[a]) > 0.5]
-            edges, nodes, cost = decode_groups(self.spec, compiled, arcs, objective)
+            edges, nodes, cost = decode_groups(
+                self.spec, compiled, arcs, objective, incomplete=status == "incomplete"
+            )
             return NodeWeightedSolution(
                 gap=gap if status == "optimal" else math.inf,
                 runtime=runtime,

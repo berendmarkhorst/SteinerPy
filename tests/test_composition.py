@@ -348,6 +348,22 @@ def test_incomplete_feasible_incumbent_keeps_unknown_gap(monkeypatch):
     assert math.isinf(sol.gap)
 
 
+def test_incomplete_group_incumbent_accounts_for_disconnected_paid_cycle():
+    graph = nx.empty_graph(3)
+    graph.add_edge(1, 2, cost=2)
+    problem = Problem(graph, groups=[[0], [0]], node_costs={0: 3, 1: 5}, weight="cost")
+    spec = problem.implementation.spec
+    compiled = composition.compile_groups(spec)
+    arcs = list(compiled.graph.edges)
+    # The cycle pays for node 1 and both orientations of the edge.
+    result = composition.decode_groups(spec, compiled, arcs, 12, incomplete=True)
+    assert result == ([], [0], 3)
+    with pytest.raises(RuntimeError, match="objective"):
+        composition.decode_groups(spec, compiled, arcs, 11, incomplete=True)
+    with pytest.raises(RuntimeError, match="objective"):
+        composition.decode_groups(spec, compiled, arcs, 12)
+
+
 def test_invalid_decoded_incumbent_is_rejected():
     problem = Problem(nx.path_graph(2), groups=[[0], [1]], node_costs={})
     spec = problem.implementation.spec
