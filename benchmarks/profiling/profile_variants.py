@@ -18,7 +18,7 @@ from benchmarks.benchmark_dispatch import peak_rss_mb
 from benchmarks.profile_composition import make_case
 
 
-def cases():
+def cases(size=None):
     import networkx as nx
     from steinerpy import Problem
 
@@ -71,7 +71,7 @@ def cases():
         yield name, dict(graph=g, **kwargs)
 
     # Larger easy instances expose overhead hidden by branch-and-bound on small graphs.
-    star = nx.star_graph(1000)
+    star = nx.star_graph(size - 1 if size else 1000)
     nx.set_edge_attributes(star, 1, "weight")
     yield "large-budget", dict(
         graph=star, terminals=terminals, budget=4, preprocess=False
@@ -82,14 +82,31 @@ def cases():
         terminals=terminals,
         node_weights=dict.fromkeys(star, 1),
     )
-    g = nx.watts_strogatz_graph(400, 6, 0.35, seed=44)
+    n = size or 400
+    g = nx.watts_strogatz_graph(n, 6, 0.35, seed=44)
     rng = random.Random(44)
     for e in g.edges:
         g.edges[e]["weight"] = rng.randrange(1, 21)
     yield "few-terminals", dict(graph=g, terminals=list(range(11)), preprocess=False)
-    yield "many-terminals", dict(
-        graph=g.to_directed(), root=0, terminals=list(range(2, 400, 2))
-    )
+    targets = list(range(2, n, 2))
+    directed = g.to_directed()
+    yield "many-terminals", dict(graph=directed, root=0, terminals=targets)
+    if size:
+        yield "large-tree", dict(
+            graph=g, terminals=list(range(n // 10)), preprocess=False
+        )
+        yield "large-group", dict(
+            graph=directed,
+            root=0,
+            variant="directed_group",
+            groups=[[v, v + 1] for v in targets if v + 1 < n],
+        )
+        yield "large-prizes", dict(
+            graph=directed,
+            root=0,
+            variant="directed_prize_collecting",
+            node_prizes={t: 7 + t % 11 for t in targets},
+        )
 
 
 def measure(name, inputs, args):
@@ -97,7 +114,7 @@ def measure(name, inputs, args):
 
     def solve():
         return Problem(**inputs).get_solution(
-            threads=1, time_limit=10, exact=not args.feasible
+            threads=1, time_limit=10, exact=not args.feasible, solver=args.solver
         )
 
     logging.disable(logging.CRITICAL)
@@ -119,6 +136,9 @@ def measure(name, inputs, args):
         )
     row = dict(
         case=name,
+        solver=args.solver,
+        exact=not args.feasible,
+        nodes=len(inputs["graph"]) if "graph" in inputs else None,
         objective=reference.objective,
         gap=reference.gap if math.isfinite(reference.gap) else None,
         median_ms=statistics.median(times),
@@ -140,7 +160,13 @@ def main():
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--profiles", type=Path)
     parser.add_argument("--feasible", action="store_true")
-    parser.add_argument("--case")
+    parser.add_argument("--solver", choices=("highs", "gurobi"), default="highs")
+    parser.add_argument("--case", help="Case name or path to a SteinLib .stp tree")
+    parser.add_argument(
+        "--size",
+        type=int,
+        help="Override the synthetic star or Watts-Strogatz node count",
+    )
     args = parser.parse_args()
     source = Path(args.source_root).resolve()
     if not (source / "steinerpy" / "__init__.py").is_file():
@@ -148,9 +174,32 @@ def main():
     sys.path.insert(0, str(source))
     if args.repeats < 1:
         parser.error("--repeats must be positive")
-    if args.case:
-        measure(args.case, dict(cases())[args.case], args)
+    if args.size is not None:
+        scalable = (
+            "large-node",
+            "large-budget",
+            "few-terminals",
+            "many-terminals",
+            "large-tree",
+            "large-group",
+            "large-prizes",
+        )
+        if args.size < 21 or args.case not in scalable:
+            parser.error(
+                "--size requires at least 21 nodes and one of " + ", ".join(scalable)
+            )
+    if args.case and args.case.endswith(".stp"):
+        from benchmarks.stp_parser import read_stp
+
+        graph, groups = read_stp(args.case)
+        measure(Path(args.case).stem, dict(graph=graph, terminal_groups=groups), args)
         return
+    if args.case:
+        for name, inputs in cases(args.size):
+            if name == args.case:
+                measure(name, inputs, args)
+                return
+        parser.error(f"unknown case {args.case!r}")
     for name, _ in cases():
         subprocess.run(
             [sys.executable, "-m", __spec__.name, *sys.argv[1:], "--case", name],

@@ -1,5 +1,8 @@
 # Runtime and memory across SteinerPy variants
 
+This first pass measures HiGHS and graph algorithms at `1f7c044`. See the
+[follow-up](large.md) for Gurobi and larger heuristic instances.
+
 The largest end-to-end gain came from batching work at the Python–HiGHS boundary.
 On a 1,001-node star, a node-weighted solve fell from 1.13 s to 180 ms.
 The largest memory saving came from discarding residual partitions as each
@@ -94,7 +97,6 @@ Separate single-run checks on local SteinLib c01, d05 and d15 matched the
 revisions returned zero gaps, connected all terminals, and matched the cost
 recomputed from original edges.
 
-For the full test suite on Python 3.13, use the locked NetworkX 3.6.1.
-With the local NetworkX 3.5 installation, six benchmark tests failed in
-`grid_graph` during hypercube generation on both revisions. The profile
-cases above do not use that generator.
+During this pass six benchmark tests failed on NetworkX 3.5 in `grid_graph`
+on both revisions. The [follow-up](large.md) fixes the generators. The
+profile cases above do not use that generator.

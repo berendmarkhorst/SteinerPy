@@ -431,11 +431,9 @@ def _groups_reachable(steiner_problem, selected_edges, skipped=None) -> bool:
     selected = _selection_graph(steiner_problem, selected_edges)
     for group_id, group in enumerate(steiner_problem.terminal_groups):
         root = steiner_problem.roots[group_id]
-        for terminal in dict.fromkeys(group):
-            if terminal == root or (group_id, terminal) in skipped:
-                continue
-            if not nx.has_path(selected, root, terminal):
-                return False
+        required = {t for t in group if t != root and (group_id, t) not in skipped}
+        if required and not required.issubset(nx.descendants(selected, root)):
+            return False
     return True
 
 
@@ -708,6 +706,11 @@ def add_optional_flow_constraints(
     # integral one does, and f never enters the objective.
     if add_variable is None:
         add_variable = model.addVariable
+    linear = getattr(model, "addLConstr", None)
+    if linear is not None:
+        from gurobipy import GRB, quicksum
+    else:
+        quicksum = sum
     f = {
         (group_id, t, a): add_variable(0, 1, name=f"f_opt[{group_id},{a}]")
         for group_id, t in connection_vars
@@ -732,20 +735,26 @@ def add_optional_flow_constraints(
                     continue
                 demand = 0
 
-            first_term = sum(f[group_id, t, a] for a in arcs_out) if arcs_out else 0
-            second_term = sum(f[group_id, t, a] for a in arcs_in) if arcs_in else 0
-            model.addConstr(first_term - second_term == demand)
+            first_term = quicksum(f[group_id, t, a] for a in arcs_out) if arcs_out else 0
+            second_term = quicksum(f[group_id, t, a] for a in arcs_in) if arcs_in else 0
+            if linear is None:
+                model.addConstr(first_term - second_term == demand)
+            else:
+                linear(first_term - second_term, GRB.EQUAL, demand)
 
     # Constraint 2: flow can only use selected arcs
     for group_id, t in connection_vars:
         for a in steiner_problem.arcs:
-            model.addConstr(f[group_id, t, a] <= y2[group_id, a])
+            if linear is None:
+                model.addConstr(f[group_id, t, a] <= y2[group_id, a])
+            else:
+                linear(f[group_id, t, a], GRB.LESS_EQUAL, y2[group_id, a])
 
     # Constraint 3: no flow leaving a terminal
     for group_id, t in connection_vars:
         terminal_out = out_arcs.get(t, ())
         if terminal_out:
-            model.addConstr(sum(f[group_id, t, a] for a in terminal_out) == 0)
+            model.addConstr(quicksum(f[group_id, t, a] for a in terminal_out) == 0)
 
     return model, f
 
@@ -823,43 +832,48 @@ def _integral_cut_certificates(csr, group_id_k, tasks, capacities, support,
     def cut(side):
         indices = csr.cut_indices(side)
         value = capacities[indices].sum() / FLOW_SCALE
-        return value, [csr.arcs[i] for i in indices]
+        return value, indices
 
-    root_value, root_arcs = cut(reached)
-    reverse = support.T.tocsr() if back_cuts else None
-    labels = connected_components(support, directed=True, connection='weak',
-                                  return_labels=True)[1] if back_cuts else None
-    root_component = labels[np.flatnonzero(reached)[0]] if back_cuts else None
+    root_value, root_indices = cut(reached)
+    if back_cuts:
+        # SciPy's breadth-first search converts other dtypes on every call.
+        reverse = support.T.tocsr().astype(np.float64, copy=False)
+        _, labels = connected_components(support, directed=True, connection='weak')
+        sizes = np.bincount(labels)
+        root_component = labels[np.flatnonzero(reached)[0]]
     component_cuts = {}
     cuts, pending = [], []
     seen = set()
 
-    def emit(group_id_l, arcs):
-        key = (group_id_l, frozenset(arcs))
+    def emit(group_id_l, indices):
+        # Indices are in model order. Only materialize the arcs for new cuts.
+        key = (group_id_l, indices.tobytes())
         if key not in seen:
             seen.add(key)
-            cuts.append((group_id_k, group_id_l, arcs))
+            cuts.append((group_id_k, group_id_l, [csr.arcs[i] for i in indices]))
 
     for task in tasks:
         group_id_l, terminal, demand = task
         certified = False
         if root_value < demand - eps:
-            emit(group_id_l, root_arcs)
+            emit(group_id_l, root_indices)
             certified = True
         if back_cuts:
             component = labels[csr.node_index[terminal]]
             if component != root_component:
                 if component not in component_cuts:
                     component_cuts[component] = cut(labels != component)
-                value, arcs = component_cuts[component]
+                value, indices = component_cuts[component]
                 if value < demand - eps:
-                    emit(group_id_l, arcs)
+                    emit(group_id_l, indices)
                     certified = True
-            side = ~reachable_mask(reverse, csr.node_index[terminal])
-            value, arcs = cut(side)
-            if value < demand - eps:
-                emit(group_id_l, arcs)
-                certified = True
+            # A singleton component is already the reverse-reachable set.
+            if sizes[component] > 1:
+                side = ~reachable_mask(reverse, csr.node_index[terminal])
+                value, indices = cut(side)
+                if value < demand - eps:
+                    emit(group_id_l, indices)
+                    certified = True
         if not certified:
             pending.append(task)
     return cuts, pending
@@ -1526,12 +1540,10 @@ def run_prize_collecting_model(
 
     selected_graph = _selection_graph(steiner_problem, selected_edges)
     roots = set(steiner_problem.roots)
-    nodes_connected = all(
-        node in roots or any(
-            nx.has_path(selected_graph, root, node) for root in roots
-        )
-        for node in selected_nodes
-    )
+    reachable = set(roots)
+    for root in roots:
+        reachable.update(nx.descendants(selected_graph, root))
+    nodes_connected = reachable.issuperset(selected_nodes)
     candidate_valid = _groups_reachable(
         steiner_problem, selected_edges, penalized_terminals
     )
@@ -1631,7 +1643,14 @@ def build_budget_model(
     if budget_costs is None:
         budget_costs = {e: steiner_problem.graph.edges[e].get(steiner_problem.weight, 1)
                         for e in steiner_problem.edges}
-    if budget_costs:
+    if budget_costs and solver == "gurobi":
+        from gurobipy import LinExpr
+
+        model.addLConstr(
+            LinExpr(list(budget_costs.values()), [x[e] for e in budget_costs]),
+            GRB.LESS_EQUAL, steiner_problem.budget,
+        )
+    elif budget_costs:
         model.addConstr(
             sum(
                 x[e] * cost for e, cost in budget_costs.items()
@@ -1805,13 +1824,13 @@ def build_model_gurobi(
     # Constraint 1: connection between y2 and y1
     for group_id in group_indices:
         for a in steiner_problem.arcs:
-            model.addConstr(y2[group_id, a] <= y1[a])
+            model.addLConstr(y2[group_id, a], GRB.LESS_EQUAL, y1[a])
 
     # Constraint 2: indegree of each vertex cannot exceed 1
     for v in steiner_problem.nodes:
         incoming = [y1[a] for a in in_arcs.get(v, ())]
         if incoming:
-            model.addConstr(gp.quicksum(incoming) <= 1)
+            model.addLConstr(gp.quicksum(incoming), GRB.LESS_EQUAL, 1)
 
     # Constraint 3: connection between y1 and x
     # (v, u) in y1 but not in x means the reverse direction is only a
@@ -1823,9 +1842,9 @@ def build_model_gurobi(
     # 3 and https://github.com/berendmarkhorst/SteinerPy/pull/42).
     for u, v in steiner_problem.edges:
         if (v, u) in y1 and (v, u) not in x:
-            model.addConstr(y1[(u, v)] + y1[(v, u)] == x[(u, v)])
+            model.addLConstr(y1[u, v] + y1[v, u], GRB.EQUAL, x[u, v])
         else:
-            model.addConstr(y1[(u, v)] == x[(u, v)])
+            model.addLConstr(y1[u, v], GRB.EQUAL, x[u, v])
 
     # Constraint 4: enforce terminal group rooted at one root
     for group_id_k in group_indices:
@@ -1857,7 +1876,7 @@ def build_model_gurobi(
         leaving = [y1[a] for a in out_arcs.get(v, ())]
         if entering:
             out_sum = gp.quicksum(leaving) if leaving else 0
-            model.addConstr(gp.quicksum(entering) <= out_sum)
+            model.addLConstr(gp.quicksum(entering), GRB.LESS_EQUAL, out_sum)
 
     # Constraint 8: indegree at most outdegree per terminal group
     for group_id_k in group_indices:
@@ -1873,7 +1892,7 @@ def build_model_gurobi(
             leaving = [y2[group_id_k, a] for a in out_arcs.get(v, ())]
             if entering:
                 out_sum = gp.quicksum(leaving) if leaving else 0
-                model.addConstr(gp.quicksum(entering) <= out_sum)
+                model.addLConstr(gp.quicksum(entering), GRB.LESS_EQUAL, out_sum)
 
     # Constraint 9: connect y2 and z
     for group_id_k in group_indices:
@@ -1905,6 +1924,14 @@ def build_model_gurobi(
     logging.info(f"Gurobi model built in {compilation_time:.2f} seconds.")
 
     return model, x, y1, y2, z
+
+
+def _sparse_lazy_cuts(violated, arc_count):
+    """Limit dense batches while still rejecting every disconnected incumbent."""
+    if sum(len(arcs) for _, _, arcs in violated) <= 4 * arc_count:
+        return violated
+    sparse = [cut for cut in violated if len(cut[2]) <= 32]
+    return sparse or [min(violated, key=lambda cut: len(cut[2]))]
 
 
 def run_model_gurobi(
@@ -1959,23 +1986,27 @@ def run_model_gurobi(
             return _ret(0.0, 0.0, 0.0, [], "optimal")
         return _ret(float("inf"), 0.0, float("inf"), [], "infeasible")
 
-    group_indices = range(len(steiner_problem.terminal_groups))
-
     # Objective: minimise total edge cost
     objective = ObjectiveSpec.from_graph(steiner_problem.graph, steiner_problem.weight)
-    obj = gp.quicksum(
-        x[e] * objective.edge_cost(e) for e in steiner_problem.edges
+    obj = gp.LinExpr(
+        [objective.edge_cost(e) for e in steiner_problem.edges],
+        [x[e] for e in steiner_problem.edges],
     )
     model.setObjective(obj, GRB.MINIMIZE)
 
     # Enable lazy constraints
     model.Params.LazyConstraints = 1
 
-    # Attach data needed inside the callback
-    model._steiner_problem = steiner_problem
-    model._y2 = y2
-    model._z = z
-    model._group_indices = group_indices
+    # Hundreds of max-flows per LP node dominated large directed solves.
+    # Only user cuts are optional. Always separate incumbents and the final result.
+    from .objects import DirectedSteinerProblem
+
+    large_directed = (
+        type(steiner_problem) is DirectedSteinerProblem
+        and not hasattr(steiner_problem, "_degree_arc_groups")  # compiled group view
+        and steiner_problem._da_eligible()
+        and len(set(steiner_problem.terminal_groups[0])) > 256
+    )
 
     def _cut_callback(cb_model, where):
         # Lazy cuts at integer solutions; user cuts at fractional LP nodes.
@@ -1983,7 +2014,7 @@ def run_model_gurobi(
             get_val = cb_model.cbGetSolution
             add_cut = cb_model.cbLazy
             kind = "lazy"
-        elif (where == GRB.Callback.MIPNODE
+        elif (not large_directed and where == GRB.Callback.MIPNODE
               and cb_model.cbGet(GRB.Callback.MIPNODE_STATUS) == GRB.OPTIMAL):
             get_val = cb_model.cbGetNodeRel
             add_cut = cb_model.cbCut
@@ -1991,25 +2022,20 @@ def run_model_gurobi(
         else:
             return
 
-        # Extract the current solution (integer at MIPSOL, fractional at MIPNODE)
-        y2_vals = {
-            (group_id, a): get_val(cb_model._y2[(group_id, a)])
-            for group_id in cb_model._group_indices
-            for a in cb_model._steiner_problem.arcs
-        }
-        z_vals = {key: get_val(var) for key, var in cb_model._z.items()}
-
+        # Both callback readers accept whole variable dictionaries.
         violated = find_violated_cuts_from_values(
-            cb_model._steiner_problem, y2_vals, z_vals,
+            steiner_problem, get_val(y2), get_val(z),
             integral_cuts=(where == GRB.Callback.MIPSOL),
         )
+        if large_directed:
+            violated = _sparse_lazy_cuts(violated, len(steiner_problem.arcs))
 
         for group_id_k, group_id_l, cut_arcs in violated:
             lhs = (
-                gp.quicksum(cb_model._y2[(group_id_k, a)] for a in cut_arcs)
+                gp.quicksum(y2[group_id_k, a] for a in cut_arcs)
                 if cut_arcs else 0
             )
-            add_cut(lhs >= cb_model._z[(group_id_k, group_id_l)])
+            add_cut(lhs >= z[group_id_k, group_id_l])
 
         if violated:
             logging.info(f"Gurobi callback: added {len(violated)} {kind} cut(s).")
@@ -2031,16 +2057,14 @@ def run_model_gurobi(
             return _ret(float("inf"), runtime, float("inf"), [], "infeasible")
         return _ret(float("inf"), runtime, float("inf"), [], "incomplete")
 
-    selected_edges = [e for e in steiner_problem.edges if x[e].X > 0.5]
+    x_values = model.getAttr("X", x)
+    selected_edges = [e for e in steiner_problem.edges if x_values[e] > 0.5]
     objective = model.ObjVal
     # A callback can be interrupted at the deadline. Independently separate
     # the final incumbent before exposing it; SolCount alone does not certify
     # that every lazy connectivity constraint was processed.
-    y2_vals = {
-        (group_id, a): y2[(group_id, a)].X
-        for group_id in group_indices for a in steiner_problem.arcs
-    }
-    z_vals = {key: var.X for key, var in z.items()}
+    y2_vals = model.getAttr("X", y2)
+    z_vals = model.getAttr("X", z)
     if find_violated_cuts_from_values(steiner_problem, y2_vals, z_vals):
         logging.warning(
             "Gurobi stopped with an incumbent that violates connectivity; "
@@ -2276,9 +2300,11 @@ def _sap_candidate_feasible(view, selected) -> bool:
     """Validate SAP connectivity and the arborescence indegree constraints."""
     chosen = set(selected)
     root = view.roots[0]
+    if not chosen.issubset(view.arcs):
+        return False
     indegree: Dict = {}
     for u, v in chosen:
-        if (u, v) not in view.arcs or v == root:
+        if v == root:
             return False
         indegree[v] = indegree.get(v, 0) + 1
         if indegree[v] > 1:
@@ -2322,7 +2348,7 @@ def solve_sap_gurobi(view, time_limit: float = 300, logfile: str = "",
     for v, in_arcs in _sap_indegree_into(view).items():
         if v == root:
             continue
-        model.addConstr(gp.quicksum(xa[a] for a in in_arcs) <= 1)
+        model.addLConstr(gp.quicksum(xa[a] for a in in_arcs), GRB.LESS_EQUAL, 1)
 
     if fixing is not None:
         for a in getattr(fixing, "fix_y1_arcs", ()):
@@ -2342,12 +2368,11 @@ def solve_sap_gurobi(view, time_limit: float = 300, logfile: str = "",
     model.update()
 
     model.setObjective(
-        gp.quicksum(xa[a] * view.graph.edges[a][view.weight] for a in arcs),
+        gp.LinExpr([view.graph.edges[a][view.weight] for a in arcs], list(xa.values())),
         GRB.MINIMIZE,
     )
     model.Params.LazyConstraints = 1
-    model._view = view
-    model._xa = xa
+    grouped = {(0, a): var for a, var in xa.items()}
 
     def _cb(cb_model, where):
         # Lazy cuts at integer solutions; user cuts at fractional LP nodes.
@@ -2360,22 +2385,21 @@ def solve_sap_gurobi(view, time_limit: float = 300, logfile: str = "",
             add_cut = cb_model.cbCut
         else:
             return
-        xa_vals = {(0, a): get_val(cb_model._xa[a])
-                   for a in cb_model._view.arcs}
         violated = find_violated_cuts_from_values(
-            cb_model._view, xa_vals, {(0, 0): 1.0},
+            view, get_val(grouped), {(0, 0): 1.0},
             integral_cuts=(where == GRB.Callback.MIPSOL),
         )
         for (_k, _l, cut_arcs) in violated:
             if cut_arcs:
-                add_cut(gp.quicksum(cb_model._xa[a] for a in cut_arcs) >= 1)
+                add_cut(gp.quicksum(xa[a] for a in cut_arcs) >= 1)
 
     start = time.time()
     model.optimize(_cb)
     runtime = time.time() - start
 
     outcome, has_incumbent = _gurobi_outcome(model, GRB)
-    selected = [a for a in arcs if xa[a].X > 0.5] if has_incumbent else []
+    selected = ([a for a, val in model.getAttr("X", xa).items() if val > 0.5]
+                if has_incumbent else [])
     candidate_valid = has_incumbent and _sap_candidate_feasible(view, selected)
     if has_incumbent and not candidate_valid:
         selected = []
@@ -2427,7 +2451,7 @@ def _mwcsb_candidate_feasible(
     selected = nx.Graph()
     selected.add_nodes_from(chosen)
     selected.add_edges_from(selected_edges)
-    if any(not nx.has_path(selected, root, node) for node in chosen):
+    if not nx.is_connected(selected):
         return False
     spent = sum(steiner_problem.node_costs.get(v, 0) for v in chosen)
     return spent <= steiner_problem.node_budget + 1e-7
@@ -2569,13 +2593,13 @@ def build_mwcsb_model_gurobi(steiner_problem, time_limit: float = 300, logfile: 
                 if not arcs_out and not arcs_in:
                     continue
                 demand = 0
-            model.addConstr(
+            model.addLConstr(
                 gp.quicksum(f[t, a] for a in arcs_out)
-                - gp.quicksum(f[t, a] for a in arcs_in) == demand
+                - gp.quicksum(f[t, a] for a in arcs_in), GRB.EQUAL, demand
             )
     for t in non_root:
         for a in steiner_problem.arcs:
-            model.addConstr(f[t, a] <= y2[(0, a)])
+            model.addLConstr(f[t, a], GRB.LESS_EQUAL, y2[0, a])
         terminal_out = out_arcs.get(t, ())
         if terminal_out:
             model.addConstr(gp.quicksum(f[t, a] for a in terminal_out) == 0)

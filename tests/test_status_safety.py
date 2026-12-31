@@ -350,6 +350,28 @@ def test_public_specialized_paths_reject_missing_incumbents(monkeypatch):
         node_weighted.get_solution(time_limit=1e-9)
 
 
+def test_gurobi_large_directed_tree_still_separates_incumbents(monkeypatch):
+    _require_gurobi()
+    graph = nx.DiGraph((0, t) for t in range(1, 257))
+    nx.set_edge_attributes(graph, 1, "weight")
+    problem = objects.DirectedSteinerProblem(graph, 0, list(range(1, 257)))
+    separate = mm.find_violated_cuts_from_values
+    checks = []
+
+    def record(*args, **kwargs):
+        cuts = separate(*args, **kwargs)
+        checks.append((kwargs.get("integral_cuts"), len(cuts)))
+        return cuts
+
+    monkeypatch.setattr(mm, "find_violated_cuts_from_values", record)
+    solution = problem.get_solution(solver="gurobi", threads=1)
+    assert solution.gap == 0 and solution.objective == 256
+    assert set(solution.edges) == set(graph.edges)
+    assert any(integer and count for integer, count in checks)
+    assert all(integer for integer, _ in checks[:-1])
+    assert checks[-1] == (None, 0)  # Independent final validation.
+
+
 @pytest.mark.parametrize("runner", ["core", "mwcsb"])
 def test_gurobi_tiny_positive_limit_is_status_safe(runner):
     _require_gurobi()

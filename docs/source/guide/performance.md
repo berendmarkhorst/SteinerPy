@@ -64,11 +64,15 @@ solution = Problem(graph, terminals=terminals).get_solution(exact=False)
 print(solution.objective, solution.gap)
 ```
 
-A zero gap still proves optimality. A positive gap reports the remaining bound
-difference; it is not a promise that the solution is optimal. This mode is not
-available for general feature composition or budget/degree-constrained models.
-Keep the exact solve when those features are required. See {doc}`solvers` for
-early termination and unknown gaps.
+A zero gap still proves optimality. A positive gap measures the difference
+from the bound. On undirected trees, the solver can skip extra candidates
+when the mapped solution already meets the bound. For larger terminal sets
+on NetworkX 3.5 and later, it uses a terminal spanning tree to limit how far
+Kou's shortest-path searches need to go.
+
+For general feature composition and budget or degree constraints, `exact=False`
+stops the constrained solver after a feasible incumbent. This can leave the
+gap unknown and may connect only mandatory roots. See {doc}`solvers` for details.
 
 ## Threads and repeated measurements
 

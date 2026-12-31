@@ -1,4 +1,4 @@
-"""Correctness tests for the opt-in Steiner primal-heuristic portfolio."""
+"""Correctness tests for the Steiner primal-heuristic portfolio."""
 
 import random
 
@@ -7,6 +7,7 @@ import pytest
 
 from steinerpy import SteinerProblem
 from steinerpy.primal_heuristics import (
+    _bounded_kou_tree,
     connects_terminals,
     edges_cost,
     implied_profit_candidates,
@@ -33,6 +34,62 @@ def _random_labeled_tree(order, rng):
     remaining = [node for node, value in enumerate(degree) if value == 1]
     graph.add_edge(*remaining)
     return graph
+
+
+def test_kou_limits_searches_and_keeps_all_ties(monkeypatch):
+    from networkx.algorithms.approximation import steiner_tree
+
+    nodes = [i if i % 8 else f"v{i}" for i in range(33)]
+    graph = nx.path_graph(nodes)
+    for i, edge in enumerate(graph.edges()):
+        graph.edges[edge]["cost"] = int(i % 4 != 0)
+    terminals = nodes[::4]
+    expected = steiner_tree(graph, terminals, weight="cost", method="kou")
+    search = nx.single_source_dijkstra
+    cutoffs = []
+
+    def record(*args, **kwargs):
+        cutoffs.append(kwargs.get("cutoff"))
+        return search(*args, **kwargs)
+
+    monkeypatch.setattr(nx, "single_source_dijkstra", record)
+    kou = _bounded_kou_tree(graph, terminals, "cost")
+    assert list(kou.edges()) == list(expected.edges())
+    assert cutoffs == [3] * (len(terminals) - 1)
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_kou_falls_back_to_unrestricted_search(monkeypatch, fails):
+    from networkx.algorithms.approximation import steiner_tree
+
+    graph = nx.path_graph(10)
+    # 0.7 + (0.3 + 0.3) rounds just below (0.7 + 0.3) + 0.3.
+    for edge, cost in zip(graph.edges(), [0.7, 0.3, 0.3] + [0.2] * 6):
+        graph.edges[edge]["weight"] = cost
+    terminals = [0, *range(3, 10)]
+    expected = steiner_tree(graph, terminals, method="kou")
+    problem = SteinerProblem(graph, [terminals], preprocess=False)
+
+    def unavailable(*args):
+        raise nx.NetworkXError("failed bounded search")
+
+    if fails:
+        monkeypatch.setattr("steinerpy.primal_heuristics._bounded_kou_tree", unavailable)
+    candidates = problem._sph_candidates(graph, terminals)
+    assert len(candidates) == 2 and candidates[0] == list(expected.edges())
+
+
+def test_heuristic_skips_extra_candidates_after_matching_bound(monkeypatch):
+    graph = nx.path_graph(33)
+    nx.set_edge_attributes(graph, 1, "weight")
+    problem = SteinerProblem(graph, [list(range(0, 33, 4))], preprocess=False)
+
+    def unexpected(*args):
+        pytest.fail("The mapped primal is already proven optimal")
+
+    monkeypatch.setattr(problem, "_sph_candidates", unexpected)
+    solution = problem.get_solution(exact=False)
+    assert solution.objective == 32 and solution.gap == 0
 
 
 def test_vertex_elimination_strictly_improves_and_stays_feasible():

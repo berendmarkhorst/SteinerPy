@@ -41,8 +41,18 @@ is checked before it is emitted, and duplicate certificates within a round are
 removed. Fractional and uncertified demands still use maximum flow. The certificates are valid
 connectivity cuts, although they need not be minimum cuts and can change the
 solver's search path. Gurobi uses these certificates for incumbent checks, and
-HiGHS uses them in its integer cut loop. LP separation retains minimum cuts even
-at integral relaxations; fractional and uncertified demands retain nested cuts.
+HiGHS uses them in its integer cut loop. When LP separation runs, it retains
+minimum cuts even at integral relaxations.
+
+On plain directed Steiner problems with at least 256 distinct non-root
+terminals, Gurobi skips optional cuts at LP nodes. In local runs, computing
+hundreds of maximum flows per node cost more than the cuts saved in search.
+Gurobi still checks every integer candidate. If the violated cuts together
+contain more than four times the graph's arc count, it submits cuts of at most
+32 arcs to limit memory use. If all are larger, it submits the smallest to
+reject the candidate. A final independent check covers every demand. These
+empirical thresholds can affect search time and the incumbent at a time
+limit. Transformed models and constrained variants keep LP cuts.
 
 Separation uses one thread by default: on the measured 500–1,000-node SteinLib
 instances, dispatching many small tasks to a thread pool costs more than it
@@ -231,7 +241,7 @@ documents the rule, its supporting evidence, and the independent validation prot
 import networkx as nx
 from steinerpy import Problem
 
-graph = nx.hypercube_graph(5)
+graph = nx.grid_graph((2,) * 5, periodic=(False,) * 5)  # 5-dimensional hypercube
 terminals = [node for node in graph if sum(node) % 2 == 0]
 # Sixteen terminals exceed the default few-terminal DP limit.
 problem = Problem(graph, terminals=terminals, preprocess=False)
@@ -264,7 +274,7 @@ continues to enumerate edge selections using its existing formulation.
 The directed-cut formulation enforces connectivity lazily with directed Steiner cuts found by minimum-cut separation.
 Three classic accelerators are applied automatically (no flags needed):
 
-- LP-first separation ([Koch & Martin 1998](<https://doi.org/10.1002/(SICI)1097-0037(199810)32:3%3C207::AID-NET5%3E3.0.CO;2-O>)) — on the HiGHS path the cut loop first runs on the LP relaxation: each round is a cheap LP re-solve, and the accumulated root cuts strengthen every subsequent MIP solve. Tune or disable with `STEINERPY_LP_CUT_ROUNDS` (default `50`, `0` disables). The Gurobi path separates fractional points inside its branch-and-cut callback instead.
+- LP-first separation ([Koch & Martin 1998](<https://doi.org/10.1002/(SICI)1097-0037(199810)32:3%3C207::AID-NET5%3E3.0.CO;2-O>)) — HiGHS first solves LP relaxations to collect cuts that strengthen subsequent MIP solves. Tune or disable this with `STEINERPY_LP_CUT_ROUNDS` (default `50`, `0` disables). Gurobi uses the [callback policy above](#connectivity-cut-separation).
 - Creep flows and back cuts ([Schmidt, Zey & Margot 2021](https://doi.org/10.1007/s10107-019-01460-6), §4.1) — bias each minimum cut towards few arcs, and add the terminal-side cut alongside the root-side one.
 - Nested cuts ([Koch & Martin 1998](<https://doi.org/10.1002/(SICI)1097-0037(199810)32:3%3C207::AID-NET5%3E3.0.CO;2-O>)) — after a violated cut is found, its arcs are saturated and the max-flow re-run, yielding a second, structurally different violated cut per round. Extra max-flows are spent only on violated terminals. Tune or disable with the `STEINERPY_NESTED_CUTS` environment variable (default `1`, `0` disables; higher values add more cuts per round but grow the model faster than they save re-solve rounds on the HiGHS path).
 

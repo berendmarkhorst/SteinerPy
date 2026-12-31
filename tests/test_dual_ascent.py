@@ -441,6 +441,13 @@ def test_steiner_cuts_directed():
             assert dg.has_edge(u, v)  # directed: only real arcs, no reverse
 
 
+def test_seeded_cut_keeps_interleaved_incoming_arcs_in_model_order():
+    graph = nx.DiGraph()
+    graph.add_weighted_edges_from([(0, 3, 5), (0, 2, 4), (1, 3, 7), (2, 3, 0)])
+    result = dual_ascent(DirectedSteinerProblem(graph, root=0, terminals=[3]))
+    assert steiner_cuts(result) == [(0, 0, [(0, 3), (0, 2), (1, 3)])]
+
+
 def test_seeding_preserves_optimum_and_fires():
     """Seeding (and the bundled cutoff) must not change the optimum, and the
     cuts must actually be produced on a non-trivial instance."""
@@ -522,7 +529,7 @@ def test_multistart_primal_never_worse_than_single_root():
     """The multi-start upper bound must be <= the single-(model-)root primal and
     must still bracket the optimum (LB <= opt <= UB)."""
     from steinerpy.dual_ascent import (
-        _arc_costs, _primal_for_group, _edges_cost, _node_universe, _ascent, EPS,
+        _arc_costs, _primal_for_group, _edges_cost, _ascent,
     )
     import random
     rng = random.Random(31415)
@@ -541,9 +548,8 @@ def test_multistart_primal_never_worse_than_single_root():
         arcs = list(p.arcs)
         root = p.roots[0]
         costs = _arc_costs(g, arcs, p.weight)
-        ga = _ascent(list(arcs), root, terms, costs, _node_universe(arcs, terms, root))
-        sat = {a for a in arcs if ga.reduced_costs[a] <= EPS}
-        pe, ok = _primal_for_group(g, arcs, root, terms, sat, p.weight, False)
+        ga = _ascent(arcs, root, terms, costs)
+        pe, ok = _primal_for_group(g, arcs, root, terms, ga.reduced_costs, p.weight, False)
         single_ub = _edges_cost(g, pe, p.weight) if ok else math.inf
 
         da = dual_ascent(p)
@@ -676,6 +682,35 @@ def test_ascent_equivalence_random(directed):
             assert ga.lower_bound == ref_lb
             assert ga.reduced_costs == ref_c
             assert ga.cuts == ref_cuts
+
+
+def test_ascent_preserves_order_for_distinct_terminals_with_the_same_name():
+    from steinerpy.dual_ascent import _ascent
+
+    terms = [1, "1", 2, "2", 10]
+    arcs = [(0, t) for t in terms]
+    costs = dict.fromkeys(arcs, 1)
+    expected = _reference_ascent(arcs, 0, terms, costs, [0] + terms)
+    result = _ascent(arcs, 0, terms, costs)
+    assert (result.lower_bound, result.reduced_costs, result.cuts) == expected
+
+
+def test_multistart_reuses_graph_arrays_but_refreshes_saturation():
+    import steinerpy.dual_ascent as da
+
+    if not da.HAS_SCIPY:
+        pytest.skip("SciPy required")
+    graph = nx.cycle_graph(4)
+    nx.set_edge_attributes(graph, 1, "weight")
+    arcs = list(graph.to_directed().edges)
+    terms = [0, 2]
+    arrays = da._primal_arrays(graph, arcs, 0, terms, "weight")
+    for r, mid, t in [(0, 1, 2), (2, 3, 0)]:
+        reduced = dict.fromkeys(arcs, 1)
+        reduced[r, mid] = reduced[mid, t] = 0
+        edges, ok = da._primal_for_group(graph, arcs, r, terms, reduced,
+                                         "weight", False, arrays)
+        assert ok and edges == [(r, mid), (mid, t)]
 
 
 # ---------------------------------------------------------------------------

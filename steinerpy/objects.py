@@ -8,7 +8,7 @@ from .mathematical_model import (
     build_model_gurobi, run_model_gurobi,
     build_prize_collecting_model, run_prize_collecting_model,
     build_budget_model, run_budget_model,
-    _stop_after_first_incumbent, _solution_value,
+    _stop_after_first_incumbent, _solution_value, _groups_reachable,
 )
 from .graph_reducer import preprocess_graph, reduction_stats, map_solution_to_original, ReductionTracker
 from ._transformations import (
@@ -260,19 +260,7 @@ class BaseSteinerProblem:
 
     def _connects_terminal_groups(self, edges: List[Tuple]) -> bool:
         """Independently validate the public connectivity contract."""
-        graph_type = nx.DiGraph if isinstance(self.graph, nx.DiGraph) else nx.Graph
-        selected = graph_type()
-        selected.add_nodes_from(self.nodes)
-        selected.add_edges_from(edges)
-        for group in self.terminal_groups:
-            terminals = list(dict.fromkeys(group))
-            if len(terminals) <= 1:
-                continue
-            root = terminals[0]
-            if any(not nx.has_path(selected, root, terminal)
-                   for terminal in terminals[1:]):
-                return False
-        return True
+        return _groups_reachable(self, edges)
 
     def _dw_eligible(self) -> bool:
         """Whether the Dreyfus–Wagner dynamic program can solve this instance.
@@ -362,18 +350,27 @@ class BaseSteinerProblem:
         """Classic shortest-path-heuristic trees as extra primal candidates.
 
         Returns the edge lists of the Kou et al. (1981) and Mehlhorn (1988)
-        2-approximations (via :func:`networkx.algorithms.approximation.steiner_tree`)
-        on *graph*. Used only for the single-group undirected heuristic portfolio;
-        failures (disconnected graph, missing terminal) are skipped.
+        2-approximations on *graph*. Used only for the single-group undirected
+        heuristic portfolio. Disconnected graphs or missing terminals are skipped.
         """
         from networkx.algorithms.approximation import steiner_tree
+        from .primal_heuristics import _bounded_kou_tree
         out = []
         for method in ("kou", "mehlhorn"):
-            try:
-                tree = steiner_tree(graph, terminals, weight=self.weight,
-                                    method=method)
-            except Exception:
-                continue
+            tree = None
+            if method == "kou" and len(terminals) >= 8 and not graph.is_multigraph():
+                try:
+                    # Older NetworkX releases can break ties by graph node order.
+                    if tuple(map(int, nx.__version__.split(".")[:2])) >= (3, 5):
+                        tree = _bounded_kou_tree(graph, terminals, self.weight)
+                except Exception:
+                    logger.debug("Falling back to NetworkX Kou", exc_info=True)
+            if tree is None:
+                try:
+                    tree = steiner_tree(graph, terminals, weight=self.weight,
+                                        method=method)
+                except Exception:
+                    continue
             # Some networkx versions return a degenerate empty tree instead of
             # raising when a terminal is absent from the graph; skip any tree
             # that doesn't actually span every requested terminal.
@@ -506,15 +503,17 @@ class BaseSteinerProblem:
             da_primal = (map_solution_to_original(
                             da.primal_edges, self.reduction_tracker, self.graph)
                          if self.preprocess else list(da.primal_edges))
+            best_edges: List[Tuple] = da_primal
+            best_cost = _edges_cost(graph, da_primal, self.weight)
+            lb = da.lower_bound + self._fixed_cost()
             candidates: List[List[Tuple]] = [da_primal]
-            if len(original_groups) == 1:
+            # A matching bound certifies the mapped primal on the original graph.
+            if len(original_groups) == 1 and (best_cost != lb or use_local or use_implied):
                 candidates.extend(self._sph_candidates(graph, original_groups[0]))
                 if use_implied:
                     from .primal_heuristics import implied_profit_candidates
                     candidates.extend(implied_profit_candidates(
                         graph, original_groups[0], self.weight))
-            best_edges: List[Tuple] = da_primal
-            best_cost = _edges_cost(graph, da_primal, self.weight)
             for cand in candidates:
                 refined = refine_primal_mst(graph, cand, all_terminals, self.weight)
                 if refined:
@@ -526,10 +525,6 @@ class BaseSteinerProblem:
                     rcost = _edges_cost(graph, refined, self.weight)
                     if rcost < best_cost:
                         best_edges, best_cost = refined, rcost
-            # Lower bound for the ORIGINAL problem: the dual-ascent bound is for
-            # the reduced problem, whose optimum sits fixed_cost below the
-            # original one.
-            lb = da.lower_bound + self._fixed_cost()
             gap = (_math.inf if _math.isinf(lb)
                    else (best_cost - lb) / max(1.0, abs(best_cost)))
             return Solution(
@@ -1136,21 +1131,6 @@ class BaseSteinerProblem:
         def _edge_key(e):
             return tuple(e) if directed else frozenset(e)
 
-        def _connects_terminal_groups(edges):
-            """Whether *edges* satisfy this problem's connectivity demands."""
-            subgraph = nx.DiGraph() if directed else nx.Graph()
-            subgraph.add_nodes_from(self.nodes)
-            subgraph.add_edges_from(edges)
-            for group in self.terminal_groups:
-                terminals = list(dict.fromkeys(group))
-                if len(terminals) <= 1:
-                    continue
-                root = terminals[0]
-                if any(not nx.has_path(subgraph, root, terminal)
-                       for terminal in terminals[1:]):
-                    return False
-            return True
-
         def _remove_redundant_zero_cost_edges(edges):
             """Return an inclusion-minimal tied-optimal edge set.
 
@@ -1166,7 +1146,7 @@ class BaseSteinerProblem:
                 if self.graph.edges[edge][self.weight] != 0:
                     continue
                 candidate = [selected for selected in kept if selected != edge]
-                if _connects_terminal_groups(candidate):
+                if self._connects_terminal_groups(candidate):
                     kept = candidate
             return kept
 

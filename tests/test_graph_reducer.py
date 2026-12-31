@@ -64,6 +64,22 @@ def test_backmapping_handles_reversed_edge_orientation():
     assert _norm(mapped) == {(0, 1), (1, 2), (2, 3)}
 
 
+def test_backmapping_long_chain_shared_with_reversed_fixed_edges():
+    tracker = ReductionTracker()
+    end = 2000
+    for v in range(1, end):
+        cid = tracker.get_next_edge_id()
+        tracker.add_degree_two_contraction(v, 0, v + 1, v, 1, cid)
+    tracker.add_fixed_edge(end, 0, end, cid)
+    reduced = nx.Graph()
+    for leaf in ("a", "b"):
+        cid = tracker.get_next_edge_id()
+        tracker.add_degree_two_contraction(end, 0, leaf, 0, 1, cid)
+        reduced.add_edge(0, leaf, edge_type="contracted", edge_id=cid)
+    edges = map_solution_to_original([(0, "a"), ("b", 0)], tracker, reduced)
+    assert edges == [(v, v + 1) for v in range(end)] + [(end, "a"), ("b", end)]
+
+
 def test_backmapping_pass_through_without_reductions():
     """With an empty tracker, edges are returned unchanged (preprocess=False path)."""
     G = _chain(3)  # 0-1-2

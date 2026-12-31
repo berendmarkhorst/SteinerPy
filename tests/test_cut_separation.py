@@ -203,6 +203,31 @@ def test_integral_cut_for_graph_without_arcs():
     assert mm.find_violated_cuts_from_values(problem, {}, {(0, 0): 1.0}) == [(0, 0, [])]
 
 
+def test_isolated_terminals_reuse_component_cuts(monkeypatch):
+    graph = nx.DiGraph([(0, 1), (1, 2), (1, 3)])
+    problem = _problem(graph, [[0, 2, 3]])
+    values = {(0, arc): 0.0 for arc in problem.arcs}
+    calls = []
+
+    def record(support, source):
+        calls.append(source)
+        return fg.reachable_mask(support, source)
+
+    monkeypatch.setattr(mm, "reachable_mask", record)
+    cuts = mm.find_violated_cuts_from_values(problem, values, {(0, 0): 1})
+    assert cuts == [(0, 0, [a]) for a in graph.edges]
+    assert calls == [0]
+
+
+def test_sparse_lazy_cuts_always_reject_a_violating_incumbent():
+    dense = [(0, 0, list(range(n))) for n in (76, 80, 72, 81, 75, 79)]
+    sparse = [(0, 0, [1]), (0, 0, [])]
+    assert mm._sparse_lazy_cuts([], 100) == []
+    assert mm._sparse_lazy_cuts(dense[:2], 100) == dense[:2]
+    assert mm._sparse_lazy_cuts(dense + sparse, 100) == sparse
+    assert mm._sparse_lazy_cuts(dense, 100) == [dense[2]]
+
+
 def test_minimum_cuts_can_be_requested_for_integral_values(monkeypatch):
     graph = nx.DiGraph([('r', 'a'), ('a', 't')])
     problem = _problem(graph, [['r', 't']])

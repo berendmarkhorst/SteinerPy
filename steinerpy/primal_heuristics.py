@@ -1,4 +1,4 @@
-"""Opt-in primal heuristics and local improvement for undirected Steiner trees.
+"""Primal heuristics and local improvement for undirected Steiner trees.
 
 The local-search neighborhoods follow Uchoa & Werneck, *Fast Local Search for
 Steiner Trees in Graphs* (JEA 17, 2012):
@@ -15,7 +15,7 @@ Programming 197, 2023), Section 5.1.1, equations (28)--(29).  As suggested in
 the paper, the inexpensive minimum alternative incident-edge cost is used in
 place of the full bottleneck value in equation (28).
 
-All routines are deliberately isolated and opt-in.  They validate feasibility
+The opt-in local improvements validate feasibility
 and accept a local-search move only when its objective strictly decreases.
 They do not provide a lower bound and therefore never change exactness or gap
 semantics on their own.
@@ -80,6 +80,47 @@ def _prune_nonterminal_leaves(tree: nx.Graph, terminals: Set) -> None:
         neighbors = list(tree.neighbors(v))
         tree.remove_node(v)
         queue.extend(neighbors)
+
+
+def _bounded_kou_tree(graph, terminals, weight):
+    """Build Kou's metric MST or return None if an unrestricted search is needed."""
+    from .graph_reducer import _terminal_mst, _voronoi
+
+    distances, bases = _voronoi(graph, terminals, weight)
+    if len(distances) != len(graph):
+        return None
+    # Kruskal cannot use a longer edge once this terminal tree connects all
+    # terminals. Keep the entire tie at the cutoff, including zero-cost edges.
+    mst = _terminal_mst(graph, terminals, distances, bases, weight)
+    cutoff = max(d["weight"] for _, _, d in mst.edges(data=True))
+
+    # Preserve NetworkX's terminal and neighbor insertion orders for tied MSTs.
+    remaining = set(terminals)
+    first = remaining.pop()
+    rank = {v: i for i, v in enumerate(remaining)}
+    closure = nx.Graph()
+    closure.add_nodes_from([first, *remaining])
+    for u in [first, *remaining.copy()]:
+        remaining.discard(u)
+        if not remaining:
+            break
+        distances, paths = nx.single_source_dijkstra(
+            graph, u, cutoff=cutoff, weight=weight
+        )
+        for v in sorted(remaining.intersection(distances), key=rank.__getitem__):
+            closure.add_edge(u, v, weight=distances[v], path=paths[v])
+    if not nx.is_connected(closure):
+        # Rounding in the Voronoi distance sums can underestimate the cutoff.
+        return None
+    union = graph.edge_subgraph(
+        edge
+        for _, _, data in nx.minimum_spanning_edges(closure)
+        for edge in nx.utils.pairwise(data["path"])
+    )
+    # NetworkX Kou always uses the default "weight" for this second MST.
+    tree = graph.edge_subgraph(nx.minimum_spanning_edges(union, data=False)).copy()
+    _prune_nonterminal_leaves(tree, set(terminals))
+    return graph.edge_subgraph(tree.edges())
 
 
 def _mst_on_vertices(

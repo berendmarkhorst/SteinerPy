@@ -1,0 +1,18 @@
+mode,case,nodes,timed_repeats,objective,gap,baseline_ms,branch_ms,baseline_peak_mib,branch_peak_mib,baseline_status
+exact,many-terminals,600,3,1590,0.0,761.259,254.228,169.11,146.91,matched
+exact,large-node,5001,3,11.0,0.0,646.452,496.179,331.34,331.47,matched
+feasible,large-budget,5001,3,1,inf,632.971,315.627,173.62,173.56,matched
+feasible,many-terminals,8000,3,36364.0,0.8006819931800682,286.744,144.607,139.0,132.83,matched
+feasible,large-group,8000,3,28069.0,0.8530407210801952,328.523,253.701,181.05,176.02,matched
+feasible,large-prizes,8000,3,34588,0.7909968775297791,611.641,249.569,172.3,168.11,matched
+feasible,large-tree,2000,3,1140.0,0.4421052631578947,894.631,228.02,110.33,102.5,matched
+feasible,d15,1000,3,1123.0,0.014247551202137132,2025.955,456.061,164.92,107.17,matched
+exact,d15,1000,3,1116.0,0.0,486.123,246.945,139.28,120.17,matched
+exact,d05,1000,3,3250.0,0.0,138.547,37.071,104.97,95.38,matched
+feasible,large-node,5001,3,11.0,0.0,642.917,490.324,331.14,331.19,matched
+exact,large-budget,5001,3,5,0.0,655.766,342.516,208.62,208.42,matched
+exact,many-terminals,400,3,1110,0.0,271.117,187.328,154.84,156.23,matched
+exact,c13,500,3,258.0,0.0,1963.226,1925.585,150.45,149.75,matched
+exact,d20,1000,1,537.0,0.0,7884.278,390.861,868.73,152.25,matched
+feasible,d20,1000,1,537.0,0.0,15903.721,661.837,1191.98,132.83,matched
+exact,many-terminals,1000,2,2840,0.0,,2377.123,,301.92,no incumbent at 10 s

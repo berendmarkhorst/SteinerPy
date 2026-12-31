@@ -958,7 +958,7 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
     expanded; genuine original edges (and the ``preprocess=False`` pass-through)
     are returned unchanged.
 
-    Expansion is *recursive*.  Degree-2 reduction can collapse a chain in several
+    Degree-2 reduction can collapse a chain in several
     steps, e.g. for ``0-1-2-3`` node 1 is contracted into edge ``(0,2)`` and then
     node 2 into edge ``(0,3)``.  Expanding ``(0,3)`` yields ``(0,2)`` and ``(2,3)``,
     but ``(0,2)`` is itself a previously-contracted edge that no longer exists in
@@ -977,35 +977,30 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
     Returns:
         List of edges in the original graph that correspond to the solution
     """
-    # edge_id -> (removed_node, cu, cw). Edge ids are globally unique.
-    id_to_contraction = {
-        cid: (node, cu, cw)
-        for (node, cu, cw, _weight_uv, _weight_vw, cid) in tracker.degree_two_contractions
-        if cid is not None
-    }
-    # frozenset({cu, cw}) -> edge_id. The last contraction recorded for a pair
-    # wins, mirroring the edge_id the reduced graph stored on the surviving edge.
+    # The last contraction for each pair is the one on the surviving edge.
+    removed = {}
     pair_to_id = {}
     for (node, cu, cw, _weight_uv, _weight_vw, cid) in tracker.degree_two_contractions:
         if cid is not None:
+            removed[cid] = node
             pair_to_id[frozenset((cu, cw))] = cid
 
-    def expand(u, w, edge_id, visited):
-        """Recursively expand the contracted edge (u, w) into original edges."""
-        if edge_id is None or edge_id in visited or edge_id not in id_to_contraction:
-            return [(u, w)]
-        visited = visited | {edge_id}
-        node, _cu, _cw = id_to_contraction[edge_id]
-        return _expand_sub(u, node, visited) + _expand_sub(node, w, visited)
-
-    def _expand_sub(a, b, visited):
-        """Expand a sub-edge: recurse if it is itself a contracted edge, else keep."""
-        edge_id = pair_to_id.get(frozenset((a, b)))
-        if edge_id is None:
-            return [(a, b)]  # original (atomic) edge
-        return expand(a, b, edge_id, visited)
-
     original_edges = []
+    expanded = set()
+
+    def expand(u, w, edge_id):
+        # Re-homed edges can share long chains of fixed edges. Only the first
+        # visit contributes to the ordered union, even if a later one is reversed.
+        stack = [(u, w, edge_id)]
+        while stack:
+            a, b, cid = stack.pop()
+            if cid not in removed:
+                original_edges.append((a, b))
+            elif cid not in expanded:
+                expanded.add(cid)
+                node = removed[cid]
+                stack.append((node, b, pair_to_id.get(frozenset((node, b)))))
+                stack.append((a, node, pair_to_id.get(frozenset((a, node)))))
 
     for edge in reduced_solution_edges:
         u, v = edge
@@ -1024,7 +1019,7 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
         # Only edges the reduced graph marks as contracted are expanded; this
         # keeps genuine original edges from being routed through the tracker map.
         if edge_data.get('edge_type') == 'contracted':
-            original_edges.extend(expand(u, v, edge_data.get('edge_id'), frozenset()))
+            expand(u, v, edge_data.get('edge_id'))
         else:
             # Original edge - keep as is
             original_edges.append(edge)
@@ -1032,7 +1027,7 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
     # Fixed edges (terminal contractions) are in every solution of the original
     # problem but absent from the reduced graph; append their expansions.
     for (fu, fw, fid) in getattr(tracker, 'fixed_edges', ()):
-        original_edges.extend(expand(fu, fw, fid, frozenset()))
+        expand(fu, fw, fid)
 
     original_edges = _expand_zero_components(original_edges, tracker)
 
