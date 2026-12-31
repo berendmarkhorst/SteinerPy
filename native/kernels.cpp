@@ -9,6 +9,7 @@
 #include <limits>
 #include <optional>
 #include <queue>
+#include <tuple>
 
 namespace py = pybind11;
 using std::vector;
@@ -216,7 +217,64 @@ static vector<std::optional<Cuts>> cuts(
     return result;
 }
 
+// Match the Python heap's insertion order even when max_settle cuts a tie.
+using Neighbor = std::pair<int, double>;
+static vector<vector<int>> long_edges(const vector<vector<Neighbor>>& adj,
+                                      int max_settle, double eps, int threads) {
+    if (adj.size() > INT_MAX || threads < 1 || threads > 8 || max_settle < 0)
+        throw std::invalid_argument("Invalid long-edge dimensions");
+    for (const auto& row : adj)
+        for (auto [v, cost] : row)
+            if (v < 0 || size_t(v) >= adj.size() || !(cost >= 0))
+                throw std::invalid_argument("Invalid arc or negative cost");
+
+    vector<vector<int>> result(adj.size());
+    const int jobs = std::min<int>(threads, adj.size());
+    parallel(jobs, [&](int lane) {
+        const double inf = std::numeric_limits<double>::infinity();
+        vector<double> dist(adj.size(), inf);
+        vector<int> touched;
+        vector<Neighbor> pending;
+        using Entry = std::tuple<double, size_t, int>;
+        for (size_t s = lane; s < adj.size(); s += jobs) {
+            pending = adj[s];
+            std::sort(pending.begin(), pending.end(),
+                      [](auto a, auto b) { return a.second < b.second; });
+            std::priority_queue<Entry, vector<Entry>, std::greater<Entry>> heap;
+            size_t sequence = 0;
+            dist[s] = 0;
+            touched.push_back(s);
+            heap.emplace(0, sequence, s);
+            int settled = 0;
+            while (!heap.empty() && settled < max_settle) {
+                const auto [d, order, x] = heap.top();
+                heap.pop();
+                if (d > dist[x]) continue;
+                while (!pending.empty() && dist[pending.back().first] < pending.back().second - eps)
+                    pending.pop_back();
+                if (pending.empty()) break;
+                const double limit = pending.back().second - eps;
+                if (d >= limit) break;
+                ++settled;
+                for (auto [y, cost] : adj[x]) {
+                    if (d + cost < limit && d + cost < dist[y]) {
+                        if (dist[y] == inf) touched.push_back(y);
+                        dist[y] = d + cost;
+                        heap.emplace(dist[y], ++sequence, y);
+                    }
+                }
+            }
+            for (auto [v, cost] : adj[s])
+                if (dist[v] < cost - eps) result[s].push_back(v);
+            for (int v : touched) dist[v] = inf;
+            touched.clear();
+        }
+    });
+    return result;
+}
+
 PYBIND11_MODULE(_steinerpy_native, module) {
     module.def("forward", &forward);
     module.def("cuts", &cuts, py::call_guard<py::gil_scoped_release>());
+    module.def("long_edges", &long_edges, py::call_guard<py::gil_scoped_release>());
 }

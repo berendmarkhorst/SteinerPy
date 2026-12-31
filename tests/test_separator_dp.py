@@ -141,3 +141,39 @@ def test_dp_disabled_or_aborted_keeps_model_path(monkeypatch):
     assert not calls
     assert problem.get_solution().objective == 41
     assert len(calls) == 1
+
+
+def test_heuristic_solves_narrow_grid_and_restores_contractions(monkeypatch):
+    monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "11")
+    graph = nx.grid_2d_graph(240, 4)
+    rng = random.Random(44)
+    for u, v in graph.edges:
+        graph[u][v]["cost"] = rng.randrange(1, 10)
+    terminals = [(i, j) for i in range(240) for j in (0, 3)]
+    full = Problem(graph, terminals=terminals, weight="cost", dp_aware=False)
+    early = Problem(graph, terminals=terminals, weight="cost", dp_aware=True)
+    assert len(early.implementation.graph) > len(full.implementation.graph)
+    monkeypatch.setattr(early.implementation, "_sph_candidates",
+                        lambda *args: pytest.fail("unnecessary metric closure"))
+    result = early.get_solution(exact=False)
+    tree = graph.edge_subgraph(result.edges)
+    assert result.gap == 0
+    assert nx.is_tree(tree) and set(terminals) <= set(tree)
+    assert tree.size(weight="cost") == result.objective == full.get_solution().objective
+
+
+def test_restricted_tree_is_only_an_upper_bound(monkeypatch):
+    from steinerpy.dual_ascent import dual_ascent
+
+    monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "11")
+    graph = nx.complete_graph(24)
+    nx.set_edge_attributes(graph, 100, "cost")
+    nx.add_path(graph, range(24), cost=1)
+    terminals = [0, 11, 23]
+    problem = Problem(graph, terminals=terminals, weight="cost", preprocess=False)
+    ascent = dual_ascent(problem.implementation)
+    candidate, proven = dp.primal_candidate(graph, terminals, "cost", ascent, math.inf)
+    assert set(candidate) == set(nx.path_graph(24).edges)
+    assert not proven
+    monkeypatch.setattr(dp, "_MAX_PAIRS", 1)
+    assert dp.primal_candidate(graph, terminals, "cost", ascent, math.inf) == (None, False)

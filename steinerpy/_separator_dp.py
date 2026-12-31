@@ -17,7 +17,7 @@ _MAX_PAIRS = 2_000_000
 _MIN_RANK_STATES = 40
 
 
-def _order(graph, terminals):
+def _order(graph, terminals, *, work_limit=None):
     """Greedily minimize fill edges, keeping one terminal until the end."""
     nodes = list(graph)
     index = {v: i for i, v in enumerate(nodes)}
@@ -48,6 +48,12 @@ def _order(graph, terminals):
             continue
         del scores[i]
         bag = adj[i]
+        if work_limit is not None:
+            # Scheduling estimate only. A rank-reduced table has at most
+            # 3**width rows, summing over subsets of active vertices.
+            work_limit -= 3 ** len(bag)
+            if work_limit < 0:
+                return None
         for j in bag:
             adj[j].remove(i)
             adj[j].update(bag)
@@ -59,8 +65,36 @@ def _order(graph, terminals):
         return order + [nodes[root]]
 
 
+def _integer_total(graph, terminals, weight):
+    """Return the cost sum for graphs eligible for separator DP."""
+    if (len(graph) > 2048 or graph.number_of_edges() > 4096
+            or graph.is_multigraph() or graph.is_directed()
+            or len(set(terminals)) < 2 or not set(terminals) <= graph.nodes
+            or nx.number_of_selfloops(graph) or not nx.is_connected(graph)):
+        return None
+    total = 0
+    for _, _, data in graph.edges(data=True):
+        cost = data.get(weight, 1)
+        if not isfinite(cost) or cost < 0 or int(cost) != cost:
+            return None
+        total += int(cost)
+    return total
+
+
+def small_separator_work(graph, terminals, weight):
+    """Whether a further reduction round is likely to cost more than DP."""
+    from .dreyfus_wagner import dw_max_terminals
+
+    return (dw_max_terminals() > 0 and _integer_total(graph, terminals, weight) is not None
+            and _order(graph, list(terminals), work_limit=100_000) is not None)
+
+
 def _join(left, right):
     """Unite two forests on the boundary, rejecting cycles."""
+    if not right:
+        return left
+    if not left:
+        return right
     parts = list(left)
     for block in right:
         separate = []
@@ -140,8 +174,16 @@ def _prune(graph, terminals, weight, deadline):
     if not isfinite(upper):
         return None
     reduced = graph.copy()
-    for dual in bounds:
+    for i, dual in enumerate(sorted(bounds, key=lambda d: d.lower_bound, reverse=True)):
+        if monotonic() >= deadline:
+            return None
         _, start, end = da._potentials_single(arcs, dual.reduced_costs, dual.root, terminals)
+        if i == 0 and upper > dual.lower_bound:
+            # A tree on zero-reduced-cost paths is only a primal candidate.
+            # Price it on the full graph before testing any deletion.
+            candidate = _saturated_tree(graph, terminals, weight, dual, start, end, deadline)
+            if candidate is not None:
+                upper = min(upper, da._edges_cost(graph, candidate, weight))
         fixed = da._fixable_arcs(arcs, dual.reduced_costs, start, end, dual.lower_bound, upper)
         # Both orientations must fail for the SAME root.
         reduced.remove_edges_from((u, v) for u, v in edges
@@ -153,6 +195,44 @@ def _prune(graph, terminals, weight, deadline):
         return reduced
 
 
+def _saturated_tree(graph, terminals, weight, dual, start, end, deadline):
+    """Optimize over edges on zero-reduced-cost walks from root to terminals."""
+    costs = dual.reduced_costs
+    subgraph = nx.Graph()
+    for u, v, data in graph.edges(data=True):
+        if ((start[u] == costs[u, v] == end[v] == 0)
+                or (start[v] == costs[v, u] == end[u] == 0)):
+            subgraph.add_edge(u, v)
+            subgraph[u][v][weight] = data.get(weight, 1)
+    if (subgraph.size() == graph.size() or not set(terminals) <= subgraph.nodes
+            or not nx.is_connected(subgraph)):
+        return None
+    order = _order(subgraph, terminals)
+    if order:
+        return _eliminate(subgraph, terminals, weight, deadline, order, min(100_000, _MAX_PAIRS))
+
+
+def primal_candidate(graph, terminals, weight, ascent, deadline):
+    """Return (tree, proven) within a small fraction of the full DP budget."""
+    from .dual_ascent import _potentials_single
+    from .dreyfus_wagner import dw_max_terminals
+
+    if monotonic() >= deadline or dw_max_terminals() == 0:
+        return None, False
+    total = _integer_total(graph, terminals, weight)
+    if total is None or total >= 2**53:
+        return None, False
+    # A narrow core can be cheaper to solve than reconstructing the
+    # metric closure on thousands of original terminals.
+    order = _order(graph, terminals, work_limit=30_000)
+    if order:
+        tree = _eliminate(graph, terminals, weight, deadline, order, min(100_000, _MAX_PAIRS))
+        return tree, tree is not None
+    dual = ascent.groups[0]
+    _, start, end = _potentials_single(ascent.arcs, dual.reduced_costs, dual.root, terminals)
+    return _saturated_tree(graph, terminals, weight, dual, start, end, deadline), False
+
+
 def separator_tree(graph, terminals, weight, deadline):
     """Return exact reduced-graph edges or None to leave the graph to the MIP.
 
@@ -161,18 +241,11 @@ def separator_tree(graph, terminals, weight, deadline):
     even at zero weight. A replacement completing a global minimum cannot
     create a cycle, since dropping a cycle edge would improve that minimum.
     """
-    if (len(graph) > 2048 or graph.number_of_edges() > 4096
-            or graph.is_directed() or graph.is_multigraph()
-            or len(set(terminals)) < 2 or not set(terminals) <= graph.nodes
-            or nx.number_of_selfloops(graph) or not nx.is_connected(graph)
-            or monotonic() >= deadline):
+    if monotonic() >= deadline:
         return None
-    total = 0
-    for _, _, data in graph.edges(data=True):
-        cost = data.get(weight, 1)
-        if not isfinite(cost) or cost < 0 or int(cost) != cost:
-            return None
-        total += int(cost)
+    total = _integer_total(graph, terminals, weight)
+    if total is None:
+        return None
     order = _order(graph, terminals)
     # Reduced-cost fixing uses doubles. Keep every possible path sum exact.
     if not order and 8 * len(terminals) <= len(graph) and total < 2**53:
@@ -181,6 +254,11 @@ def separator_tree(graph, terminals, weight, deadline):
             order = _order(graph, terminals)
     if not order:
         return None
+    return _eliminate(graph, terminals, weight, deadline, order, _MAX_PAIRS)
+
+
+def _eliminate(graph, terminals, weight, deadline, order, remaining):
+    """Combine forests in elimination order, within the given pair budget."""
     index = {v: i for i, v in enumerate(order)}
     required = sum(1 << index[t] for t in set(terminals))
     buckets = [[] for _ in order]
@@ -191,7 +269,6 @@ def separator_tree(graph, terminals, weight, deadline):
         edge = (1 << i) | (1 << j)
         buckets[i].append(({i, j}, {(): (0, 0), (edge,): (int(cost), 1 << k)}))
 
-    remaining = _MAX_PAIRS
     for i in range(len(order) - 1):
         if monotonic() >= deadline:
             return None

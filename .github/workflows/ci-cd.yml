@@ -60,7 +60,7 @@ jobs:
       run: |
         uv pip install ./native
         .venv/bin/python -c "import _steinerpy_native"
-        .venv/bin/python -m pytest -o addopts='' -q tests/test_native_dw.py tests/test_native_cuts.py tests/test_cut_separation.py tests/test_dreyfus_wagner.py tests/test_dp_aware_reductions.py
+        .venv/bin/python -m pytest -o addopts='' -q tests/test_native_dw.py tests/test_native_cuts.py tests/test_native_long_edges.py tests/test_cut_separation.py tests/test_dreyfus_wagner.py tests/test_dp_aware_reductions.py
 
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4

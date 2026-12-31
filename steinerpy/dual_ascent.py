@@ -19,6 +19,7 @@ can reuse the final preprocessing ascent before model construction.
 """
 
 from dataclasses import dataclass, field
+from heapq import heappop, heappush
 from typing import Dict, FrozenSet, List, Set, Tuple, Hashable, Optional
 import math
 
@@ -161,6 +162,43 @@ def _unreached_terminals(demand, reach):
                 yield t
 
 
+class _SaturationQueue:
+    """Track a growing cut by grouping its entering arcs by saturation time."""
+
+    def __init__(self):
+        self.growth = 0
+        self.times = []
+        self.waiting = {}
+
+    def advance(self, incoming, joined, costs):
+        """Replace newly entering arcs with those saturating at the next step."""
+        for a in incoming:
+            when = self.growth + costs[a]
+            if when not in self.waiting:
+                self.waiting[when] = []
+                heappush(self.times, when)
+            self.waiting[when].append(a)
+        incoming.clear()
+        while self.times:
+            when = heappop(self.times)
+            for a in self.waiting.pop(when):
+                if a[0] in joined:
+                    # The arc stopped losing cost when its tail entered the cut.
+                    costs[a] = when - joined[a[0]]
+                else:
+                    incoming.append(a)
+            if incoming:
+                delta = when - self.growth
+                self.growth = when
+                return delta
+        return 0
+
+    def finish(self, joined, costs):
+        for when, arcs in self.waiting.items():
+            for a in arcs:
+                costs[a] = when - joined.get(a[0], self.growth)
+
+
 def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
             nodes: Optional[Set] = None, cut_limit=MAX_CUT_MEMBERSHIPS,
             *, merge_terminals=False) -> GroupAscent:
@@ -194,19 +232,26 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
 
     reach = set()
     _extend_reach(root, sat_succ, reach)
+    integral = None
     order = dict.fromkeys(terminals) if merge_terminals else _unreached_terminals(demand, reach)
     for t in order:
         if merge_terminals:
             demand.discard(t)
         # All new saturated arcs enter W, so reach cannot grow without reaching t.
-        W = set()
+        W = {}
         pending = {t}
         delta_in = []
+        queue = None
+        rounds = 0
+        merged = False
         while t not in reach:
             # Scan incoming arcs only as their heads join the ancestor set.
             while pending:
                 v = pending.pop()
-                W.add(v)
+                if merge_terminals and v in demand:
+                    merged = True
+                    break
+                W[v] = queue.growth if queue else 0
                 for a in in_arcs.get(v, ()):
                     if a[0] in W:
                         continue
@@ -214,27 +259,45 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
                         pending.add(a[0])
                     else:
                         delta_in.append(a)
-            if merge_terminals and not W.isdisjoint(demand):
+            if merged:
                 break
-            delta_in = [a for a in delta_in if a[0] not in W]
+            if queue is None:
+                delta_in = [a for a in delta_in if a[0] not in W]
+                rounds += 1
+                # Short or narrow cuts are cheaper to scan directly.
+                if rounds >= 4 and len(delta_in) >= 24:
+                    # Absolute saturation times must be exactly representable.
+                    if integral is None:
+                        limit = (1 << 53) // len(arcs)
+                        integral = all(0 <= w <= limit and float(w).is_integer()
+                                       for w in costs.values())
+                    if integral:
+                        queue = _SaturationQueue()
 
             # A permanently saturated arc will enter W, so this cut cannot recur.
             if cut_limit is None or memberships + len(W) <= cut_limit:
                 cuts.append(frozenset(W))
                 memberships += len(W)
+            if queue:
+                delta = queue.advance(delta_in, W, c)
+            elif delta_in:
+                delta = min(c[a] for a in delta_in)
             if not delta_in:
                 return GroupAscent(root, list(terminals), c, math.inf, cuts)
 
-            delta = min(c[a] for a in delta_in)
             lb += delta
             for a in delta_in:
-                c[a] -= delta
+                c[a] = 0 if queue else c[a] - delta
                 if c[a] <= EPS:
                     u, v = a
                     sat_succ.setdefault(u, []).append(v)
                     pending.add(u)
                     if u in reach and v not in reach:
                         _extend_reach(v, sat_succ, reach)
+            if queue:
+                delta_in.clear()
+        if queue:
+            queue.finish(W, c)
     return GroupAscent(root, list(terminals), c, lb, cuts)
 
 

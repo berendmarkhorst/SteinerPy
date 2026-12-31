@@ -82,6 +82,28 @@ def _prune_nonterminal_leaves(tree: nx.Graph, terminals: Set) -> None:
         queue.extend(neighbors)
 
 
+def _voronoi_tree(graph, terminals, weight):
+    """Lift terminal MST edges using one predecessor per graph vertex."""
+    from .graph_reducer import _terminal_mst, _voronoi
+
+    parents, witnesses = {}, {}
+    distances, bases = _voronoi(graph, terminals, weight, parents=parents)
+    mst = _terminal_mst(graph, terminals, distances, bases, weight, witnesses=witnesses)
+    if not nx.is_tree(mst):
+        return []
+    covered = set(terminals)
+    edges = []
+    for pair in mst.edges:
+        crossing = witnesses[frozenset(pair)]
+        edges.append(crossing)
+        for node in crossing:
+            while node not in covered:
+                covered.add(node)
+                edges.append((node, parents[node]))
+                node = parents[node]
+    return edges
+
+
 def _sparse_kou_union(graph, weight, order, rank):
     """Reconstruct only the paths Kruskal selects in the terminal closure."""
     from .graph_reducer import _voronoi

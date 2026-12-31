@@ -684,6 +684,23 @@ def test_ascent_equivalence_random(directed):
             assert ga.cuts == ref_cuts
 
 
+@pytest.mark.parametrize("scale", [1.0, 0.1, 2 ** 50])
+@pytest.mark.parametrize("connected", [False, True])
+def test_ascent_wide_cuts_with_ties_and_internal_arcs(scale, connected):
+    from steinerpy.dual_ascent import _ascent
+
+    # Each step admits two branches and makes their longer cross arcs internal.
+    costs = {(i, "target"): (i // 2 + 1) * scale for i in range(80)}
+    costs.update({(i + 1, i): 10 * scale for i in range(79)})
+    if connected:
+        costs["root", 0] = 15 * scale
+    arcs = list(costs)
+    nodes = ["root", "target", *range(80)]
+    expected = _reference_ascent(arcs, "root", ["target"], costs, nodes)
+    result = _ascent(arcs, "root", ["target"], costs)
+    assert (result.lower_bound, result.reduced_costs, result.cuts) == expected
+
+
 def test_ascent_preserves_order_for_distinct_terminals_with_the_same_name():
     from steinerpy.dual_ascent import _ascent
 

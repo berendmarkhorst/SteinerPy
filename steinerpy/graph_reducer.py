@@ -732,10 +732,10 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
         degree-1 case still fires (see below).
     :param bound_based: enable the BND node/edge deletions
         (:func:`bound_based_deletions`; Steiner **tree** only).
-    :param dp_aware: experimental early stop before expensive deletion and
+    :param dp_aware: early stop before Voronoi searches or heavy deletion and
         replacement tests once structural/terminal reductions leave a graph
-        eligible for the exact few-terminal DP. Uses the same terminal and
-        memory limits as solve dispatch; off by default. Skipped for forests
+        eligible for the few-terminal DP or a low-work separator order.
+        Uses the solve dispatch size limits. Skipped for forests
         and enumeration-safe preprocessing. The caller must disable it for
         budget/degree/hop modifiers. Does not force DP at solve time.
     :param contract_zero_cost: opt into an initial zero-cost component quotient
@@ -816,6 +816,10 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
     # regardless of the caller's request (see this function's own docstring).
     rn_on = replace_nodes and single_group and not enumeration_safe
     bnd_on = bound_based and single_group
+    dp_aware = dp_aware and single_group and not enumeration_safe
+    if dp_aware:
+        from .dreyfus_wagner import dw_size_eligible
+
     rounds = 0
     while sd_on or long_edge or rn_on or ct_on or bnd_on:
         rounds += 1
@@ -837,40 +841,37 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                                      tracker, seeds=ct_seeds,
                                      contract_terminals=True)
 
-        def _build_terminal_data():
-            vor = _voronoi2(reduced_graph, all_terminals, weight)
-            tmst = _terminal_mst(reduced_graph, all_terminals, vor[0], vor[1], weight)
-            bott = _bottleneck_from_mst(tmst, all_terminals)
-            mst_weights = sorted(
-                (d.get("weight", 1) for _u, _v, d in tmst.edges(data=True)),
-                reverse=True,
-            )
-            return vor, tmst, bott, mst_weights
-
-        # Shared per-round data for the terminal-based tests.
-        vor = tmst = bott = mst_weights = None
-        if sd_on or rn_on or (ct_on and not enumeration_safe) or bnd_on:
-            vor, tmst, bott, mst_weights = _build_terminal_data()
+        if dp_aware and dw_size_eligible(len(reduced_graph), len(all_terminals)):
+            break
 
         # Voronoi-based contraction tests (SL needs a fresh diagram and fires
         # at most once per round; NV tolerates the staleness its own
         # contractions introduce — see the docstrings). They shrink distances
         # and can add/merge terminals, so the terminal data is rebuilt before
         # the deletion tests, whose bounds must be *lower* bounds.
+        vor = None
         if ct_on and not enumeration_safe and len(all_terminals) >= 2:
+            vor = _voronoi2(reduced_graph, all_terminals, weight)
             ct_seeds = _sl_pass(reduced_graph, all_terminals, weight, tracker, vor)
             ct_seeds |= _nv_pass(reduced_graph, all_terminals, weight, tracker, vor)
             if ct_seeds:
                 _structural_fixpoint(reduced_graph, all_terminals, weight,
                                      tracker, seeds=ct_seeds,
                                      contract_terminals=True)
-                if sd_on or rn_on or bnd_on:
-                    vor, tmst, bott, mst_weights = _build_terminal_data()
+                if dp_aware and dw_size_eligible(len(reduced_graph), len(all_terminals)):
+                    break
+                vor = None
 
-        if dp_aware and single_group and not enumeration_safe:
-            from .dreyfus_wagner import dw_size_eligible
-            if dw_size_eligible(reduced_graph.number_of_nodes(), len(all_terminals)):
-                break
+        # Only the deletion and replacement tests need the terminal MST.
+        if sd_on or rn_on or bnd_on:
+            if vor is None:
+                vor = _voronoi2(reduced_graph, all_terminals, weight)
+            tmst = _terminal_mst(reduced_graph, all_terminals, vor[0], vor[1], weight)
+            bott = _bottleneck_from_mst(tmst, all_terminals)
+            mst_weights = sorted(
+                (d.get("weight", 1) for _u, _v, d in tmst.edges(data=True)),
+                reverse=True,
+            )
 
         # Sound edge deletions (every deleted edge is provably in no optimal
         # solution). Applied with an undo log; a connectivity guard reverts the
@@ -946,6 +947,13 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
             break
         if removed < max(1, _HEAVY_MIN_PROGRESS * m0):
             break
+        # Once the first rounds have done most of the work, a narrow
+        # separator can make even a many-terminal instance cheap to solve.
+        if (dp_aware and rounds >= 2 and removed < (n0 + m0) // 5
+                and len(all_terminals) >= 12 and len(reduced_graph) >= 128):
+            from ._separator_dp import small_separator_work
+            if small_separator_work(reduced_graph, all_terminals, weight):
+                break
 
     return reduced_graph, tracker
 
@@ -1122,14 +1130,16 @@ def _groups_connected(G: nx.Graph, terminal_groups: List[List]) -> bool:
     return True
 
 
-def _voronoi(G: nx.Graph, terminals, weight: str, *, rank=None):
+def _voronoi(G: nx.Graph, terminals, weight: str, *, rank=None,
+             cutoff=float("inf"), parents=None):
     """Single multi-source Dijkstra building the terminal Voronoi diagram.
 
     Returns ``(dist, base)`` where ``dist[v]`` is the distance from ``v`` to its
     nearest terminal and ``base[v]`` is that terminal.  One Dijkstra over the
     whole graph replaces the |T| single-source Dijkstras the naive special
     distance computation would need. For strictly positive costs, ``rank``
-    can select the earliest terminal among equidistant sources.
+    can select the earliest terminal among equidistant sources. Optional
+    ``parents`` records one predecessor per vertex strictly below ``cutoff``.
     """
     import heapq
     from itertools import count
@@ -1139,23 +1149,31 @@ def _voronoi(G: nx.Graph, terminals, weight: str, *, rank=None):
     # super-terminal strings next to int nodes) are not mutually comparable.
     ctr = count()
     pq = []
+    # Match NetworkX's arithmetic when reconstructing prize-insertion paths.
+    zero = 0 if parents is not None else 0.0
+    multigraph = G.is_multigraph()
     for t in terminals:
-        dist[t] = 0.0
+        dist[t] = zero
         base[t] = t
-        heapq.heappush(pq, (0.0, next(ctr), t))
+        heapq.heappush(pq, (zero, next(ctr), t))
     while pq:
         d, _c, u = heapq.heappop(pq)
-        if d > dist.get(u, float("inf")):
+        if d > dist[u]:
             continue
         for v, attr in G[u].items():
-            nd = d + attr.get(weight, 1)
-            if nd < dist.get(v, float("inf")):
+            nd = d + (min(data.get(weight, 1) for data in attr.values())
+                      if multigraph else attr.get(weight, 1))
+            if nd < dist.get(v, cutoff):
                 dist[v] = nd
                 base[v] = base[u]
+                if parents is not None:
+                    parents[v] = u
                 heapq.heappush(pq, (nd, next(ctr), v))
-            elif rank is not None and nd == dist[v] and rank[base[u]] < rank[base[v]]:
+            elif rank is not None and nd == dist.get(v) and rank[base[u]] < rank[base[v]]:
                 # Positive costs ensure every tied predecessor settles before v.
                 base[v] = base[u]
+                if parents is not None:
+                    parents[v] = u
     return dist, base
 
 
@@ -1170,35 +1188,29 @@ def _voronoi2(G: nx.Graph, terminals, weight: str):
     about twice a single multi-source Dijkstra.
     """
     import heapq
-    labels: Dict = {}  # v -> list[(dist, base)], ascending, distinct bases, <= 2
-    pq = []
-    ctr = count()  # tie-break so heterogeneous node labels never get compared
-    for t in terminals:
-        heapq.heappush(pq, (0.0, next(ctr), t, t))
-    while pq:
-        d, _, v, b = heapq.heappop(pq)
-        lab = labels.setdefault(v, [])
-        if len(lab) >= 2 or any(bb == b for _bd, bb in lab):
-            continue
-        lab.append((d, b))
-        for u, attr in G[v].items():
-            lu = labels.get(u)
-            if lu is not None and (len(lu) >= 2 or any(bb == b for _bd, bb in lu)):
-                continue  # prune: u already holds this base or is saturated
-            heapq.heappush(pq, (d + attr.get(weight, 1), next(ctr), u, b))
     d1: Dict = {}
     b1: Dict = {}
     d2: Dict = {}
     b2: Dict = {}
-    for v, lab in labels.items():
-        d1[v], b1[v] = lab[0]
-        if len(lab) > 1:
-            d2[v], b2[v] = lab[1]
+    ctr = count()  # tie-break so heterogeneous node labels never get compared
+    pq = [(0.0, next(ctr), t, t) for t in terminals]
+    while pq:
+        d, _, v, b = heapq.heappop(pq)
+        if v in b2 or b1.get(v) == b:
+            continue
+        if v in b1:
+            d2[v], b2[v] = d, b
+        else:
+            d1[v], b1[v] = d, b
+        for u, attr in G[v].items():
+            if u in b2 or b1.get(u) == b:
+                continue  # prune: u already holds this base or is saturated
+            heapq.heappush(pq, (d + attr.get(weight, 1), next(ctr), u, b))
     return d1, b1, d2, b2
 
 
 def _terminal_mst(G: nx.Graph, terminals, dist: Dict, base: Dict,
-                  weight: str) -> nx.Graph:
+                  weight: str, *, witnesses=None) -> nx.Graph:
     """Mehlhorn's Voronoi-boundary MST of the terminal distance network.
 
     Mehlhorn (1988) showed that the minimum spanning tree of the auxiliary graph
@@ -1222,6 +1234,8 @@ def _terminal_mst(G: nx.Graph, terminals, dist: Dict, base: Dict,
         key = frozenset((bu, bw))
         if cand < best.get(key, float("inf")):
             best[key] = cand
+            if witnesses is not None:
+                witnesses[key] = (u, w)
     for key, wq in best.items():
         a, b = tuple(key)
         K.add_edge(a, b, weight=wq)
@@ -1418,6 +1432,11 @@ def special_distance_deletions(G: nx.Graph, terminals: OrderedSet, weight: str =
 # process-pool / graph-pickling overhead; run it serially instead.
 _LONG_EDGE_PARALLEL_MIN_NODES = 1500
 
+try:
+    from _steinerpy_native import long_edges as _native_long_edges
+except ImportError:
+    _native_long_edges = None
+
 
 def _long_edge_for_vertex(v0):
     """Deletable incident edges of ``v0`` (worker; reads shared adjacency).
@@ -1505,17 +1524,30 @@ def long_edge_deletions(G: nx.Graph, weight: str = "weight",
     existing ``max_settle`` node cap is unchanged. This is ``O(n)`` bounded Dijkstras
     instead of ``O(m)``, and stays valid for the Steiner *forest*.
 
-    The per-vertex tests are independent, so on large graphs they are run across
-    worker processes (thesis Ch. 6.3.1 collect-then-apply) and the deletable
-    edges unioned; small graphs stay serial.
+    The per-vertex tests are independent. The optional native extension shares
+    the graph across up to eight reduction threads. The portable path uses
+    worker processes for large graphs and unions results in input order.
     """
     import os
     from ._parallel import reduce_jobs, pmap
 
+    nodes = list(G)
+    automatic = jobs is None and "STEINERPY_REDUCE_JOBS" not in os.environ
+    if (_native_long_edges is not None and len(nodes) >= 128
+            and isinstance(max_settle, int)):
+        index = {v: i for i, v in enumerate(nodes)}
+        rows = [[(index[w], float(a.get(weight, 1))) for w, a in G[v].items()]
+                for v in nodes]
+        workers = reduce_jobs() if jobs is None else jobs
+        if automatic and len(nodes) < _LONG_EDGE_PARALLEL_MIN_NODES:
+            workers = 1
+        found = _native_long_edges(rows, max(0, min(max_settle, len(nodes))), eps,
+                                   max(1, min(workers, 8)))
+        return OrderedSet((v, nodes[w]) for v, row in zip(nodes, found) for w in row)
+
     # Lightweight, picklable adjacency with pre-extracted float costs.
     adj = {v: tuple((w, float(a.get(weight, 1))) for w, a in G[v].items())
            for v in G.nodes()}
-    nodes = list(G.nodes())
     # Native calls amortize their setup on denser, medium-sized graphs. Keep
     # the cheaper Python search for small/sparse graphs. SciPy has no settled-
     # node limit, so use it only when max_settle already covers the whole graph;
@@ -1525,8 +1557,7 @@ def long_edge_deletions(G: nx.Graph, weight: str = "weight",
         return _long_edge_deletions_scipy(adj, nodes, eps)
     # On modest sparse cores the short searches cost much less than spawning
     # and shipping a fresh copy of the adjacency to each worker every round.
-    if (jobs is None and "STEINERPY_REDUCE_JOBS" not in os.environ
-            and G.number_of_edges() <= min(3 * len(nodes), 16384)):
+    if automatic and G.number_of_edges() <= min(3 * len(nodes), 16384):
         jobs = 1
     njobs = reduce_jobs() if jobs is None else jobs
     results = pmap(_long_edge_for_vertex, nodes, njobs, (adj, max_settle, eps),

@@ -165,6 +165,23 @@ def test_vertex_elimination_strictly_improves_and_stays_feasible():
     assert connects_terminals(result.edges, ["a", "b", "c"])
 
 
+def test_voronoi_tree_lifts_shared_paths_and_zero_cost_ties():
+    from steinerpy.primal_heuristics import _voronoi_tree
+
+    graph = nx.Graph()
+    graph.add_weighted_edges_from([
+        ("root", 1, 0), (1, "a", 3), (1, "b", 3), (1, "c", 2),
+        ("a", "b", 7), ("a", "c", 8),
+    ], weight="cost")
+    terminals = ["root", "a", "b", "c"]
+    edges = _voronoi_tree(graph, terminals, "cost")
+    tree = graph.edge_subgraph(edges)
+    assert nx.is_tree(tree) and set(terminals) <= set(tree)
+    assert len(edges) == 4 and tree.size(weight="cost") == 8
+    graph.add_node("isolated")
+    assert not _voronoi_tree(graph, terminals + ["isolated"], "cost")
+
+
 def test_key_path_exchange_strictly_improves_and_stays_feasible():
     graph = nx.Graph()
     graph.add_edge("a", "x", weight=5)

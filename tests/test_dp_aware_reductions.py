@@ -63,7 +63,7 @@ def test_dp_aware_stops_heavy_tests_and_recovers_fixed_edges(monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail("eligible core should skip expensive reduction tests")
 
-    for name in ("special_distance_deletions", "long_edge_deletions",
+    for name in ("_voronoi2", "special_distance_deletions", "long_edge_deletions",
                  "bound_based_deletions", "_pseudo_eliminate_pass"):
         monkeypatch.setattr(reducer, name, unexpected)
     graph, terminals = _instance()
@@ -110,11 +110,31 @@ def test_default_keeps_requested_reductions(monkeypatch):
     assert calls
 
 
+def test_voronoi_contraction_can_enter_dp_range_before_mst(monkeypatch):
+    import steinerpy.graph_reducer as reducer
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("the terminal MST is only needed after contraction tests")
+
+    monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "2")
+    monkeypatch.setattr(reducer, "_terminal_mst", unexpected)
+    graph = nx.complete_bipartite_graph(4, 4)
+    nx.set_edge_attributes(graph, 1, "cost")
+    for v in (5, 6, 7):
+        graph[0][v]["cost"] = 3
+    terminals = [0, 1, 2]
+    problem = Problem(graph, terminals=terminals, weight="cost", dp_aware=True)
+    assert len(problem.implementation.terminal_groups[0]) == 2
+    solution = problem.get_solution(threads=1)
+    assert solution.objective == 3 and solution.gap == 0
+    _check_solution(graph, terminals, solution)
+
+
 def test_large_classic_tree_stops_before_pool_unless_overridden(monkeypatch):
     import steinerpy.graph_reducer as reducer
 
     graph, terminals = _instance()
-    monkeypatch.setattr(reducer, "_LONG_EDGE_PARALLEL_MIN_NODES", len(graph))
+    monkeypatch.setattr(reducer, "_LONG_EDGE_PARALLEL_MIN_NODES", graph.number_of_edges())
     monkeypatch.setenv("STEINERPY_REDUCE_JOBS", "1")
     monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "11")
     calls = _record_long_edge(monkeypatch)

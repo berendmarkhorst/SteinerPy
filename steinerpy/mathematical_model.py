@@ -1796,6 +1796,17 @@ def _check_gurobipy() -> None:
         )
 
 
+def _large_directed_tree(problem):
+    from .objects import DirectedSteinerProblem
+
+    return (
+        type(problem) is DirectedSteinerProblem
+        and not hasattr(problem, "_degree_arc_groups")  # compiled group view
+        and problem._da_eligible()
+        and len(set(problem.terminal_groups[0])) > 256
+    )
+
+
 def build_model_gurobi(
     steiner_problem: 'SteinerProblem',
     time_limit: float = 300,
@@ -1841,19 +1852,27 @@ def build_model_gurobi(
     # Decision variables
     x = {e: model.addVar(vtype=GRB.BINARY, name=f"x[{e}]")
          for e in steiner_problem.edges}
-    y1 = {a: model.addVar(vtype=GRB.BINARY, name=f"y1[{a}]")
-          for a in steiner_problem.arcs}
-    y2 = {(group_id, a): model.addVar(vtype=GRB.BINARY, name=f"y2[{group_id},{a}]")
-          for group_id in group_indices for a in steiner_problem.arcs}
+    compact = _large_directed_tree(steiner_problem)
+    if compact:
+        # A single arborescence uses each selected directed edge in its
+        # only group. Preserve all three lookup conventions for callbacks.
+        y1 = x.copy()
+        y2 = {(0, a): var for a, var in x.items()}
+    else:
+        y1 = {a: model.addVar(vtype=GRB.BINARY, name=f"y1[{a}]")
+              for a in steiner_problem.arcs}
+        y2 = {(group_id, a): model.addVar(vtype=GRB.BINARY, name=f"y2[{group_id},{a}]")
+              for group_id in group_indices for a in steiner_problem.arcs}
     z = {(k, l): model.addVar(vtype=GRB.BINARY, name=f"z[{k},{l}]")
          for k, l in k_indices}
 
     model.update()
 
     # Constraint 1: connection between y2 and y1
-    for group_id in group_indices:
-        for a in steiner_problem.arcs:
-            model.addLConstr(y2[group_id, a], GRB.LESS_EQUAL, y1[a])
+    if not compact:
+        for group_id in group_indices:
+            for a in steiner_problem.arcs:
+                model.addLConstr(y2[group_id, a], GRB.LESS_EQUAL, y1[a])
 
     # Constraint 2: indegree of each vertex cannot exceed 1
     for v in steiner_problem.nodes:
@@ -1869,11 +1888,12 @@ def build_model_gurobi(
     # actual usage: with only "<=" a zero-cost edge is free to flip x to 1
     # without being used by y1 at all (see the HiGHS builder's own Constraint
     # 3 and https://github.com/berendmarkhorst/SteinerPy/pull/42).
-    for u, v in steiner_problem.edges:
-        if (v, u) in y1 and (v, u) not in x:
-            model.addLConstr(y1[u, v] + y1[v, u], GRB.EQUAL, x[u, v])
-        else:
-            model.addLConstr(y1[u, v], GRB.EQUAL, x[u, v])
+    if not compact:
+        for u, v in steiner_problem.edges:
+            if (v, u) in y1 and (v, u) not in x:
+                model.addLConstr(y1[u, v] + y1[v, u], GRB.EQUAL, x[u, v])
+            else:
+                model.addLConstr(y1[u, v], GRB.EQUAL, x[u, v])
 
     # Constraint 4: enforce terminal group rooted at one root
     for group_id_k in group_indices:
@@ -1908,7 +1928,7 @@ def build_model_gurobi(
             model.addLConstr(gp.quicksum(entering), GRB.LESS_EQUAL, out_sum)
 
     # Constraint 8: indegree at most outdegree per terminal group
-    for group_id_k in group_indices:
+    for group_id_k in (() if compact else group_indices):
         # See the HiGHS build_model's own Constraint 8 for why this iterates
         # steiner_problem.nodes in its own order rather than over a `set`.
         excluded = set(terminal_groups_without_root(
@@ -2028,14 +2048,7 @@ def run_model_gurobi(
 
     # Hundreds of max-flows per LP node dominated large directed solves.
     # Only user cuts are optional. Always separate incumbents and the final result.
-    from .objects import DirectedSteinerProblem
-
-    large_directed = (
-        type(steiner_problem) is DirectedSteinerProblem
-        and not hasattr(steiner_problem, "_degree_arc_groups")  # compiled group view
-        and steiner_problem._da_eligible()
-        and len(set(steiner_problem.terminal_groups[0])) > 256
-    )
+    large_directed = _large_directed_tree(steiner_problem)
 
     sep_threads = _sep_thread_count(model.Params.Threads)
 
