@@ -237,7 +237,7 @@ def _contract_terminal_edge(G: nx.Graph, keep, gone, weight: str,
             continue
         c_gx = G[gone][x].get(weight, 1)
         existing = G[keep][x] if G.has_edge(keep, x) else None
-        if existing is None or c_gx < existing.get(weight, float("inf")):
+        if existing is None or c_gx < existing.get(weight, 1):
             new_id = tracker.get_next_edge_id() if tracker else None
             attrs = {weight: c_gx, 'edge_type': 'contracted', 'edge_id': new_id}
             if existing is None:
@@ -616,7 +616,7 @@ def _structural_fixpoint(G: nx.Graph, terminals: OrderedSet, weight: str,
             weight_vw = G[v][w].get(weight, 1)
             new_weight = weight_uv + weight_vw
             if enumeration_safe and G.has_edge(u, w):
-                existing_weight = G[u][w].get(weight, float('inf'))
+                existing_weight = G[u][w].get(weight, 1)
                 if abs(new_weight - existing_weight) <= eps:
                     continue  # tied parallel alternative: keep v, don't erase it
             G.remove_node(v)
@@ -624,7 +624,7 @@ def _structural_fixpoint(G: nx.Graph, terminals: OrderedSet, weight: str,
             if G.has_edge(u, w):
                 # Parallel path: keep the cheaper of the existing edge and the
                 # contracted path; record the contraction only when it wins.
-                existing_weight = G[u][w].get(weight, float('inf'))
+                existing_weight = G[u][w].get(weight, 1)
                 if new_weight < existing_weight:
                     edge_id = tracker.get_next_edge_id() if tracker else None
                     G[u][w][weight] = new_weight
@@ -794,6 +794,8 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
     for group in terminal_groups:
         all_terminals.update(group)
     single_group = len(terminal_groups) == 1
+    # Contractions update all_terminals in place, including promoted vertices.
+    current_groups = [all_terminals] if single_group else terminal_groups
 
     tracker = ReductionTracker()
     ct_on = contract and single_group
@@ -891,7 +893,7 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                 if reduced_graph.has_edge(du, dv):
                     undo.append((du, dv, dict(reduced_graph[du][dv])))
                     reduced_graph.remove_edge(du, dv)
-            if not _groups_connected(reduced_graph, terminal_groups):
+            if not _groups_connected(reduced_graph, current_groups):
                 for du, dv, attrs in undo:  # defensive: should never trigger
                     reduced_graph.add_edge(du, dv, **attrs)
             else:
@@ -906,7 +908,7 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                         (v, [(x, dict(reduced_graph[v][x]))
                              for x in reduced_graph[v]]))
                     reduced_graph.remove_node(v)
-            if not _groups_connected(reduced_graph, terminal_groups):
+            if not _groups_connected(reduced_graph, current_groups):
                 for v, adj in undo_nodes:  # defensive: should never trigger
                     reduced_graph.add_node(v)
                     for x, attrs in adj:
@@ -1507,6 +1509,7 @@ def long_edge_deletions(G: nx.Graph, weight: str = "weight",
     worker processes (thesis Ch. 6.3.1 collect-then-apply) and the deletable
     edges unioned; small graphs stay serial.
     """
+    import os
     from ._parallel import reduce_jobs, pmap
 
     # Lightweight, picklable adjacency with pre-extracted float costs.
@@ -1520,6 +1523,11 @@ def long_edge_deletions(G: nx.Graph, weight: str = "weight",
     if (HAS_SCIPY and 128 <= len(nodes) <= max_settle
             and G.number_of_edges() >= 2 * len(nodes)):
         return _long_edge_deletions_scipy(adj, nodes, eps)
+    # On modest sparse cores the short searches cost much less than spawning
+    # and shipping a fresh copy of the adjacency to each worker every round.
+    if (jobs is None and "STEINERPY_REDUCE_JOBS" not in os.environ
+            and G.number_of_edges() <= min(3 * len(nodes), 16384)):
+        jobs = 1
     njobs = reduce_jobs() if jobs is None else jobs
     results = pmap(_long_edge_for_vertex, nodes, njobs, (adj, max_settle, eps),
                    min_items=_LONG_EDGE_PARALLEL_MIN_NODES)
@@ -1569,7 +1577,7 @@ def _pseudo_eliminate_pass(G: nx.Graph, terminals: OrderedSet, weight: str,
     criterion only becomes more conservative), with weights sorted descending
     ``w_1 >= w_2 >= ...`` and prefix sums ``W(s)``.  A non-terminal ``v`` with
     degree ``d`` and ascending incident-cost prefix sums ``C(s)`` satisfies the
-    replacement criterion iff
+    global replacement criterion iff
 
         for every s in {3, ..., min(d, |T|)}:   W(s-1) <= C(s) + eps.
 
@@ -1582,6 +1590,14 @@ def _pseudo_eliminate_pass(G: nx.Graph, terminals: OrderedSet, weight: str,
     degree <= 2 — removing ``v`` from a tree that used it at degree ``k``
     leaves ``k`` components reconnectable by ``k - 1`` ``Y``-edges (real
     terminal-terminal shortest paths) of total cost ``W(k-1) <= C(k) <= c(Δ)``.
+
+    For three positive spokes we also test the two cheapest neighbour-pair
+    links, each a direct edge or a terminal chain priced by its bottleneck.
+    Removing the star leaves three components. The cheaper chain has a
+    segment joining two of them, and the two chains together reach the third
+    at the second price. If their sum is at most the star cost, the two
+    segments reconnect the tree. They cannot both traverse the centre in
+    an optimum, since they would pay twice for a positive spoke.
 
     The test is **non-strict** (the literature form): it preserves *at least
     one* optimum, which is the soundness contract of this module.  Replacement
@@ -1629,26 +1645,35 @@ def _pseudo_eliminate_pass(G: nx.Graph, terminals: OrderedSet, weight: str,
             if W[s - 1] > csum[s] + eps:
                 ok = False
                 break
-        if not ok:
+        if not ok and (deg != 3 or csum[1] <= 0):
             continue
 
         # Classify the candidate replacement edge of every neighbour pair.
         plans = []  # (kind, u, w, new_weight)
+        links = []
         n_add = 0
         for i in range(len(nbrs)):
             for j in range(i + 1, len(nbrs)):
                 u, w = nbrs[i], nbrs[j]
                 nw = cost_to[u] + cost_to[w]
-                if _sd_bound(u, w, vor, bott) < nw - eps:
+                sd = _sd_bound(u, w, vor, bott)
+                existing = G.get_edge_data(u, w)
+                if not ok:
+                    links.append(min(sd, existing.get(weight, 1)) if existing is not None else sd)
+                if sd < nw - eps:
                     plans.append(("drop", u, w, nw))
-                elif G.has_edge(u, w):
-                    if nw < G[u][w].get(weight, float("inf")):
+                elif existing is not None:
+                    if nw < existing.get(weight, 1):
                         plans.append(("improve", u, w, nw))
                     else:
                         plans.append(("merge", u, w, nw))
                 else:
                     plans.append(("add", u, w, nw))
                     n_add += 1
+        if links:
+            x, y, _ = sorted(links)
+            if x + y > csum[3]:
+                continue
         if n_add > deg:  # growth guard (binds only for degree 4)
             continue
 

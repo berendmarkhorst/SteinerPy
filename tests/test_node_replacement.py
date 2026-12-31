@@ -83,6 +83,35 @@ def test_keeps_center_that_every_optimum_needs():
     assert _optimal_cost(R, groups) == 15
 
 
+@pytest.mark.parametrize("direct", [True, False])
+def test_local_three_spoke_test_uses_unit_edge_at_tie(direct):
+    """Distant leaves defeat the global test. The omitted cost on a-b
+    provides a unit link, and either neighbour reaches c for two more."""
+    G = nx.Graph()
+    G.add_edges_from([("v", "a"), ("v", "b"), ("v", "c")], cost=1)
+    if direct:
+        G.add_edge("a", "b")
+    for i in range(6):
+        G.add_edge("a" if i < 3 else "b", i, cost=10)
+    groups = [["c", *range(6)]]
+    reduced, tracker = preprocess_graph(G, groups, "cost", replace_nodes=True)
+    assert ("v" not in reduced) == direct
+    cost, edges = _optimal_edge_set(reduced, groups, "cost")
+    mapped = map_solution_to_original(edges, tracker, reduced)
+    assert _groups_connected(mapped, groups)
+    assert sum(G[u][w].get("cost", 1) for u, w in mapped) == cost == 63
+
+
+def test_local_three_spoke_test_uses_terminal_chain():
+    G = nx.Graph()
+    G.add_edges_from([("v", "a"), ("v", "b"), ("v", "c")], weight=1)
+    G.add_weighted_edges_from([("a", "x", 1), ("x", "b", 1), ("c", "d", 10)])
+    groups = [["a", "b", "c", "d", "x"]]
+    reduced, _ = preprocess_graph(G, groups, replace_nodes=True)
+    assert "v" not in reduced
+    assert _optimal_cost(reduced, groups) == _optimal_cost(G, groups) == 14
+
+
 def test_two_terminals_make_every_small_degree_nonterminal_eliminable():
     """|T| = 2 leaves the criterion range empty (an optimal tree is a path, so
     no node has solution degree 3), and the replacement edges reproduce the
