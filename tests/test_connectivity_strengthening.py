@@ -104,8 +104,8 @@ def test_adaptive_solve_retains_incumbent_values_and_clears_fallback(
         assert strategy.decode(*model.selection())[2] == 4
         assert model._connectivity_roots is None
         monkeypatch.setattr(model, "_optimize", original)
-        assert model.solve(model.cost, perf_counter() + 5) == ("optimal", True)
-        assert model._fallback is None
+        assert model.solve(model.cost + 1, perf_counter() + 5) == ("optimal", True)
+        assert model.objective_value() == pytest.approx(5)
     finally:
         model.close()
 
@@ -127,7 +127,6 @@ def test_adaptive_solve_respects_deadline_and_does_not_restart_finished_solves(
 
     model = SelectionModel.__new__(SelectionModel)
     model._connectivity_roots = {}
-    model._fallback = None
     clock = [100]
     calls, strengthened = [], []
     monkeypatch.setattr(selection, "perf_counter", lambda: clock[0])

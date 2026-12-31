@@ -71,6 +71,15 @@ def _highs_outcome(model: hp.HighsModel) -> Tuple[str, bool]:
     return "incomplete", True
 
 
+def _solution_value(model, solver="highs"):
+    """Read a validated incumbent once per extraction, before any re-solve."""
+    if solver == "gurobi":
+        return lambda var: var.X
+    # highspy's variableValue copies all columns even for a single variable.
+    columns = model.getSolution().col_value
+    return lambda var: columns[var.index]
+
+
 def _gurobi_outcome(model, GRB) -> Tuple[str, bool]:
     """Gurobi counterpart of :func:`_highs_outcome`."""
     if model.SolCount <= 0:
@@ -496,8 +505,7 @@ def add_directed_constraints(model: hp.HighsModel, steiner_problem: 'SteinerProb
           for a in steiner_problem.arcs}
     z = {(k, l): model.addVariable(0, 1, name=f"z[{k},{l}]") for k, l in k_indices}
 
-    for col in range(model.getNumCol()):
-        model.changeColIntegrality(col, hp.HighsVarType.kInteger)
+    model.setInteger(range(model.getNumCol()))
 
     # Constraint 1: connection between y2 and y1
     for group_id in group_indices:
@@ -780,24 +788,11 @@ def _residual_sink_set(residual, sink, eps: float) -> Set:
     return seen
 
 
-def _emit_cuts_for_terminal(group_id_k, group_id_l, t, cut_value, z_val,
-                            source_sides, csr, eps, node_cuts):
-    """Build the (k, l, cut_arcs) tuples for one terminal's min cut.
-
-    ``source_sides`` is a list of root-side node sets (index sets when ``csr`` is
-    a fast :class:`ArcCSR`, node-name sets for the networkx fallback).
-    ``node_cuts`` selects which interpretation to use.  Returns a list of tuples
-    (possibly empty when the cut is already satisfied).
-    """
-    if cut_value >= z_val - eps:
-        return []  # cut satisfied
+def _emit_cuts_for_terminal(group_id_k, group_id_l, t, arc_sets):
+    """Emit each distinct violated cut once for this terminal."""
     out = []
     seen_arc_sets: Set = set()
-    for side in source_sides:
-        if node_cuts:
-            cut_arcs = [(u, v) for (u, v) in node_cuts if u in side and v not in side]
-        else:
-            cut_arcs = csr.cut_arcs(side)
+    for cut_arcs in arc_sets:
         key = frozenset(cut_arcs)
         if key in seen_arc_sets:
             continue  # duplicate of an already-emitted cut
@@ -812,7 +807,7 @@ def _emit_cuts_for_terminal(group_id_k, group_id_l, t, cut_value, z_val,
     return out
 
 
-def _integral_cut_certificates(csr, group_id_k, indexed, capacities, support,
+def _integral_cut_certificates(csr, group_id_k, tasks, capacities, support,
                                reached, eps, back_cuts):
     """Separate integral candidates using capacity-checked reachability cuts.
 
@@ -826,7 +821,7 @@ def _integral_cut_certificates(csr, group_id_k, indexed, capacities, support,
     from scipy.sparse.csgraph import connected_components
 
     def cut(side):
-        indices = np.flatnonzero(side[csr.tails] & ~side[csr.heads])
+        indices = csr.cut_indices(side)
         value = capacities[indices].sum() / FLOW_SCALE
         return value, [csr.arcs[i] for i in indices]
 
@@ -845,7 +840,7 @@ def _integral_cut_certificates(csr, group_id_k, indexed, capacities, support,
             seen.add(key)
             cuts.append((group_id_k, group_id_l, arcs))
 
-    for i, task in indexed:
+    for task in tasks:
         group_id_l, terminal, demand = task
         certified = False
         if root_value < demand - eps:
@@ -866,7 +861,7 @@ def _integral_cut_certificates(csr, group_id_k, indexed, capacities, support,
                 emit(group_id_l, arcs)
                 certified = True
         if not certified:
-            pending.append((i, task))
+            pending.append(task)
     return cuts, pending
 
 
@@ -899,69 +894,55 @@ def _group_cuts_scipy(steiner_problem, csr, group_id_k, tasks, y2_vals,
     reached = reachable_mask(support, src_idx)
     max_nested = _nested_cut_rounds()
 
-    def _cut_arc_indices(side):
-        heads = csr.heads
-        out = csr.out_by_tail
-        return [ai for u in side for ai in out[u] if int(heads[ai]) not in side]
-
-    def _solve(idx_task):
-        i, (group_id_l, t, z_val) = idx_task
-        sink_idx = ni.get(t)
-        if sink_idx is None or sink_idx == src_idx or reached[sink_idx]:
-            return i, None
+    def _solve(task):
+        group_id_l, t, z_val = task
+        sink_idx = ni[t]
+        required = z_val - eps
         flow_value, src_side, back_side = min_cut_scipy(
-            int_csr, src_idx, sink_idx, required=z_val - eps, back_cuts=back_cuts,
+            int_csr, src_idx, sink_idx, required=required, back_cuts=back_cuts,
         )
-        if flow_value >= z_val - eps:
-            return i, None
-        sides = [src_side]
-        if back_cuts and back_side != src_side:
-            sides.append(back_side)
-        # Nested cuts (Koch & Martin 1998): saturate the arcs of the violated
-        # cut just found (capacity -> 1, "as if selected") and re-run max-flow.
-        # Capacities are only ever *raised*, so a nested min cut whose value is
-        # still below z is guaranteed violated w.r.t. the original y2 values.
-        if flow_value < z_val - eps and max_nested > 0:
+        if flow_value >= required:
+            return []
+        cut_idx = csr.cut_indices(src_side)
+        cuts = [cut_idx]
+        if back_cuts and not np.array_equal(back_side, src_side):
+            cuts.append(csr.cut_indices(back_side))
+        # Nested cuts raise capacities only, so any further violation also
+        # holds for the original values. Only the source cut is used here.
+        if max_nested:
             cap_mod = cap.copy()
-            cur_side = src_side
             for _ in range(max_nested):
-                cut_idx = _cut_arc_indices(cur_side)
-                if not cut_idx:
+                if not cut_idx.size:
                     break
                 cap_mod[cut_idx] = np.maximum(cap_mod[cut_idx], 1.0)
-                fv, s_side, _b = min_cut_scipy(
-                    csr.build_int_csr(cap_mod), src_idx, sink_idx)
-                if fv >= z_val - eps:
+                fv, side, _ = min_cut_scipy(
+                    csr.build_int_csr(cap_mod), src_idx, sink_idx,
+                    required=required, back_cuts=False,
+                )
+                if fv >= required:
                     break
-                sides.append(s_side)
-                cur_side = s_side
-        return i, (group_id_l, t, flow_value, z_val, sides)
+                cut_idx = csr.cut_indices(side)
+                cuts.append(cut_idx)
+        return _emit_cuts_for_terminal(
+            group_id_k, group_id_l, t, ([csr.arcs[i] for i in cut] for cut in cuts)
+        )
 
-    indexed = [(i, task) for i, task in enumerate(tasks)
-               if task[1] in ni and not reached[ni[task[1]]]]
+    pending = [task for task in tasks if task[1] in ni and not reached[ni[task[1]]]]
     violated = []
     values = cap - eps
-    if integral_cuts and indexed and np.all(np.abs(values - np.rint(values)) <= 1e-8):
+    if integral_cuts and pending and np.all(np.abs(values - np.rint(values)) <= 1e-8):
         capacities = np.rint(cap * FLOW_SCALE).astype(np.int64)
-        violated, indexed = _integral_cut_certificates(
-            csr, group_id_k, indexed, capacities, support, reached, eps, back_cuts,
+        violated, pending = _integral_cut_certificates(
+            csr, group_id_k, pending, capacities, support, reached, eps, back_cuts,
         )
-    if threads > 1 and len(indexed) >= _SEP_PARALLEL_MIN_TASKS:
-        with ThreadPoolExecutor(max_workers=min(threads, len(indexed))) as ex:
-            results = list(ex.map(_solve, indexed))
+    # Both paths keep task order and discard residual partitions per terminal.
+    if threads > 1 and len(pending) >= _SEP_PARALLEL_MIN_TASKS:
+        with ThreadPoolExecutor(max_workers=min(threads, len(pending))) as ex:
+            for cuts in ex.map(_solve, pending):
+                violated.extend(cuts)
     else:
-        results = [_solve(it) for it in indexed]
-
-    # Re-assemble in task order for a deterministic constraint sequence.
-    results.sort(key=lambda r: r[0])
-    for _i, payload in results:
-        if payload is None:
-            continue
-        group_id_l, t, flow_value, z_val, sides = payload
-        violated.extend(_emit_cuts_for_terminal(
-            group_id_k, group_id_l, t, flow_value, z_val, sides, csr, eps,
-            node_cuts=None,
-        ))
+        for task in pending:
+            violated.extend(_solve(task))
     return violated
 
 
@@ -995,10 +976,10 @@ def _group_cuts_nx(steiner_problem, group_id_k, tasks, y2_vals, eps, back_cuts):
         except nx.NetworkXError:
             cut_value = 0.0
             sides = [{root_k}]
-        violated.extend(_emit_cuts_for_terminal(
-            group_id_k, group_id_l, t, cut_value, z_val, sides, None, eps,
-            node_cuts=node_cuts,
-        ))
+        if cut_value < z_val - eps:
+            arc_sets = ([(u, v) for u, v in node_cuts if u in side and v not in side]
+                        for side in sides)
+            violated.extend(_emit_cuts_for_terminal(group_id_k, group_id_l, t, arc_sets))
     return violated
 
 
@@ -1247,9 +1228,8 @@ def run_model(model: hp.HighsModel, steiner_problem: 'SteinerProblem', x: hp.Hig
     # are integer, so relax them all and restore afterwards.
     lp_rounds = _lp_cut_rounds()
     if lp_rounds > 0:
-        num_col = model.getNumCol()
-        for col in range(num_col):
-            model.changeColIntegrality(col, hp.HighsVarType.kContinuous)
+        columns = range(model.getNumCol())
+        model.setContinuous(columns)
         try:
             for _ in range(lp_rounds):
                 remaining = total_tl - (time.time() - start_time)
@@ -1283,8 +1263,7 @@ def run_model(model: hp.HighsModel, steiner_problem: 'SteinerProblem', x: hp.Hig
                     )
                 logging.info(f"LP cut phase: added {added} cut(s).")
         finally:
-            for col in range(num_col):
-                model.changeColIntegrality(col, hp.HighsVarType.kInteger)
+            model.setInteger(columns)
         if reapply_start is not None:
             reapply_start()
 
@@ -1293,7 +1272,7 @@ def run_model(model: hp.HighsModel, steiner_problem: 'SteinerProblem', x: hp.Hig
     feasible_incumbent = False
     # ever_solved distinguishes "the time budget ran out before a single MIP
     # solve completed" (e.g. time_limit=0) from a real incumbent: without it,
-    # falling through to read model.variableValue()/getObjectiveValue() below
+    # falling through to read the solution or objective below
     # on a never-solved model yields a bogus all-zero "solution" rather than
     # an honest "no result" (see steinerpy#42).
     ever_solved = False
@@ -1364,7 +1343,8 @@ def run_model(model: hp.HighsModel, steiner_problem: 'SteinerProblem', x: hp.Hig
         )
         return _ret(float("inf"), runtime, float("inf"), [], "incomplete")
 
-    selected_edges = [e for e in steiner_problem.edges if model.variableValue(x[e]) > 0.5]
+    value = _solution_value(model)
+    selected_edges = [e for e in steiner_problem.edges if value(x[e]) > 0.5]
     objective = model.getObjectiveValue()
     if converged:
         gap = model.getInfo().mip_gap
@@ -1532,13 +1512,14 @@ def run_prize_collecting_model(
         return _ret(float("inf"), runtime, float("inf"), [], [], {}, status)
     
     # Extract solution
-    selected_edges = [e for e in steiner_problem.edges if model.variableValue(x[e]) > 0.5]
-    selected_nodes = [node for node in steiner_problem.nodes if model.variableValue(node_vars[node]) > 0.5]
+    value = _solution_value(model)
+    selected_edges = [e for e in steiner_problem.edges if value(x[e]) > 0.5]
+    selected_nodes = [node for node in steiner_problem.nodes if value(node_vars[node]) > 0.5]
     
     penalties = {}
     penalized_terminals = set()
     for (group_id, terminal), var in penalty_vars.items():
-        var_value = model.variableValue(var)
+        var_value = value(var)
         if var_value > 0.5:
             penalized_terminals.add((group_id, terminal))
             penalties[f"group_{group_id}_{terminal}"] = penalty_cost * var_value
@@ -1693,18 +1674,17 @@ def run_budget_model(model, steiner_problem: 'BaseSteinerProblem',
         model.optimize()
         runtime = model.Runtime
         status, has_incumbent = _gurobi_outcome(model, GRB)
-        value = lambda var: var.X
     elif solver == "highs":
         model.minimize(sum(penalty_vars.values()))
         runtime = model.getRunTime()
         status, has_incumbent = _highs_outcome(model)
-        value = model.variableValue
     else:
         raise ValueError("Unknown solver {!r}; choose 'highs' or 'gurobi'.".format(solver))
     logging.info(f"Runtime: {runtime:.2f} seconds")
     if not has_incumbent:
         return _ret(float("inf"), runtime, 0, [], {}, status)
 
+    value = _solution_value(model, solver)
     selected_edges = [e for e in steiner_problem.edges if value(x[e]) > 0.5]
 
     penalties = {}
@@ -2134,8 +2114,7 @@ def solve_sap_highs(view, time_limit: float = 300, logfile: str = "",
     root = view.roots[0]
 
     xa = {a: model.addVariable(0, 1, name=f"xa[{a}]") for a in arcs}
-    for col in range(model.getNumCol()):
-        model.changeColIntegrality(col, hp.HighsVarType.kInteger)
+    model.setInteger(range(model.getNumCol()))
 
     # Indegree <= 1 for every non-root vertex (yields an arborescence).
     for v, in_arcs in _sap_indegree_into(view).items():
@@ -2170,9 +2149,8 @@ def solve_sap_highs(view, time_limit: float = 300, logfile: str = "",
     # Phase 1 — root cuts on the LP relaxation (see _lp_cut_rounds).
     lp_rounds = _lp_cut_rounds()
     if lp_rounds > 0:
-        num_col = model.getNumCol()
-        for col in range(num_col):
-            model.changeColIntegrality(col, hp.HighsVarType.kContinuous)
+        columns = range(model.getNumCol())
+        model.setContinuous(columns)
         try:
             for _ in range(lp_rounds):
                 remaining = time_limit - (time.time() - start)
@@ -2202,8 +2180,7 @@ def solve_sap_highs(view, time_limit: float = 300, logfile: str = "",
                             1.0,
                         )
         finally:
-            for col in range(num_col):
-                model.changeColIntegrality(col, hp.HighsVarType.kInteger)
+            model.setInteger(columns)
 
     # MIP warm start from the dual-ascent primal (applied after the LP phase,
     # which would otherwise clear it).
@@ -2267,7 +2244,7 @@ def solve_sap_highs(view, time_limit: float = 300, logfile: str = "",
     runtime = time.time() - start
 
     if feasible_incumbent:
-        selected = [a for a in arcs if model.variableValue(xa[a]) > 0.5]
+        selected = [a for a in arcs if xa_vals[0, a] > 0.5]
         objective = model.getObjectiveValue()
     else:
         # The last solver values may pre-date connectivity cuts that were just
@@ -2523,7 +2500,8 @@ def run_mwcsb_model(model, steiner_problem, y1: Dict, node_vars: Dict,
             float("inf"), model.getRunTime(), float("-inf"), [], [], status
         )
 
-    selected_nodes = [v for v in steiner_problem.nodes if model.variableValue(node_vars[v]) > 0.5]
+    value = _solution_value(model)
+    selected_nodes = [v for v in steiner_problem.nodes if value(node_vars[v]) > 0.5]
     chosen = set(selected_nodes)
     # The root has no indegree constraint.  An otherwise unused arc entering it may
     # therefore be one in a degenerate optimum, even though its tail is not selected.
@@ -2532,7 +2510,7 @@ def run_mwcsb_model(model, steiner_problem, y1: Dict, node_vars: Dict,
         a
         for a in steiner_problem.arcs
         if a[0] in chosen and a[1] in chosen
-        and model.variableValue(y1[a]) > 0.5  # noqa: W503
+        and value(y1[a]) > 0.5  # noqa: W503
     ]
     selected_edges = _undirected_from_arcs(used_arcs)
     mwcs_weight = coefficients.value(nodes=selected_nodes)

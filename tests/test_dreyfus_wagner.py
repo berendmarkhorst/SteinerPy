@@ -148,8 +148,8 @@ def test_disconnected_terminals():
     assert math.isinf(cost) and edges == []
 
 
-def test_grow_csr_is_built_once(monkeypatch):
-    """Changing subsets update one virtual row instead of rebuilding CSR."""
+def test_dijkstra_searches_share_one_csr(monkeypatch):
+    """Terminal and virtual-source searches share a single graph."""
     module = importlib.import_module("steinerpy.dreyfus_wagner")
     real_csr_matrix = module.csr_matrix
     calls = []
@@ -164,7 +164,7 @@ def test_grow_csr_is_built_once(monkeypatch):
 
     assert math.isfinite(cost)
     assert _spans(edges, terminals)
-    assert len(calls) == 2  # base graph plus reusable virtual-source graph
+    assert len(calls) == 1
 
 
 def test_forward_dp_does_not_retain_predecessor_families(monkeypatch):

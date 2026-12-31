@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import random
 
 import networkx as nx
+import numpy as np
 import pytest
 
 from steinerpy import _fastgraph as fg
@@ -113,7 +114,7 @@ def test_satisfied_flow_skips_residual_traversal(monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail('Satisfied flows must not traverse residual graphs')
     monkeypatch.setattr(fg, '_sp_bfo', unexpected)
-    assert fg.min_cut_scipy(capacities, 0, 3, required=1.0) == (1.0, set(), set())
+    assert fg.min_cut_scipy(capacities, 0, 3, required=1.0) == (1.0, None, None)
 
 
 @pytest.mark.parametrize('side', [set(), {0}, {1, 2}, {0, 1, 2, 3}])
@@ -124,7 +125,20 @@ def test_cut_extraction_with_arbitrary_labels(side, scipy, monkeypatch):
     monkeypatch.setattr(fg, 'HAS_SCIPY', scipy)
     expected = {a for a in csr.arcs if csr.node_index[a[0]] in side
                 and csr.node_index[a[1]] not in side}
-    assert set(csr.cut_arcs(side)) == expected
+    mask = np.array([i in side for i in range(csr.n)])
+    assert {csr.arcs[i] for i in csr.cut_indices(mask)} == expected
+
+
+@pytest.mark.parametrize("threads", [1, 3])
+def test_fractional_cut_order_with_back_and_nested_cuts(monkeypatch, threads):
+    monkeypatch.setenv("STEINERPY_NESTED_CUTS", "1")
+    sinks = [6, 3, 5, 4]
+    problem = _problem(nx.path_graph(7, create_using=nx.DiGraph), [[0] + sinks])
+    values = {(0, a): 0.5 for a in problem.arcs}
+    cuts = mm.find_violated_cuts_from_values(problem, values, {(0, 0): 1}, threads=threads)
+    assert cuts == [
+        (0, 0, [arc]) for t in sinks for arc in [(0, 1), (t - 1, t), (1, 2)]
+    ]
 
 
 @pytest.mark.parametrize('required', [1 - EPS, 1, 1 + EPS])

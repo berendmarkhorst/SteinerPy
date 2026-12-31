@@ -25,7 +25,7 @@ class SelectionModel:
         self.solver = solver.lower()
         self.env = None
         self._connectivity_roots = None
-        self._fallback = None
+        self._snapshot = None
         if self.solver == "highs":
             self.model = mm.make_model(time_limit, logfile, threads)
         elif self.solver == "gurobi":
@@ -151,7 +151,7 @@ class SelectionModel:
         return coverage
 
     def solve(self, objective, deadline):
-        self._fallback = None
+        self._snapshot = None
         # Extra rows help hard models but regress some easy ones. Only strengthen
         # an unfinished solve with enough time left to use the stronger model.
         probe = self._connectivity_roots is not None and deadline - perf_counter() > 2
@@ -178,7 +178,7 @@ class SelectionModel:
         if fallback is not None and (
             not outcome[1] or self.objective_value() > fallback[1] + 1e-7
         ):
-            self._fallback = fallback
+            self._snapshot = fallback
             return "incomplete", True
         return outcome
 
@@ -204,11 +204,14 @@ class SelectionModel:
         return mm._gurobi_outcome(self.model, GRB)
 
     def value(self, variable):
-        if self._fallback is not None:
-            return self._fallback[0][variable.index]
-        return (
-            self.model.variableValue(variable) if self.solver == "highs" else variable.X
-        )
+        if self._snapshot is None:
+            if self.solver == "gurobi":
+                return variable.X
+            self._snapshot = (
+                self.model.getSolution().col_value,
+                self.model.getObjectiveValue(),
+            )
+        return self._snapshot[0][variable.index]
 
     def selection(self):
         return (
@@ -217,8 +220,8 @@ class SelectionModel:
         )
 
     def objective_value(self):
-        if self._fallback is not None:
-            return self._fallback[1]
+        if self._snapshot is not None:
+            return self._snapshot[1]
         return (
             self.model.getObjectiveValue()
             if self.solver == "highs"

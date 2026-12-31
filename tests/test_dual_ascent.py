@@ -648,30 +648,34 @@ def _reference_ascent(arcs, root, terminals, costs, nodes):
                 sat.add(a)
 
 
-def test_ascent_equivalence_random():
+@pytest.mark.parametrize("directed", [False, True])
+def test_ascent_equivalence_random(directed):
     """The optimized _ascent yields the SAME lower bound, reduced costs, and
-    Steiner-cut set as the naive reference across random instances and roots."""
+    Steiner-cut order as the naive reference across random instances and roots."""
     import random
     from steinerpy.dual_ascent import _ascent, _node_universe, _arc_costs
     rng = random.Random(20260620)
     for _ in range(25):
         n = rng.randint(5, 12)
-        g = nx.gnp_random_graph(n, rng.uniform(0.3, 0.7), seed=rng.randint(0, 10 ** 6))
+        g = nx.gnp_random_graph(n, rng.uniform(0.3, 0.7), seed=rng.randint(0, 10 ** 6),
+                                directed=directed)
         if g.number_of_edges() == 0:
             continue
         for a, b in g.edges:
-            g.edges[a, b]["weight"] = rng.randint(1, 15)
+            # Include zero-cost cycles and simultaneous saturations.
+            g.edges[a, b]["weight"] = rng.randint(0, 3) if directed else rng.randint(1, 15)
         terms = rng.sample(list(g.nodes), min(4, n))
-        arcs = list(g.edges()) + [(v, u) for (u, v) in g.edges()]
+        arcs = list(g.edges())
+        if not directed:
+            arcs += [(v, u) for (u, v) in g.edges()]
         costs = _arc_costs(g, arcs, "weight")
         for root in terms:
             nodes = _node_universe(arcs, terms, root)
             ga = _ascent(list(arcs), root, terms, costs, nodes)
             ref_lb, ref_c, ref_cuts = _reference_ascent(list(arcs), root, terms, costs, nodes)
-            assert ga.lower_bound == pytest.approx(ref_lb) or (
-                math.isinf(ga.lower_bound) and math.isinf(ref_lb))
-            assert ga.reduced_costs == pytest.approx(ref_c)
-            assert set(ga.cuts) == set(ref_cuts)
+            assert ga.lower_bound == ref_lb
+            assert ga.reduced_costs == ref_c
+            assert ga.cuts == ref_cuts
 
 
 # ---------------------------------------------------------------------------

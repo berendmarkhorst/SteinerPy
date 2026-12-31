@@ -8,7 +8,7 @@ from .mathematical_model import (
     build_model_gurobi, run_model_gurobi,
     build_prize_collecting_model, run_prize_collecting_model,
     build_budget_model, run_budget_model,
-    _stop_after_first_incumbent,
+    _stop_after_first_incumbent, _solution_value,
 )
 from .graph_reducer import preprocess_graph, reduction_stats, map_solution_to_original, ReductionTracker
 from ._transformations import (
@@ -2448,16 +2448,11 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
         # (x) variables, to avoid degenerate zero-weight cross-edges being included.
         # Also exclude arcs pointing INTO root nodes (roots have no parents in an arborescence).
         root_nodes_split = set(self.roots)
-        if solver == "gurobi":
-            used_arcs = [
-                (u, v) for (u, v) in self.arcs
-                if y1[(u, v)].X > 0.5 and v not in root_nodes_split
-            ]
-        else:
-            used_arcs = [
-                (u, v) for (u, v) in self.arcs
-                if model.variableValue(y1[(u, v)]) > 0.5 and v not in root_nodes_split
-            ]
+        value = _solution_value(model, solver)
+        used_arcs = [
+            (u, v) for (u, v) in self.arcs
+            if v not in root_nodes_split and value(y1[u, v]) > 0.5
+        ]
 
         # Terminal node costs are always incurred (not captured in the solver objective
         # because the path ends at t_in without traversing t_in -> t_out for non-root terminals)

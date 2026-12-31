@@ -102,9 +102,17 @@ def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight"
         tails += (ui, vi)
         heads += (vi, ui)
         costs += (c, c)
-    base_tails = np.asarray(tails, dtype=np.int32)
-    base_heads = np.asarray(heads, dtype=np.int32)
-    base_costs = np.asarray(costs, dtype=np.float64)
+    # No arc enters the virtual source, so real-terminal searches can share
+    # the same CSR even while we replace its last row for each grow step.
+    tails.extend([virtual] * n)
+    heads.extend(range(n))
+    costs.extend([np.inf] * n)
+    graph_csr = csr_matrix(
+        (np.asarray(costs, dtype=np.float64),
+         (np.asarray(tails, dtype=np.int32), np.asarray(heads, dtype=np.int32))),
+        shape=(n + 1, n + 1),
+    )
+    del tails, heads, costs
 
     t_idx = [ni[t] for t in terminals]
     root = t_idx[-1]
@@ -117,53 +125,30 @@ def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight"
     # instead of retaining two additional subset-indexed array families.
     labels = [None] * (full + 1)
 
-    graph_csr = csr_matrix((base_costs, (base_tails, base_heads)),
-                           shape=(n + 1, n + 1))
-
     # Base case: l({t}, v) = d(t, v) — one plain Dijkstra per base terminal.
     for i, ti in enumerate(base):
-        labels[1 << i] = _sp_dijkstra(
-            graph_csr, directed=True, indices=ti
-        )
+        labels[1 << i] = _sp_dijkstra(graph_csr, directed=True, indices=ti)[:n]
 
-    # Every grow step uses the same sparsity pattern: the fixed graph arcs plus
-    # one virtual-source arc to each real vertex.  Build that pattern once and
-    # replace only the virtual row's weights below.  Reconstructing a CSR from
-    # concatenated coordinate arrays for every subset is otherwise a sizeable
-    # part of the runtime (and produces short-lived arrays proportional to m).
-    virtual_heads = np.arange(n, dtype=np.int32)
-    grow_csr = csr_matrix(
-        (np.concatenate([base_costs, np.full(n, np.inf, dtype=np.float64)]),
-         (np.concatenate([base_tails, np.full(n, virtual, dtype=np.int32)]),
-          np.concatenate([base_heads, virtual_heads]))),
-        shape=(n + 1, n + 1),
-    )
-    virtual_slice = slice(grow_csr.indptr[virtual],
-                          grow_csr.indptr[virtual + 1])
-    virtual_heads = grow_csr.indices[virtual_slice]
+    # The sorted virtual row contains exactly one arc per real vertex.
+    best = graph_csr.data[graph_csr.indptr[virtual]:]
+    scratch = np.empty(n)
+
+    def grow(mask, return_predecessors=False):
+        # Enumerate nonempty subsets omitting the lowest bit, one per split.
+        rest = mask ^ (mask & -mask)
+        sub = rest
+        best.fill(np.inf)
+        while sub:
+            np.add(labels[sub], labels[mask ^ sub], out=scratch)
+            np.minimum(best, scratch, out=best)
+            sub = (sub - 1) & rest
+
+        return _sp_dijkstra(graph_csr, directed=True, indices=virtual,
+                            return_predecessors=return_predecessors)
 
     for mask in range(1, full + 1):
-        if mask & (mask - 1) == 0:
-            continue  # singleton, already done
-        low = mask & -mask
-
-        # Merge: m(S, v) = min over canonical splits S' (containing the lowest
-        # set bit, so each unordered pair is tried once) of l(S') + l(S \ S').
-        best = np.full(n + 1, np.inf)
-        sub = (mask - 1) & mask
-        while sub:
-            if sub & low:
-                cand = labels[sub] + labels[mask ^ sub]
-                upd = cand < best
-                best[upd] = cand[upd]
-            sub = (sub - 1) & mask
-
-        # Grow: l(S, v) = min_u m(S, u) + d(u, v) — a Dijkstra from a virtual
-        # source whose arc to u costs m(S, u).
-        grow_csr.data[virtual_slice] = best[virtual_heads]
-        labels[mask] = _sp_dijkstra(
-            grow_csr, directed=True, indices=virtual
-        )
+        if mask & (mask - 1):  # singletons already done
+            labels[mask] = grow(mask)[:n]
 
     total = labels[full][root]
     if not np.isfinite(total):
@@ -190,18 +175,7 @@ def dreyfus_wagner(graph, terminals: List[Hashable], weight: str = "weight"
             continue
 
         low = mask & -mask
-        best = np.full(n + 1, np.inf)
-        sub = (mask - 1) & mask
-        while sub:
-            if sub & low:
-                best = np.minimum(best, labels[sub] + labels[mask ^ sub])
-            sub = (sub - 1) & mask
-
-        grow_csr.data[virtual_slice] = best[virtual_heads]
-        _dist, pred = _sp_dijkstra(
-            grow_csr, directed=True, indices=virtual,
-            return_predecessors=True,
-        )
+        _dist, pred = grow(mask, return_predecessors=True)
         w = v
         while True:
             u = int(pred[w])

@@ -191,11 +191,8 @@ class GroupComposition:
                 raise RuntimeError(
                     "Group/node-cost solve stopped without a connectivity-valid feasible incumbent."
                 )
-            arcs = [
-                a
-                for a in view.arcs
-                if (model.variableValue(y1[a]) if solver == "highs" else y1[a].X) > 0.5
-            ]
+            value = mm._solution_value(model, solver)
+            arcs = [a for a in view.arcs if value(y1[a]) > 0.5]
             edges, nodes, cost = decode_groups(self.spec, compiled, arcs, objective)
             return NodeWeightedSolution(
                 gap=gap if status == "optimal" else math.inf,

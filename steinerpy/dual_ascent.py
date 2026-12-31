@@ -138,9 +138,9 @@ def _arc_costs(graph, arcs, weight: str) -> Dict[Arc, float]:
 # Core dual ascent (single root)
 # ---------------------------------------------------------------------------
 
-def _bfs(source, adj: Dict[Hashable, Set]) -> Set:
-    """Reachable set from *source* over adjacency *adj* (including *source*)."""
-    seen = {source}
+def _extend_reach(source, adj, seen):
+    """Follow saturated arcs from a newly reachable vertex."""
+    seen.add(source)
     stack = [source]
     while stack:
         u = stack.pop()
@@ -148,7 +148,6 @@ def _bfs(source, adj: Dict[Hashable, Set]) -> Set:
             if v not in seen:
                 seen.add(v)
                 stack.append(v)
-    return seen
 
 
 def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
@@ -159,68 +158,67 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
     on the min-cost arborescence rooted at ``root`` spanning ``terminals``.
     ``lower_bound == inf`` signals an unreachable terminal (disconnected).
 
-    This is Wong (1984); the implementation keeps the saturation graph
-    incrementally (saturated-arc adjacency in both directions, updated as arcs
-    saturate) and uses hand-rolled BFS instead of rebuilding a ``networkx``
-    graph and recomputing ``ancestors``/``descendants`` every iteration — the
-    efficient-implementation idea from Duin / Pajor et al. (Ljubic 2020, sec.
-    6).  It is exactly equivalent to the naive version (same lower bound,
-    reduced costs). Seed cuts are optional: ``cut_limit`` bounds their total
+    This is Wong (1984), maintaining root reachability and the current
+    terminal's saturated ancestors incrementally (Duin / Pajor et al.,
+    Ljubic 2020, sec. 6). Seed cuts are optional: ``cut_limit`` bounds their total
     vertex memberships; zero skips recording and None retains all cuts.
     """
     c = dict(costs)
     demand = set(terminals) - {root}
     lb = 0.0
     cuts: List[FrozenSet] = []
-    seen: Set[FrozenSet] = set()
     memberships = 0
 
-    # Arcs indexed by head (for delta_in), plus saturated-arc adjacency in both
-    # directions, maintained incrementally as arcs saturate.
     in_arcs: Dict[Hashable, List[Arc]] = {}
-    sat_succ: Dict[Hashable, Set] = {}
-    sat_pred: Dict[Hashable, Set] = {}
+    sat_succ: Dict[Hashable, List] = {}
     for a in arcs:
         in_arcs.setdefault(a[1], []).append(a)
         if c[a] <= EPS:
-            sat_succ.setdefault(a[0], set()).add(a[1])
-            sat_pred.setdefault(a[1], set()).add(a[0])
+            sat_succ.setdefault(a[0], []).append(a[1])
 
+    reach = set()
+    _extend_reach(root, sat_succ, reach)
     while True:
-        # Nodes reachable from root through saturated arcs (root included).
-        reach = _bfs(root, sat_succ)
         unconnected = demand - reach
         if not unconnected:
             return GroupAscent(root, list(terminals), c, lb, cuts)
 
-        # Wong's Steiner-cut dual: W = the set of nodes that can reach the
-        # unconnected terminal t through saturated arcs (its ancestor-closure).
-        # Since t is unconnected, root cannot reach t, so root not in W -> W is a
-        # valid Steiner cut.  No saturated arc enters W (else its tail would also
-        # reach t and be in W), so every in-cut arc has c~ > 0 and the dual
-        # increment is strictly positive, guaranteeing termination.
+        # All new saturated arcs enter W, so reach cannot grow without reaching t.
         t = min(unconnected, key=lambda n: str(n))
-        W = _bfs(t, sat_pred)
+        W = set()
+        pending = {t}
+        delta_in = []
+        while t not in reach:
+            # Scan incoming arcs only as their heads join the ancestor set.
+            while pending:
+                v = pending.pop()
+                W.add(v)
+                for a in in_arcs.get(v, ()):
+                    if a[0] in W:
+                        continue
+                    if c[a] <= EPS:
+                        pending.add(a[0])
+                    else:
+                        delta_in.append(a)
+            delta_in = [a for a in delta_in if a[0] not in W]
 
-        if cut_limit is None or memberships + len(W) <= cut_limit:
-            fw = frozenset(W)
-            if fw not in seen:
-                seen.add(fw)
-                cuts.append(fw)
-                memberships += len(fw)
+            # A permanently saturated arc will enter W, so this cut cannot recur.
+            if cut_limit is None or memberships + len(W) <= cut_limit:
+                cuts.append(frozenset(W))
+                memberships += len(W)
+            if not delta_in:
+                return GroupAscent(root, list(terminals), c, math.inf, cuts)
 
-        delta_in = [a for v in W for a in in_arcs.get(v, ()) if a[0] not in W]
-        if not delta_in:
-            # Terminal unreachable from root -> infeasible/disconnected.
-            return GroupAscent(root, list(terminals), c, math.inf, cuts)
-
-        delta = min(c[a] for a in delta_in)
-        lb += delta
-        for a in delta_in:
-            c[a] -= delta
-            if c[a] <= EPS:
-                sat_succ.setdefault(a[0], set()).add(a[1])
-                sat_pred.setdefault(a[1], set()).add(a[0])
+            delta = min(c[a] for a in delta_in)
+            lb += delta
+            for a in delta_in:
+                c[a] -= delta
+                if c[a] <= EPS:
+                    u, v = a
+                    sat_succ.setdefault(u, []).append(v)
+                    pending.add(u)
+                    if u in reach and v not in reach:
+                        _extend_reach(v, sat_succ, reach)
 
 
 def dual_ascent_arborescence(graph, arcs, root, terminals, weight="weight",

@@ -195,7 +195,8 @@ def _solve_highs(problem, cost, time_limit, logfile, threads):
             outcome, has_incumbent = mm._highs_outcome(model)
             if not has_incumbent:
                 return _no_solution(start, outcome)
-            selected = {node for node in graph if model.variableValue(y[node]) > 0.5}
+            value = mm._solution_value(model)
+            selected = {node for node in graph if value(y[node]) > 0.5}
             separators = find_node_separators(
                 graph, problem.terminal_groups[0], selected
             )
