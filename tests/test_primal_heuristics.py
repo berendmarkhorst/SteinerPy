@@ -36,6 +36,57 @@ def _random_labeled_tree(order, rng):
     return graph
 
 
+def test_sparse_kou_keeps_earliest_tied_source_and_groups_searches(monkeypatch):
+    graph = nx.Graph()
+    # Terminals 1 and 2 reach x first, but 0 is equally close via two edges.
+    # Giving x to 1 instead would include the expensive direct edge (1, 2).
+    graph.add_weighted_edges_from(
+        [(0, "a", 1), ("a", "x", 1), (1, "x", 2), (2, "x", 2), (1, 2, 4)],
+        weight="cost",
+    )
+    graph.add_edges_from((0, t) for t in range(3, 8))
+    search = nx.single_source_dijkstra
+    calls = []
+
+    def record(graph, source, **kwargs):
+        calls.append((source, kwargs["cutoff"]))
+        return search(graph, source, **kwargs)
+
+    monkeypatch.setattr(nx, "single_source_dijkstra", record)
+    tree = _bounded_kou_tree(graph, range(8), "cost")
+    assert set(tree.edges()) == set(graph.edges()) - {(1, 2)}
+    assert calls == [(0, 4)]
+
+
+@pytest.mark.skipif(
+    tuple(map(int, nx.__version__.split(".")[:2])) < (3, 5),
+    reason="Earlier NetworkX versions use different Kou tie ordering",
+)
+def test_kou_matches_networkx_order_with_ties_and_mixed_labels():
+    from networkx.algorithms.approximation import steiner_tree
+
+    for seed in range(32):
+        rng = random.Random(seed)
+        graph = nx.cycle_graph(32)
+        graph.add_edges_from(rng.sample(range(32), 2) for _ in range(60))
+        for u, v in graph.edges():
+            graph[u][v].update(cost=float(rng.randint(1, 3)), weight=rng.randint(1, 4))
+        if seed % 2:
+            graph = nx.relabel_nodes(graph, {i: str(i) for i in range(0, 32, 3)})
+        terminals = rng.sample(list(graph), rng.randint(8, 24))
+        expected = steiner_tree(graph, terminals, weight="cost", method="kou")
+        actual = _bounded_kou_tree(graph, terminals, "cost")
+        assert list(actual.edges()) == list(expected.edges())
+
+
+def test_kou_rejects_disconnected_or_unsupported_graphs():
+    graph = nx.path_graph(9)
+    assert _bounded_kou_tree(nx.MultiGraph(graph), range(8), "weight") is None
+    graph.remove_edge(7, 8)
+    assert _bounded_kou_tree(graph, range(8), "weight") is None
+    assert _bounded_kou_tree(graph, range(9), "weight") is None
+
+
 def test_kou_limits_searches_and_keeps_all_ties(monkeypatch):
     from networkx.algorithms.approximation import steiner_tree
 
@@ -59,12 +110,13 @@ def test_kou_limits_searches_and_keeps_all_ties(monkeypatch):
 
 
 @pytest.mark.parametrize("fails", [False, True])
-def test_kou_falls_back_to_unrestricted_search(monkeypatch, fails):
+@pytest.mark.parametrize("costs", [[0.7, 0.3, 0.3] + [0.2] * 6, [1] * 8 + [2**53 + 1]])
+def test_kou_falls_back_to_unrestricted_search(monkeypatch, fails, costs):
     from networkx.algorithms.approximation import steiner_tree
 
     graph = nx.path_graph(10)
     # 0.7 + (0.3 + 0.3) rounds just below (0.7 + 0.3) + 0.3.
-    for edge, cost in zip(graph.edges(), [0.7, 0.3, 0.3] + [0.2] * 6):
+    for edge, cost in zip(graph.edges(), costs):
         graph.edges[edge]["weight"] = cost
     terminals = [0, *range(3, 10)]
     expected = steiner_tree(graph, terminals, method="kou")

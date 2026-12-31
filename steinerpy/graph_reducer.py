@@ -1120,13 +1120,14 @@ def _groups_connected(G: nx.Graph, terminal_groups: List[List]) -> bool:
     return True
 
 
-def _voronoi(G: nx.Graph, terminals, weight: str):
+def _voronoi(G: nx.Graph, terminals, weight: str, *, rank=None):
     """Single multi-source Dijkstra building the terminal Voronoi diagram.
 
     Returns ``(dist, base)`` where ``dist[v]`` is the distance from ``v`` to its
     nearest terminal and ``base[v]`` is that terminal.  One Dijkstra over the
     whole graph replaces the |T| single-source Dijkstras the naive special
-    distance computation would need.
+    distance computation would need. For strictly positive costs, ``rank``
+    can select the earliest terminal among equidistant sources.
     """
     import heapq
     from itertools import count
@@ -1150,6 +1151,9 @@ def _voronoi(G: nx.Graph, terminals, weight: str):
                 dist[v] = nd
                 base[v] = base[u]
                 heapq.heappush(pq, (nd, next(ctr), v))
+            elif rank is not None and nd == dist[v] and rank[base[u]] < rank[base[v]]:
+                # Positive costs ensure every tied predecessor settles before v.
+                base[v] = base[u]
     return dist, base
 
 
