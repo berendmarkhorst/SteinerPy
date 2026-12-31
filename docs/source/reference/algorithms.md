@@ -11,6 +11,12 @@ An optional [Wong (1984)](https://doi.org/10.1007/BF02612335) dual-ascent proced
 It computes, cheaply, a lower bound, a feasible primal solution, and *reduced costs*; following [Leitner et al. (2018)](https://doi.org/10.1007/s10589-017-9966-x) the reduced costs are used to fix variables to zero (eliminate arcs/edges that cannot appear in any optimal solution) before HiGHS/Gurobi runs.
 When the bound matches the heuristic, the instance is solved without building the ILP at all.
 
+On undirected single trees with at least 12 terminals, the first ascent
+uses the model root. Up to three high-degree alternatives allow a later
+terminal to take over a growing region once a saturated path connects the
+two. This also supplies candidates and bounds to `exact=False`. The solver
+retains the strongest lower bound and cheapest feasible tree separately.
+
 ```python
 from steinerpy import Problem
 
@@ -99,6 +105,15 @@ Problem(graph, terminals=terminals, special_distance=True, long_edge=False,
 - Special Distance (bottleneck Steiner distance) test — deletes an edge `e = {v, w}` when the bottleneck distance between `v` and `w` through the *terminal distance network* is below `c(e)` (Rehfeldt & Koch, *Math. Prog. B* 197, 2023, Thm 1; surveyed in Ljubić, *Networks* 77, 2021, §4). The bound routes through the two nearest terminals of each endpoint, a strict strengthening of the classic nearest-terminal bound. Steiner tree only (automatically skipped for the multi-group forest, where terminal-hopping would be unsound).
 - Long-edge / alternative-path test — deletes an edge when a strictly cheaper detour exists in `G \ e`. Valid for both Steiner tree and forest.
 - Node replacement (pseudo-elimination) — eliminates a non-terminal of degree ≤ 4 that provably has degree ≤ 2 in at least one minimum Steiner tree (Rehfeldt & Koch 2023, Prop. 4: the criterion compares the largest terminal-MST weights against the cheapest incident edges), bridging each neighbour pair with the two-edge path cost. Replacement edges are pre-filtered by the Special Distance bound and merged into cheaper parallels, so the graph never grows. Steiner tree only.
+
+For degree three, a local test can succeed even when a distant terminal
+makes the global MST bound too expensive. Price each pair of neighbours at
+the cheaper of a direct link and its Special Distance bound. With three
+positive incident costs, the centre can be replaced when the two cheapest
+pair prices sum to at most the cost of the three spokes. Each price bounds
+one reconnection between components after removing the star. If both
+reconnections passed through the centre, they would pay for a positive
+spoke twice, contradicting optimality. Enumeration skips this test.
 
 The tests are implemented with the fast constructions used by state-of-the-art SPG solvers: a single two-label multi-source Dijkstra (terminal Voronoi diagram) plus Mehlhorn's (1988) boundary MST — `O(m + n log n)` rather than one shortest-path tree per terminal — shared by the Special Distance and replacement tests, and one bounded Dijkstra per *vertex* rather than per *edge* for the long-edge test (Rehfeldt & Koch 2023, §2.3). The degree-1/degree-2 cascades run in place off a change-driven worklist.
 
@@ -216,6 +231,35 @@ split order. The DP does not enforce `time_limit` internally.
 
 Compatible legacy terminal-leaf and rectilinear adapters can also use this
 path. General feature composition and group problems use their own formulations.
+
+## Small separators
+
+After the few-terminal test, a plain exact tree solve can eliminate vertices
+one at a time. An eliminated region records the cheapest forest for each
+way to connect its remaining boundary vertices. The algorithm keeps one
+terminal until the end. Every component must retain contact with the boundary
+until it reaches that terminal. A binary matrix of cuts lets the solver
+discard redundant partitions while preserving a cheapest completion.
+
+This path needs a connected simple undirected graph with nonnegative integer
+costs, at least 12 remaining terminals, at most 2,048 vertices and at most
+4,096 edges. It requires preprocessing and `heavy=True`. The heuristic,
+enumeration-safe mode, explicit dual-ascent solve and selected uniform node
+model keep their existing paths. `STEINERPY_DW_MAX_TERMINALS=0` disables it.
+
+The elimination order allows up to nine remaining neighbours per vertex.
+If the order fails and at most one vertex in eight is a terminal, two
+dual ascents can expose smaller separators. Each terminal grows until
+the root or a later terminal reaches it through saturated arcs. Both
+orientations of an edge must exceed the incumbent bound for the same
+root before the solver removes that edge. This pass uses a private graph
+and requires total edge cost below `2**53` for exact integer sums in doubles.
+
+The solver limits joins to two million pairs in total, checks intermediate
+table sizes, and checks elapsed time against a quarter of the solve allowance.
+These checks are cooperative. An unfinished attempt returns no partial tree.
+The requested backend receives the original reduced graph and the remaining
+time. The separator algorithm runs in Python with or without the native build.
 
 (uniform-edge-costs)=
 ## Uniform edge costs

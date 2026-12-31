@@ -64,7 +64,9 @@ For threaded exact dynamic programming and connectivity cuts, run
 `python -m pip install ./native` from a source checkout with a C++17 compiler.
 Use `get_solution(threads=4)` to give the solver and these optional kernels
 four threads. The standard installation works without the extension.
-See the [PACE measurements](benchmarks/reports/variant-profiles/threads.md).
+The portable solver can also eliminate small separators on integer-cost
+trees with many terminals. See the [reduction measurements](benchmarks/reports/variant-profiles/reductions.md)
+and [threading measurements](benchmarks/reports/variant-profiles/threads.md).
 
 ## Quick start
 

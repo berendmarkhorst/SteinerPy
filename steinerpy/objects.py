@@ -921,7 +921,29 @@ class BaseSteinerProblem:
         node_cost = uniform_cost(self) if not use_da else None
         if node_cost is not None and not prefer_node_model(self):
             node_cost = None
-        if node_cost is not None:
+        # A sparse core with many terminals can still have small separators.
+        # Respect explicit model choices and the existing DP opt-out.
+        from .dreyfus_wagner import dw_max_terminals
+        separator_edges = None
+        if (exact and not use_da and node_cost is None and type(self) is SteinerProblem
+                and self.preprocess and self.heavy_reduce and not self.enumeration_safe
+                and self._da_eligible() and len(self.terminal_groups) == 1
+                and len(self.terminal_groups[0]) >= 12 and dw_max_terminals() > 0
+                and time_limit > 0):
+            from time import monotonic
+            from ._separator_dp import separator_tree
+
+            start = monotonic()
+            separator_edges = separator_tree(
+                self.graph, self.terminal_groups[0], self.weight, start + time_limit / 4
+            )
+            runtime = monotonic() - start
+            time_limit = max(0.0, time_limit - runtime)
+        if separator_edges is not None:
+            selected_edges = separator_edges
+            objective = sum(self.graph.edges[e].get(self.weight, 1) for e in selected_edges)
+            gap, _status = 0.0, "optimal"
+        elif node_cost is not None:
             gap, runtime, objective, selected_edges, _status = solve_uniform_node(
                 self, node_cost, time_limit=time_limit, logfile=log_file,
                 solver=solver, threads=threads,

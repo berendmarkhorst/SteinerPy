@@ -35,9 +35,13 @@ for restrictions.
 | `da_reduce` | `False` | Use dual-ascent bounds to reduce an undirected graph. Requires preprocessing. |
 | `exact` (solve argument) | `True` | Search for and prove an optimum, subject to the time limit. |
 
-Small plain trees also use a few-terminal dynamic program automatically when
-applicable. Connectivity-cut acceleration is automatic on classic cut-based
-solver paths. Neither requires a setting in ordinary use.
+Plain trees with few terminals can use the Dreyfus–Wagner dynamic program
+automatically. With many terminals, an exact solve can still avoid the
+mixed integer model if the reduced graph separates into small pieces.
+This second dynamic program uses integer edge costs and runs in Python.
+It limits the amount of work and falls back to the requested solver if
+the tables grow too large. See the [separator limits](../reference/algorithms.md#small-separators).
+Set `STEINERPY_DW_MAX_TERMINALS=0` to skip both dynamic programs.
 
 ## Try dual ascent
 
@@ -70,7 +74,10 @@ when the mapped solution already meets the bound. For larger terminal sets
 on NetworkX 3.5 and later, it uses a terminal spanning tree to limit how far
 Kou's shortest-path searches need to go. For positive integral costs with
 unambiguous tie ordering, the solver can first select the terminal pairs
-on the tree and then reconstruct just those paths.
+on the tree and then reconstruct just those paths. On single undirected
+trees with at least 12 remaining terminals, the heuristic also tries
+growing regions from high-degree terminals. Preprocessing can change which
+tree the heuristic finds and how tight its bound is.
 
 For general feature composition and budget or degree constraints, `exact=False`
 stops the constrained solver after a feasible incumbent. This can leave the
@@ -107,7 +114,7 @@ Gurobi cut formulations. Graph-only heuristics do not run the exact DP.
 
 Compare thread counts in fresh processes. Some HiGHS builds keep their global
 scheduler at the first thread count used. Record timeouts, peak memory and
-solution quality alongside wall time. DP does not enforce a solver deadline
+solution quality alongside wall time. Dreyfus–Wagner does not enforce a solver deadline
 internally. Use an external timeout if the entire call must finish by a deadline.
 
 ## Enumeration and advanced settings

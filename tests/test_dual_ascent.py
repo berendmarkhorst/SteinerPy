@@ -947,7 +947,31 @@ def test_parallel_worker_respects_cut_budget(monkeypatch):
     arcs = list(graph.edges) + [(v, u) for u, v in graph.edges]
     payload = (graph, arcs, [0, 9], dict.fromkeys(arcs, 1), 'weight', False, 0)
     monkeypatch.setattr(parallel, 'get_shared', lambda: payload)
-    result, primal, upper = da_mod._ascent_primal_worker(0)
+    result, primal, upper = da_mod._ascent_primal_worker((0, False))
     assert result.cuts == []
     assert result.lower_bound == upper == 9
     assert len(primal) == 9
+
+
+def test_terminal_merging_preserves_root_bound_and_saturation(monkeypatch):
+    import steinerpy.dual_ascent as da
+
+    graph = nx.cycle_graph(18)
+    graph.add_edges_from((i, (i + 5) % 18) for i in range(18))
+    for i, edge in enumerate(graph.edges):
+        graph.edges[edge]["weight"] = (7 * i) % 13
+    terms = list(range(12))
+    problem = SteinerProblem(graph, [terms], preprocess=False)
+    upper = nx.minimum_spanning_tree(graph.subgraph(terms)).size(weight="weight")
+    root = da.dual_ascent_arborescence(graph, problem.arcs, 0, terms)
+    monkeypatch.setenv("STEINERPY_ASCENT_JOBS", "1")
+    result = dual_ascent(problem)
+    assert root.lower_bound <= result.lower_bound <= upper
+    assert result.feasible and _connected_per_group(result.primal_edges, [terms])
+    costs = da._arc_costs(graph, problem.arcs, "weight")
+    for start in terms:
+        dual = da._ascent(problem.arcs, start, terms, costs, merge_terminals=True)
+        saturated = nx.DiGraph()
+        saturated.add_edges_from(e for e, value in dual.reduced_costs.items() if not value)
+        assert set(terms) <= {start} | nx.descendants(saturated, start)
+        assert all(start not in cut and set(terms) & cut for cut in dual.cuts)

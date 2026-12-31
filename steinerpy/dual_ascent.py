@@ -162,7 +162,8 @@ def _unreached_terminals(demand, reach):
 
 
 def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
-            nodes: Optional[Set] = None, cut_limit=MAX_CUT_MEMBERSHIPS) -> GroupAscent:
+            nodes: Optional[Set] = None, cut_limit=MAX_CUT_MEMBERSHIPS,
+            *, merge_terminals=False) -> GroupAscent:
     """Wong dual ascent on a fixed arc set with the given initial arc *costs*.
 
     Returns a :class:`GroupAscent` whose ``lower_bound`` is a valid lower bound
@@ -173,6 +174,10 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
     terminal's saturated ancestors incrementally (Duin / Pajor et al.,
     Ljubic 2020, sec. 6). Seed cuts are optional: ``cut_limit`` bounds their total
     vertex memberships; zero skips recording and None retains all cuts.
+
+    With ``merge_terminals``, stop growing a cut once a later terminal has
+    a saturated path to this one. Connecting the later terminal will then
+    connect both. Each dependency points strictly forward in input order.
     """
     c = dict(costs)
     demand = set(terminals) - {root}
@@ -189,7 +194,10 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
 
     reach = set()
     _extend_reach(root, sat_succ, reach)
-    for t in _unreached_terminals(demand, reach):
+    order = dict.fromkeys(terminals) if merge_terminals else _unreached_terminals(demand, reach)
+    for t in order:
+        if merge_terminals:
+            demand.discard(t)
         # All new saturated arcs enter W, so reach cannot grow without reaching t.
         W = set()
         pending = {t}
@@ -206,6 +214,8 @@ def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
                         pending.add(a[0])
                     else:
                         delta_in.append(a)
+            if merge_terminals and not W.isdisjoint(demand):
+                break
             delta_in = [a for a in delta_in if a[0] not in W]
 
             # A permanently saturated arc will enter W, so this cut cannot recur.
@@ -250,15 +260,17 @@ def _candidate_roots(terminals, root, cap: int = MAX_ROOTS) -> List:
 _ASCENT_PARALLEL_MIN_ARCS = 4000
 
 
-def _ascent_primal_worker(r):
+def _ascent_primal_worker(task):
     """Worker: full ascent + primal from root ``r`` (reads shared payload).
 
     Shared payload is ``(graph, arcs, terminals, costs, weight, is_directed, cut_limit)``.
     Returns ``(GroupAscent, primal_edges_or_None, upper_bound)`` — all picklable.
     """
     from ._parallel import get_shared
+    r, merge_terminals = task
     graph, arcs, terminals, costs, weight, is_directed, cut_limit = get_shared()
-    ga = _ascent(arcs, r, terminals, costs, cut_limit=cut_limit)
+    ga = _ascent(arcs, r, terminals, costs, cut_limit=cut_limit,
+                 merge_terminals=merge_terminals)
     pe, ok = _primal_for_group(graph, arcs, r, terminals, ga.reduced_costs, weight, is_directed)
     ub = _edges_cost(graph, pe, weight) if ok else math.inf
     return ga, (pe if ok else None), ub
@@ -272,7 +284,7 @@ def _better_ga(ga_best, ga):
 
 def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float],
                       candidate_roots: List, weight, is_directed: bool,
-                      cut_limit=MAX_CUT_MEMBERSHIPS):
+                      cut_limit=MAX_CUT_MEMBERSHIPS, *, merge_alternates=False):
     """Multi-root / multi-start dual ascent for one group on initial *costs*.
 
     Runs :func:`_ascent` from each candidate root and, for each, builds the
@@ -293,11 +305,12 @@ def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float]
     """
     from ._parallel import ascent_jobs
 
+    tasks = [(r, merge_alternates and i > 0) for i, r in enumerate(candidate_roots)]
     jobs = ascent_jobs()
     if jobs > 1 and len(candidate_roots) >= 3 and len(arcs) >= _ASCENT_PARALLEL_MIN_ARCS:
         from ._parallel import pmap
         shared = (graph, arcs, terminals, costs, weight, is_directed, cut_limit)
-        results = pmap(_ascent_primal_worker, candidate_roots, jobs, shared,
+        results = pmap(_ascent_primal_worker, tasks, jobs, shared,
                        min_items=3)
         ga_best: Optional[GroupAscent] = None
         best_primal, best_ub = None, math.inf
@@ -313,8 +326,9 @@ def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float]
     arrays = None
     if HAS_SCIPY and len(candidate_roots) > 1:
         arrays = _primal_arrays(graph, arcs, candidate_roots[0], terminals, weight)
-    for r in candidate_roots:
-        ga = _ascent(arcs, r, terminals, costs, cut_limit=cut_limit)
+    for r, merge_terminals in tasks:
+        ga = _ascent(arcs, r, terminals, costs, cut_limit=cut_limit,
+                     merge_terminals=merge_terminals)
         if _better_ga(ga_best, ga):
             ga_best = ga
         pe, ok = _primal_for_group(graph, arcs, r, terminals, ga.reduced_costs,
@@ -625,8 +639,18 @@ def dual_ascent(steiner_problem, weight: Optional[str] = None,
         costs = _arc_costs(graph, arcs, weight)
         # Directed arborescences have a fixed root; undirected trees may try
         # several roots and keep the tightest lower bound and primal upper bound.
-        cand = [root] if is_directed else _candidate_roots(terminals, root)
-        ga, primal, ub = _multi_root_group(graph, arcs, terminals, costs, cand, weight, is_directed, cut_limit)
+        # Preserve the model-root bound. On larger trees try three high-degree
+        # roots with terminal merging instead of seven similar growth orders.
+        merge = not is_directed and len(terminals) >= 12
+        if merge:
+            others = dict.fromkeys(t for t in terminals if t != root)
+            cand = [root] + sorted(others, key=graph.degree, reverse=True)[:3]
+        else:
+            cand = [root] if is_directed else _candidate_roots(terminals, root)
+        ga, primal, ub = _multi_root_group(
+            graph, arcs, terminals, costs, cand, weight, is_directed, cut_limit,
+            merge_alternates=merge,
+        )
         feasible = primal is not None and not math.isinf(ga.lower_bound) and not math.isinf(ub)
         if not feasible:
             primal, ub = [], math.inf
