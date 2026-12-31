@@ -29,7 +29,7 @@ for restrictions.
 |---|---|---|
 | `preprocess` | `True` for undirected tree/forest | Reduce the graph before solving. |
 | `heavy` | `True` | Enable additional reductions when applicable. Requires preprocessing. |
-| `dp_aware` | Automatic on large plain trees | Stop heavy tests once the reduced tree fits the exact dynamic program. Use `False` to retain all requested tests. |
+| `dp_aware` | Automatic on plain trees with at least 1,500 nodes or edges | Stop heavy tests when the graph fits the few-terminal DP or has cheap small separators. Use `False` to retain all requested tests. |
 | `contract_zero_cost` | `False` | Experimentally contract zero-cost components of a plain single-tree problem, or aggregate their prizes on the classic undirected PCST transform/heuristic path. |
 | `dual_ascent` | `False` | Compute a lower bound and candidate solution before the exact solve. |
 | `da_reduce` | `False` | Use dual-ascent bounds to reduce an undirected graph. Requires preprocessing. |
@@ -76,8 +76,9 @@ Kou's shortest-path searches need to go. For positive integral costs with
 unambiguous tie ordering, the solver can first select the terminal pairs
 on the tree and then reconstruct just those paths. On single undirected
 trees with at least 12 remaining terminals, the heuristic also tries
-growing regions from high-degree terminals. Preprocessing can change which
-tree the heuristic finds and how tight its bound is.
+growing regions from high-degree terminals. A bounded separator DP can
+improve the candidate or prove the optimum on a narrow graph. Preprocessing
+can change which tree the heuristic finds and how tight its bound is.
 
 For general feature composition and budget or degree constraints, `exact=False`
 stops the constrained solver after a feasible incumbent. This can leave the
@@ -100,7 +101,8 @@ solution = Problem(graph, terminals=terminals).get_solution(threads=4)
 
 The extension shares the label table among workers on eligible exact trees.
 It can also check several connectivity demands in parallel on the HiGHS and
-Gurobi cut formulations. Graph-only heuristics do not run the exact DP.
+Gurobi cut formulations, and it accelerates long-edge reductions during
+construction.
 
 - `threads` takes precedence over `STEINERPY_THREADS`. Native DP uses at most
   eight threads, defaults to at most four, and runs small tables serially.
@@ -108,8 +110,10 @@ Gurobi cut formulations. Graph-only heuristics do not run the exact DP.
   batches use up to eight workers from the specified solver budget. Without
   a budget or without the extension, separation defaults to one. For example,
   `STEINERPY_SEP_THREADS=4` with `threads=1` isolates the effect of separation.
-- Reduction and dual-ascent process pools have separate controls. For many
-  simultaneous solves, start with `STEINERPY_REDUCE_JOBS=1` and
+- `STEINERPY_REDUCE_JOBS` controls long-edge searches during construction.
+  The extension shares the graph across up to eight threads. By default
+  it uses one below 1,500 vertices. The portable path can use processes.
+  For many simultaneous solves, start with `STEINERPY_REDUCE_JOBS=1` and
   `STEINERPY_ASCENT_JOBS=1` to avoid oversubscribing the host.
 
 Compare thread counts in fresh processes. Some HiGHS builds keep their global

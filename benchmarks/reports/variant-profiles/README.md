@@ -6,6 +6,8 @@ The [threading study](threads.md) compares optional native kernels, the
 portable solver and historical SCIP-Jack measurements on PACE inputs.
 The [reduction study](reductions.md) measures stronger node replacement,
 dual bounds and exact vertex elimination on graphs with many terminals.
+The [scheduling study](scheduling.md) measures earlier DP dispatch, threaded
+reductions, stronger formulations and a same-host SCIP-Jack comparison.
 
 The largest end-to-end gain came from batching work at the Python–HiGHS boundary.
 On a 1,001-node star, a node-weighted solve fell from 1.13 s to 180 ms.

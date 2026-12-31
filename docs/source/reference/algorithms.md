@@ -51,8 +51,11 @@ HiGHS uses them in its integer cut loop. When LP separation runs, it retains
 minimum cuts even at integral relaxations.
 
 On plain directed Steiner problems with at least 256 distinct non-root
-terminals, Gurobi skips optional cuts at LP nodes. In local runs, computing
-hundreds of maximum flows per node cost more than the cuts saved in search.
+terminals, Gurobi uses one binary variable per arc. A single rooted
+arborescence can use that variable for edge cost, direction and group
+connectivity. The returned `x`, `y1` and `y2` dictionaries reference the
+same variables in this case. Gurobi skips optional cuts at LP nodes. In local
+runs, computing hundreds of maximum flows per node cost more than the cuts saved in search.
 Gurobi still checks every integer candidate. If the violated cuts together
 contain more than four times the graph's arc count, it submits cuts of at most
 32 arcs to limit memory use. If all are larger, it submits the smallest to
@@ -122,8 +125,10 @@ using `O(|T| log |T|)` storage and construction time rather than a quadratic
 table. Each lookup takes `O(log |T|)` time; previously computed pairs are not
 cached, so memory does not grow quadratically as more pairs are queried.
 
-Long-edge reduction uses SciPy's compiled bounded Dijkstra on denser graphs
-with at least 128 nodes and average degree at least four, provided the node
+The optional native extension runs bounded Dijkstra searches in parallel
+on graphs with at least 128 vertices, preserving the per-source settlement
+limit and breaking ties by insertion order. The portable solver uses SciPy
+on graphs with at least 128 nodes and average degree at least four, provided the node
 search cap covers the whole graph. Small/sparse graphs and searches where the
 cap could bind retain the Python implementation and its existing work limit.
 
@@ -134,22 +139,25 @@ It composes with `da_reduce=True` and `dual_ascent=True`:
 Problem(graph, terminals=terminals, da_reduce=True, dual_ascent=True)
 ```
 
-`dp_aware=True` stops heavy deletion and replacement rounds once structural
-and terminal reductions reach the few-terminal DP limits.
+`dp_aware=True` checks the few-terminal DP limits before each round of
+Voronoi searches and again after terminal contractions. It stops expensive
+deletions and replacements as soon as the graph fits.
 
 ```python
 Problem(graph, terminals=terminals, dp_aware=True).get_solution()
 ```
 
-Plain undirected single-tree inputs with at least 1,500 nodes use this policy
+Plain undirected single-tree inputs with at least 1,500 nodes or edges use this policy
 automatically unless the caller configures heavy tests or terminal contraction.
-It requires SciPy and the same size guards as solve dispatch.
-It is inactive for enumeration-safe preprocessing and budget/degree/hop
-modifiers. It can leave a larger graph, and does not force the later solve to
-use DP: heuristic mode, an environment change disabling DP, or an infeasible
-DP result retain their existing solve paths. Explicit heavy-test flags still
-select which tests run when the early-stop condition is not met;
-`dp_aware=False` retains the full requested reduction stack. Explicit
+The few-terminal check requires SciPy. After two rounds, if the last round
+removed less than a fifth of the combined node and edge count, the solver
+also checks for small separators on cores of at least 128 vertices and
+12 terminals. It stops when the sum of `3**width` over the elimination
+order is at most 100,000. This estimates table sizes. Solve dispatch still
+checks the actual work and memory limits.
+
+Enumeration-safe preprocessing and budget, degree or hop constraints disable
+this scheduling. `dp_aware=False` retains all requested reduction rounds. Explicit
 `da_reduce=True` still runs its separate dual-ascent reduction afterwards.
 
 ## Terminal contraction
@@ -243,8 +251,8 @@ discard redundant partitions while preserving a cheapest completion.
 
 This path needs a connected simple undirected graph with nonnegative integer
 costs, at least 12 remaining terminals, at most 2,048 vertices and at most
-4,096 edges. It requires preprocessing and `heavy=True`. The heuristic,
-enumeration-safe mode, explicit dual-ascent solve and selected uniform node
+4,096 edges. It requires preprocessing and `heavy=True`. Enumeration-safe
+mode, the explicit dual-ascent solve and the selected uniform node
 model keep their existing paths. `STEINERPY_DW_MAX_TERMINALS=0` disables it.
 
 The elimination order allows up to nine remaining neighbours per vertex.
@@ -254,12 +262,30 @@ the root or a later terminal reaches it through saturated arcs. Both
 orientations of an edge must exceed the incumbent bound for the same
 root before the solver removes that edge. This pass uses a private graph
 and requires total edge cost below `2**53` for exact integer sums in doubles.
+The solver can first improve the incumbent by optimizing over edges on
+zero-reduced-cost walks from the root to terminals. A tree from that
+restricted graph supplies an upper bound only.
+
+In heuristic mode, a trial on the full reduced graph uses at most 100,000
+state pairs when estimated table sizes sum to at most 30,000. Completion
+proves optimality and saves the shortest-path searches on the original
+graph. For larger estimates the solver can try the restricted graph with
+the same pair cap. The dual lower bound still determines the gap.
 
 The solver limits joins to two million pairs in total, checks intermediate
 table sizes, and checks elapsed time against a quarter of the solve allowance.
 These checks are cooperative. An unfinished attempt returns no partial tree.
 The requested backend receives the original reduced graph and the remaining
 time. The separator algorithm runs in Python with or without the native build.
+
+For connected graphs with 2,049–8,192 vertices, up to 32,768 edges and
+12–256 terminals, the default exact path can prepare an incumbent before
+the root LP when the solve allowance is at least five seconds. It runs dual
+ascent without storing cuts and lifts a terminal MST using the predecessor
+paths in the Voronoi regions. Both backends receive the start and the
+remaining solve time. If search stops early, the better feasible tree
+survives with a gap computed from the independent dual bound. Setting
+`STEINERPY_DW_MAX_TERMINALS=0` also skips this automatic exact start.
 
 (uniform-edge-costs)=
 ## Uniform edge costs
