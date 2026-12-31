@@ -159,9 +159,14 @@ class FeatureComposition:
             len(self.spec.groups) if self.spec.groups else sum(map(len, self.demands))
         )
 
-    def configure(self, model):
+    def configure(self, model, *, exact=True):
         spec = self.spec
         coverage = []
+        # A stronger relaxation can give a more expensive first incumbent.
+        strengthen = exact and not self.optional and not spec.graph.is_directed()
+        # Two or more mandatory terminal flows can benefit from a shared orientation.
+        if strengthen and len(self.roots) == 1 and len(self.demands[0]) >= 3:
+            model.orient_tree(self.roots[0])
         for root, group in zip(self.roots, self.demands):
             model.add(model.nodes[root] == 1)
             for terminal in group:
@@ -177,7 +182,11 @@ class FeatureComposition:
             if self.choice_root is not None:
                 group_roots = {self.choice_root: 1}
             else:
-                group_roots = {n: model.variable(binary=True) for n in model.nodes}
+                candidates = model.nodes
+                if strengthen and spec.groups:
+                    # The group component can be rooted at any covered member.
+                    candidates = min(spec.groups, key=len)
+                group_roots = {n: model.variable(binary=True) for n in candidates}
                 if spec.groups:
                     model.add(model.sum(group_roots.values()) == 1)
                 else:
@@ -241,7 +250,7 @@ class FeatureComposition:
             if not exact:
                 from .mathematical_model import _stop_after_first_incumbent
                 _stop_after_first_incumbent(model.model, model.solver)
-            coverage = self.configure(model)
+            coverage = self.configure(model, exact=exact)
             result, gap, runtime = solve_selection(
                 model, coverage if self.coverage_mode else [], self.decode, time_limit,
                 exact=exact,

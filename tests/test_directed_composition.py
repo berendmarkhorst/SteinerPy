@@ -249,6 +249,18 @@ def test_zero_cost_original_arcs_count_but_paid_root_and_group_sinks_do_not(solv
     assert set(result.edges) == {(0, 1), (1, 2)}
 
 
+def test_split_graph_omits_dead_ends_and_unreachable_group_choices(solver):
+    graph = nx.DiGraph([(0, 1), (1, 2), (0, 3), (3, 4), (5, 2), (2, 6)])
+    problem = Problem(
+        graph, root=0, groups=[[2, 5, 6]], node_costs={1: 2}, hop_limit=2
+    )
+    compiled = composition.compile_groups(problem._spec)
+    assert set(compiled.node_arcs.values()) == {0, 1, 2}
+    solution = problem.get_solution(solver=solver)
+    assert solution.objective == 4 and solution.gap == 0
+    assert set(solution.edges) == {(0, 1), (1, 2)}
+
+
 def test_decoder_rejects_wrong_original_root_and_unpaid_budget_root():
     problem = Problem(nx.DiGraph([(0, 1), (1, 0)]), root=0, groups=[[1]], node_costs={})
     spec = problem.implementation.spec

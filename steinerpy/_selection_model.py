@@ -25,6 +25,7 @@ class SelectionModel:
         self.solver = solver.lower()
         self.env = None
         self._connectivity_roots = None
+        self._oriented = False
         self._snapshot = None
         if self.solver == "highs":
             self.model = mm.make_model(time_limit, logfile, threads)
@@ -112,7 +113,13 @@ class SelectionModel:
         for r, active in roots.items():
             self.add(supplies[r] <= size * active)
         self.flow(supplies, self.nodes, capacity=size)
-        self._connectivity_roots = roots
+        if not self._oriented:
+            self._connectivity_roots = roots
+
+    def orient_tree(self, root):
+        # All demands can share a spanning tree directed away from a single root.
+        self.arcs = self._parent_arcs({root: 1})
+        self._oriented = True
 
     def strengthen_connectivity(self):
         # A reachable selection contains a forest rooted at the active roots.
@@ -121,6 +128,9 @@ class SelectionModel:
         if roots is None:
             return
         self._connectivity_roots = None
+        self._parent_arcs(roots)
+
+    def _parent_arcs(self, roots):
         parents = {a: self.variable() for a in self.arcs}
         for (u, v), edge in self.edges.items():
             used = parents[u, v]
@@ -132,6 +142,7 @@ class SelectionModel:
                 self.sum(parents[a] for a in self.incoming.get(n, ()))
                 == selected - roots.get(n, 0)
             )
+        return parents
 
     def choices(self, groups, roots, optional):
         coverage = []

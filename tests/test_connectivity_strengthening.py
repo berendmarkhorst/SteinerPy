@@ -29,6 +29,34 @@ def test_triangle_relaxation_requires_two_edges():
         model.close()
 
 
+@pytest.mark.parametrize("exact, bound", [(True, 4), (False, 3.5)])
+def test_terminal_flows_share_parent_directions_in_exact_mode(exact, bound):
+    # Independent directions and parent counts alone permit an LP cost of 3.5.
+    graph = nx.Graph([(0, 2), (0, 5), (1, 2), (1, 3), (2, 3), (3, 4), (4, 5)])
+    problem = Problem(graph, terminals=[0, 1, 4], node_costs={}, node_budget=0)
+    model = SelectionModel(problem._spec, "highs", 5, "", None)
+    try:
+        problem.implementation.configure(model, exact=exact)
+        model.strengthen_connectivity()
+        model.model.setOptionValue("solve_relaxation", True)
+        model.model.minimize(model.cost)
+        assert model.objective_value() == pytest.approx(bound)
+    finally:
+        model.close()
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_directed_groups_can_require_a_root_outside_smallest_group(directed, solver):
+    graph = nx.DiGraph([(0, 1), (0, 2), (3, 4), (5, 6)])
+    if not directed:
+        graph = graph.to_undirected()
+    problem = Problem(
+        graph, terminals=[[3, 4], [5, 6]], groups=[[1], [2, 4]], node_costs={}
+    )
+    solution = problem.get_solution(solver=solver)
+    assert solution.objective == 4 and solution.gap == 0
+
+
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize(
     "scenario", ["cycle", "forest", "groups-forest", "optional-root", "empty"]
@@ -40,7 +68,7 @@ def test_feasible_original_selections_survive_including_cycles_and_separate_root
     graph.add_edges_from([(0, 1), (1, 2), (2, 0), (2, 3), (4, 5)])
     options = dict(node_costs={n: 0 for n in graph}, preprocess=True)
     if scenario == "cycle":
-        options.update(terminals=[0, 3], root=0, node_prizes={1: 2}, hop_limit=5)
+        options.update(terminals=[0, 2, 3], root=0, node_prizes={1: 2}, hop_limit=5)
         edges = [(0, 1), (1, 2), (2, 0), (2, 3)]
         nodes = [0, 1, 2, 3]
     elif scenario in {"forest", "groups-forest"}:

@@ -28,26 +28,41 @@ def compile_groups(spec):
     connectors cannot create original-space shortcuts. Every path to a group
     sink leaves a member's output node, so its node-cost arc must be traversed.
     """
-    split_nodes = split_node_costs(spec.graph, spec.node_costs, spec.weight)
-    graph = split_nodes.graph
+    original = spec.graph
     mandatory = [t for group in spec.terminal_groups for t in group]
-    if spec.graph.is_directed() and spec.root not in mandatory:
+    if original.is_directed() and spec.root not in mandatory:
         mandatory.append(spec.root)
     groups = list(spec.groups) + [(t,) for t in mandatory]
     required = groups if spec.budget is None else [(t,) for t in mandatory]
-    if spec.graph.is_directed():
-        feasible_nodes = nx.descendants(spec.graph, spec.root) | {spec.root}
+    if original.is_directed():
+        feasible_nodes = set(
+            nx.single_source_shortest_path_length(
+                original, spec.root, cutoff=spec.hop_limit
+            )
+        )
         if any(feasible_nodes.isdisjoint(group) for group in required):
             feasible_nodes = set()
     else:
         feasible_nodes = set()
-        for component in nx.connected_components(spec.graph):
+        for component in nx.connected_components(original):
             if all(component.intersection(group) for group in required):
                 feasible_nodes.update(component)
     if not feasible_nodes:
         raise RuntimeError(
             "Group/node-cost instance is infeasible: groups cannot be connected."
         )
+    if original.is_directed() and spec.budget is None:
+        # A nonnegative optimum needs only paths from the root to required members.
+        targets = {v for group in groups for v in group if v in feasible_nodes}
+        layers = nx.bfs_layers(original.reverse(copy=False), targets)
+        feasible_nodes.intersection_update(v for layer in layers for v in layer)
+        if len(feasible_nodes) < len(original):
+            original = original.subgraph(feasible_nodes)
+            groups = [
+                tuple(v for v in group if v in feasible_nodes) for group in groups
+            ]
+    split_nodes = split_node_costs(original, spec.node_costs, spec.weight)
+    graph = split_nodes.graph
     root = len(graph)
     graph.add_node(root)
     root_choices = (
@@ -59,11 +74,11 @@ def compile_groups(spec):
             else {node for group in spec.groups for node in group}
         )
     )
-    if spec.graph.is_directed():
+    if original.is_directed():
         root_choices = {spec.root}
     source_arcs = [
         (root, split_nodes.split[node][0])
-        for node in spec.graph
+        for node in original
         if node in root_choices and node in feasible_nodes
     ]
     for arc in source_arcs:
@@ -94,7 +109,7 @@ def make_view(spec, compiled):
         max_degree=spec.max_degree,
     )
     view._hop_arcs = tuple(compiled.edge_arcs)
-    view._degree_arc_groups = {node: [] for node in spec.graph}
+    view._degree_arc_groups = {node: [] for node in compiled.node_arcs.values()}
     for arc, (u, v) in compiled.edge_arcs.items():
         view._degree_arc_groups[u].append(arc)
         view._degree_arc_groups[v].append(arc)
