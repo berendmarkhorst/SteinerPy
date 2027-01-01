@@ -28,26 +28,41 @@ def compile_groups(spec):
     connectors cannot create original-space shortcuts. Every path to a group
     sink leaves a member's output node, so its node-cost arc must be traversed.
     """
-    split_nodes = split_node_costs(spec.graph, spec.node_costs, spec.weight)
-    graph = split_nodes.graph
+    original = spec.graph
     mandatory = [t for group in spec.terminal_groups for t in group]
-    if spec.graph.is_directed() and spec.root not in mandatory:
+    if original.is_directed() and spec.root not in mandatory:
         mandatory.append(spec.root)
     groups = list(spec.groups) + [(t,) for t in mandatory]
     required = groups if spec.budget is None else [(t,) for t in mandatory]
-    if spec.graph.is_directed():
-        feasible_nodes = nx.descendants(spec.graph, spec.root) | {spec.root}
+    if original.is_directed():
+        feasible_nodes = set(
+            nx.single_source_shortest_path_length(
+                original, spec.root, cutoff=spec.hop_limit
+            )
+        )
         if any(feasible_nodes.isdisjoint(group) for group in required):
             feasible_nodes = set()
     else:
         feasible_nodes = set()
-        for component in nx.connected_components(spec.graph):
+        for component in nx.connected_components(original):
             if all(component.intersection(group) for group in required):
                 feasible_nodes.update(component)
     if not feasible_nodes:
         raise RuntimeError(
             "Group/node-cost instance is infeasible: groups cannot be connected."
         )
+    if original.is_directed() and spec.budget is None:
+        # A nonnegative optimum needs only paths from the root to required members.
+        targets = {v for group in groups for v in group if v in feasible_nodes}
+        layers = nx.bfs_layers(original.reverse(copy=False), targets)
+        feasible_nodes.intersection_update(v for layer in layers for v in layer)
+        if len(feasible_nodes) < len(original):
+            original = original.subgraph(feasible_nodes)
+            groups = [
+                tuple(v for v in group if v in feasible_nodes) for group in groups
+            ]
+    split_nodes = split_node_costs(original, spec.node_costs, spec.weight)
+    graph = split_nodes.graph
     root = len(graph)
     graph.add_node(root)
     root_choices = (
@@ -59,11 +74,11 @@ def compile_groups(spec):
             else {node for group in spec.groups for node in group}
         )
     )
-    if spec.graph.is_directed():
+    if original.is_directed():
         root_choices = {spec.root}
     source_arcs = [
         (root, split_nodes.split[node][0])
-        for node in spec.graph
+        for node in original
         if node in root_choices and node in feasible_nodes
     ]
     for arc in source_arcs:
@@ -94,20 +109,35 @@ def make_view(spec, compiled):
         max_degree=spec.max_degree,
     )
     view._hop_arcs = tuple(compiled.edge_arcs)
-    view._degree_arc_groups = {node: [] for node in spec.graph}
+    view._degree_arc_groups = {node: [] for node in compiled.node_arcs.values()}
     for arc, (u, v) in compiled.edge_arcs.items():
         view._degree_arc_groups[u].append(arc)
         view._degree_arc_groups[v].append(arc)
     return view
 
 
-def decode_groups(spec, compiled, selected_arcs, objective, *, require_all_groups=True):
+def decode_groups(
+    spec,
+    compiled,
+    selected_arcs,
+    objective,
+    *,
+    require_all_groups=True,
+    incomplete=False,
+):
     """Map and independently validate a candidate in the original graph."""
     selected = nx.DiGraph()
     selected.add_node(compiled.root)
     selected.add_edges_from(selected_arcs)
     reachable = nx.descendants(selected, compiled.root) | {compiled.root}
-    used = {(u, v) for u, v in selected.edges if u in reachable}
+    used = set()
+    discarded_cost = 0
+    for arc in selected.edges:
+        if arc[0] in reachable:
+            used.add(arc)
+        elif incomplete:
+            # An unproven incumbent can pay for disconnected cycles.
+            discarded_cost += compiled.graph.edges[arc][spec.weight]
     if sum(arc in used for arc in compiled.source_arcs) != 1:
         raise RuntimeError(
             "Composed solution does not select exactly one original root."
@@ -142,7 +172,7 @@ def decode_groups(spec, compiled, selected_arcs, objective, *, require_all_group
         raise RuntimeError("Composed solution omits mandatory terminals.")
     cost = replace(spec, budget=None).objective(None).value(edges, nodes)
     if objective is not None and not math.isclose(
-        cost, objective, rel_tol=1e-7, abs_tol=1e-7
+        cost + discarded_cost, objective, rel_tol=1e-7, abs_tol=1e-7
     ):
         raise RuntimeError("Composed solution objective does not match original costs.")
     return edges, nodes, cost
@@ -191,12 +221,11 @@ class GroupComposition:
                 raise RuntimeError(
                     "Group/node-cost solve stopped without a connectivity-valid feasible incumbent."
                 )
-            arcs = [
-                a
-                for a in view.arcs
-                if (model.variableValue(y1[a]) if solver == "highs" else y1[a].X) > 0.5
-            ]
-            edges, nodes, cost = decode_groups(self.spec, compiled, arcs, objective)
+            value = mm._solution_value(model, solver)
+            arcs = [a for a in view.arcs if value(y1[a]) > 0.5]
+            edges, nodes, cost = decode_groups(
+                self.spec, compiled, arcs, objective, incomplete=status == "incomplete"
+            )
             return NodeWeightedSolution(
                 gap=gap if status == "optimal" else math.inf,
                 runtime=runtime,

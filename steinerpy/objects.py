@@ -8,7 +8,7 @@ from .mathematical_model import (
     build_model_gurobi, run_model_gurobi,
     build_prize_collecting_model, run_prize_collecting_model,
     build_budget_model, run_budget_model,
-    _stop_after_first_incumbent,
+    _stop_after_first_incumbent, _solution_value, _groups_reachable,
 )
 from .graph_reducer import preprocess_graph, reduction_stats, map_solution_to_original, ReductionTracker
 from ._transformations import (
@@ -165,6 +165,15 @@ class BaseSteinerProblem:
                     )
             _heavy_ok = (kwargs.get('budget') is None and kwargs.get('max_degree') is None
                          and kwargs.get('hop_limit') is None)
+            # Dense inputs can spend more on reductions than the DP itself.
+            # Explicit reduction settings take precedence.
+            from .graph_reducer import _LONG_EDGE_PARALLEL_MIN_NODES
+            auto_dp = (
+                type(self) is SteinerProblem
+                and max(len(graph), graph.number_of_edges()) >= _LONG_EDGE_PARALLEL_MIN_NODES
+                and not kwargs.keys() & {"heavy", "special_distance", "long_edge",
+                                         "replace_nodes", "bound_based", "contract_terminals"}
+            )
             self.graph, self.reduction_tracker = preprocess_graph(
                 graph, terminal_groups, weight,
                 special_distance=bool(sd_opt) and _heavy_ok,
@@ -173,7 +182,7 @@ class BaseSteinerProblem:
                 contract=bool(ct_opt) and _heavy_ok,
                 bound_based=bool(bb_opt) and _heavy_ok,
                 enumeration_safe=self.enumeration_safe,
-                dp_aware=bool(kwargs.get('dp_aware', False)) and _heavy_ok,
+                dp_aware=bool(kwargs.get('dp_aware', auto_dp)) and _heavy_ok,
                 # Experimental zero quotient is limited to the classic path.
                 contract_zero_cost=(kwargs.get('contract_zero_cost', False)
                                     and _heavy_ok and type(self) is SteinerProblem),
@@ -260,19 +269,7 @@ class BaseSteinerProblem:
 
     def _connects_terminal_groups(self, edges: List[Tuple]) -> bool:
         """Independently validate the public connectivity contract."""
-        graph_type = nx.DiGraph if isinstance(self.graph, nx.DiGraph) else nx.Graph
-        selected = graph_type()
-        selected.add_nodes_from(self.nodes)
-        selected.add_edges_from(edges)
-        for group in self.terminal_groups:
-            terminals = list(dict.fromkeys(group))
-            if len(terminals) <= 1:
-                continue
-            root = terminals[0]
-            if any(not nx.has_path(selected, root, terminal)
-                   for terminal in terminals[1:]):
-                return False
-        return True
+        return _groups_reachable(self, edges)
 
     def _dw_eligible(self) -> bool:
         """Whether the Dreyfus–Wagner dynamic program can solve this instance.
@@ -281,7 +278,8 @@ class BaseSteinerProblem:
         no budget/degree/hop modifier.  It is exponential in the terminal count
         so it is only auto-selected for at most
         :func:`~steinerpy.dreyfus_wagner.dw_max_terminals` terminals (default
-        11, ``STEINERPY_DW_MAX_TERMINALS`` overrides, ``0`` disables), with a
+        11, or 12–16 with the native extension, ``STEINERPY_DW_MAX_TERMINALS``
+        overrides, ``0`` disables), with a
         memory guard on ``2^(k-1)`` label arrays of length ``n``.
         """
         if isinstance(self.graph, nx.DiGraph):
@@ -362,18 +360,27 @@ class BaseSteinerProblem:
         """Classic shortest-path-heuristic trees as extra primal candidates.
 
         Returns the edge lists of the Kou et al. (1981) and Mehlhorn (1988)
-        2-approximations (via :func:`networkx.algorithms.approximation.steiner_tree`)
-        on *graph*. Used only for the single-group undirected heuristic portfolio;
-        failures (disconnected graph, missing terminal) are skipped.
+        2-approximations on *graph*. Used only for the single-group undirected
+        heuristic portfolio. Disconnected graphs or missing terminals are skipped.
         """
         from networkx.algorithms.approximation import steiner_tree
+        from .primal_heuristics import _bounded_kou_tree
         out = []
         for method in ("kou", "mehlhorn"):
-            try:
-                tree = steiner_tree(graph, terminals, weight=self.weight,
-                                    method=method)
-            except Exception:
-                continue
+            tree = None
+            if method == "kou" and len(terminals) >= 8 and not graph.is_multigraph():
+                try:
+                    # Older NetworkX releases can break ties by graph node order.
+                    if tuple(map(int, nx.__version__.split(".")[:2])) >= (3, 5):
+                        tree = _bounded_kou_tree(graph, terminals, self.weight)
+                except Exception:
+                    logger.debug("Falling back to NetworkX Kou", exc_info=True)
+            if tree is None:
+                try:
+                    tree = steiner_tree(graph, terminals, weight=self.weight,
+                                        method=method)
+                except Exception:
+                    continue
             # Some networkx versions return a degenerate empty tree instead of
             # raising when a terminal is absent from the graph; skip any tree
             # that doesn't actually span every requested terminal.
@@ -382,7 +389,14 @@ class BaseSteinerProblem:
             out.append(list(tree.edges()))
         return out
 
-    def _augment_da_primal(self, da, local_search=False, implied_profit=False):
+    def _wide_tree(self):
+        """Bound the extra work of preparing a tree before a large root LP."""
+        return (type(self) is SteinerProblem and self.preprocess and self.heavy_reduce
+                and len(self.terminal_groups) == 1 and 12 <= len(self.terminal_groups[0]) <= 256
+                and 2048 < len(self.graph) <= 8192 and len(self.edges) <= 32768
+                and not self.graph.is_multigraph())
+
+    def _augment_da_primal(self, da, local_search=False, implied_profit=False, *, quick_start=False):
         """Improve a dual-ascent primal with the opt-in undirected portfolio.
 
         Candidates are independently checked for terminal connectivity and only
@@ -393,7 +407,7 @@ class BaseSteinerProblem:
         if da.is_directed or len(self.terminal_groups) != 1 or not da.feasible:
             return da
 
-        if not local_search and not implied_profit:
+        if not local_search and not implied_profit and not quick_start:
             self.heuristic_stats = {
                 'runtime': 0.0,
                 'objective_before': da.upper_bound,
@@ -413,7 +427,11 @@ class BaseSteinerProblem:
         started = _time.perf_counter()
         terminals = self.terminal_groups[0]
         candidates = [list(da.primal_edges)]
-        candidates.extend(self._sph_candidates(self.graph, terminals))
+        if quick_start:
+            from .primal_heuristics import _voronoi_tree
+            candidates.append(_voronoi_tree(self.graph, terminals, self.weight))
+        else:
+            candidates.extend(self._sph_candidates(self.graph, terminals))
         if implied_profit:
             candidates.extend(
                 implied_profit_candidates(self.graph, terminals, self.weight))
@@ -454,7 +472,8 @@ class BaseSteinerProblem:
         return da
 
     def _heuristic_solution(self, primal_local_search: Optional[bool] = None,
-                            implied_profit: Optional[bool] = None) -> 'Solution':
+                            implied_profit: Optional[bool] = None,
+                            time_limit: float = 300) -> 'Solution':
         """Return the dual-ascent primal directly, with no ILP.
 
         Genuinely heuristic (the primal may be sub-optimal), but the returned
@@ -471,6 +490,7 @@ class BaseSteinerProblem:
                 "variants)."
             )
         from .dual_ascent import dual_ascent as _run_da
+        deadline = _time.monotonic() + time_limit
         t0 = _time.time()
         da = _run_da(self, self.weight, cut_limit=0)
         if not da.feasible or _math.isinf(da.upper_bound):
@@ -482,7 +502,9 @@ class BaseSteinerProblem:
                      else primal_local_search)
         use_implied = (self.implied_profit if implied_profit is None
                        else implied_profit)
-        da = self._augment_da_primal(da, use_local, use_implied)
+        quick_start = (not use_local and not use_implied and self._wide_tree()
+                       and da.lower_bound < da.upper_bound and _time.monotonic() < deadline)
+        da = self._augment_da_primal(da, use_local, use_implied, quick_start=quick_start)
         # Primal portfolio + Kou-style cleanup (undirected tree or forest), run in
         # ORIGINAL-graph space. The raw dual-ascent primal is just one feasible
         # tree; for a single group we also build the classic shortest-path-heuristic
@@ -506,15 +528,36 @@ class BaseSteinerProblem:
             da_primal = (map_solution_to_original(
                             da.primal_edges, self.reduction_tracker, self.graph)
                          if self.preprocess else list(da.primal_edges))
+            best_edges: List[Tuple] = da_primal
+            best_cost = _edges_cost(graph, da_primal, self.weight)
+            lb = da.lower_bound + self._fixed_cost()
             candidates: List[List[Tuple]] = [da_primal]
-            if len(original_groups) == 1:
+            if (best_cost > lb and type(self) is SteinerProblem and self.preprocess
+                    and self.heavy_reduce and len(self.terminal_groups) == 1
+                    and len(self.terminal_groups[0]) >= 12):
+                from ._separator_dp import primal_candidate
+                candidate, proven = primal_candidate(
+                    self.graph, self.terminal_groups[0], self.weight, da, deadline
+                )
+                if proven:
+                    cost = _edges_cost(self.graph, candidate, self.weight)
+                    _, original, objective, gap = self._finalize_exact_incumbent(
+                        candidate, cost, 0.0)
+                    return Solution(
+                        gap=gap, runtime=_time.time() - t0, objective=objective,
+                        selected_edges=original, original_selected_edges=original,
+                        was_preprocessed=True,
+                    )
+                if candidate is not None:
+                    candidates.append(map_solution_to_original(
+                        candidate, self.reduction_tracker, self.graph))
+            # A matching bound certifies the mapped primal on the original graph.
+            if len(original_groups) == 1 and (best_cost != lb or use_local or use_implied):
                 candidates.extend(self._sph_candidates(graph, original_groups[0]))
                 if use_implied:
                     from .primal_heuristics import implied_profit_candidates
                     candidates.extend(implied_profit_candidates(
                         graph, original_groups[0], self.weight))
-            best_edges: List[Tuple] = da_primal
-            best_cost = _edges_cost(graph, da_primal, self.weight)
             for cand in candidates:
                 refined = refine_primal_mst(graph, cand, all_terminals, self.weight)
                 if refined:
@@ -526,10 +569,6 @@ class BaseSteinerProblem:
                     rcost = _edges_cost(graph, refined, self.weight)
                     if rcost < best_cost:
                         best_edges, best_cost = refined, rcost
-            # Lower bound for the ORIGINAL problem: the dual-ascent bound is for
-            # the reduced problem, whose optimum sits fixed_cost below the
-            # original one.
-            lb = da.lower_bound + self._fixed_cost()
             gap = (_math.inf if _math.isinf(lb)
                    else (best_cost - lb) / max(1.0, abs(best_cost)))
             return Solution(
@@ -785,7 +824,7 @@ class BaseSteinerProblem:
         # faster (no MIP), and unlike a pure heuristic it carries a proven
         # optimality gap (gap == 0.0 ⇒ provably optimal).
         if not exact and self._da_eligible():
-            return self._heuristic_solution(primal_local_search, implied_profit)
+            return self._heuristic_solution(primal_local_search, implied_profit, time_limit)
 
         if self.budget is not None:
             # Budget-constrained: maximise connected terminals
@@ -853,7 +892,7 @@ class BaseSteinerProblem:
             from .dreyfus_wagner import dreyfus_wagner
             _t0 = _time_dw.time()
             dw_cost, dw_edges = dreyfus_wagner(
-                self.graph, self.terminal_groups[0], self.weight
+                self.graph, self.terminal_groups[0], self.weight, threads=threads
             )
             if _math_dw.isfinite(dw_cost):
                 runtime = _time_dw.time() - _t0
@@ -917,7 +956,41 @@ class BaseSteinerProblem:
         node_cost = uniform_cost(self) if not use_da else None
         if node_cost is not None and not prefer_node_model(self):
             node_cost = None
-        if node_cost is not None:
+        # A sparse core with many terminals can still have small separators.
+        # Respect explicit model choices and the existing DP opt-out.
+        from .dreyfus_wagner import dw_max_terminals
+        separator_edges = None
+        start_deadline = None
+        if (exact and not use_da and node_cost is None and type(self) is SteinerProblem
+                and self.preprocess and self.heavy_reduce and not self.enumeration_safe
+                and self._da_eligible() and len(self.terminal_groups) == 1
+                and len(self.terminal_groups[0]) >= 12 and dw_max_terminals() > 0
+                and time_limit > 0):
+            from time import monotonic
+            from ._separator_dp import separator_tree
+
+            start = monotonic()
+            separator_edges = separator_tree(
+                self.graph, self.terminal_groups[0], self.weight, start + time_limit / 4
+            )
+            # On large sparse cores the root LP can consume the whole budget.
+            # Keep a checked tree even if the optimizer never reaches a MIP node.
+            if (separator_edges is None and self._wide_tree() and time_limit >= 5
+                    and nx.is_connected(self.graph)):
+                from .dual_ascent import dual_ascent as _run_da
+                start_deadline = start + time_limit
+                da = _run_da(self, self.weight, cut_limit=0)
+                if da.feasible:
+                    if da.lower_bound < da.upper_bound and monotonic() < start_deadline:
+                        da = self._augment_da_primal(da, quick_start=True)
+                    da_primal = da.primal_edges
+            runtime = monotonic() - start
+            time_limit = max(0.0, time_limit - runtime)
+        if separator_edges is not None:
+            selected_edges = separator_edges
+            objective = sum(self.graph.edges[e].get(self.weight, 1) for e in selected_edges)
+            gap, _status = 0.0, "optimal"
+        elif node_cost is not None:
             gap, runtime, objective, selected_edges, _status = solve_uniform_node(
                 self, node_cost, time_limit=time_limit, logfile=log_file,
                 solver=solver, threads=threads,
@@ -933,6 +1006,16 @@ class BaseSteinerProblem:
                 seed_cuts_gurobi(model, y2, z, da_cuts)
                 apply_fixes_gurobi(model, x, y1, y2, fixing)
                 set_gurobi_cutoff(model, da_ub)
+            elif da_primal:
+                # Orient the tree at the model root, which may differ from
+                # the root of the strongest dual bound.
+                tree = set(nx.bfs_edges(nx.Graph(da_primal), self.roots[0]))
+                model.setAttr("Start", x, {e: int(e in tree or e[::-1] in tree) for e in x})
+                model.setAttr("Start", y1, {a: int(a in tree) for a in y1})
+                model.setAttr("Start", y2, {k: int(k[1] in tree) for k in y2})
+                z[0, 0].Start = 1
+            if start_deadline is not None:
+                model.Params.TimeLimit = max(0.0, start_deadline - monotonic())
             gap, runtime, objective, selected_edges, _status = run_model_gurobi(model, self, x, y2, z, return_status=True)
             if da_cuts is not None and _status == "infeasible":
                 # The dual-ascent acceleration (cutoff / fixing / seeded cuts)
@@ -947,17 +1030,21 @@ class BaseSteinerProblem:
             reapply_start = None
             if da_cuts is not None:
                 from .dual_ascent import (
-                    apply_fixes_highs, set_highs_warm_start,
+                    apply_fixes_highs,
                     seed_cuts_highs, set_highs_cutoff,
                 )
                 seed_cuts_highs(model, y2, z, da_cuts)
                 apply_fixes_highs(model, x, y1, y2, fixing)
-                set_highs_warm_start(model, x, da_primal)
                 set_highs_cutoff(model, da_ub)
+            if da_primal is not None:
+                from .dual_ascent import set_highs_warm_start
+                set_highs_warm_start(model, x, da_primal)
                 # run_model's LP cut phase clears a pending MIP start; hand it a
                 # callback to re-apply the dual-ascent primal afterwards.
                 _m, _x, _p = model, x, da_primal
                 reapply_start = lambda: set_highs_warm_start(_m, _x, _p)  # noqa: E731
+            if start_deadline is not None:
+                model.setOptionValue("time_limit", max(0.0, start_deadline - monotonic()))
             gap, runtime, objective, selected_edges, _status = run_model(model, self, x, y2, z, reapply_start=reapply_start, return_status=True)
             if da_cuts is not None and _status == "infeasible":
                 # The acceleration over-constrained a feasible instance into
@@ -965,23 +1052,17 @@ class BaseSteinerProblem:
                 model, x, y1, y2, z = build_model(self, time_limit=time_limit, logfile=log_file, threads=threads)
                 gap, runtime, objective, selected_edges, _status = run_model(model, self, x, y2, z, return_status=True)
 
-        if _status == "incomplete" and not _math.isfinite(objective):
-            if da is None or not da.feasible or not _math.isfinite(da.upper_bound):
+        if _status == "incomplete":
+            if da is not None and da.feasible and _math.isfinite(da.upper_bound):
+                if not _math.isfinite(objective) or da.upper_bound < objective:
+                    selected_edges = list(da.primal_edges)
+                    objective = da.upper_bound
+                # Apply the absolute lower bound after mapping and tree cleanup.
+                gap = _math.inf
+            if not _math.isfinite(objective):
                 raise RuntimeError(
                     "Exact solve stopped before finding a connectivity-valid "
                     "feasible incumbent."
-                )
-            # Dual ascent supplies an independently feasible incumbent and lower
-            # bound. Use it rather than returning stale values from a cut round.
-            selected_edges = list(da.primal_edges)
-            objective = da.upper_bound
-            if not _math.isfinite(da.lower_bound):
-                gap = float("inf")
-            else:
-                gap = max(
-                    0.0,
-                    (da.upper_bound - da.lower_bound)
-                    / max(1.0, abs(da.upper_bound)),
                 )
 
         if _math.isfinite(objective) and not self._connects_terminal_groups(
@@ -995,6 +1076,11 @@ class BaseSteinerProblem:
         selected_edges, original_selected_edges, objective, gap = (
             self._finalize_exact_incumbent(selected_edges, objective, gap)
         )
+        if (_status == "incomplete" and da is not None and da.feasible
+                and _math.isfinite(da.lower_bound)):
+            lower = da.lower_bound + self._fixed_cost()
+            if lower <= objective:
+                gap = (objective - lower) / max(1.0, abs(objective))
         if node_cost is not None and selected_edges and not _math.isfinite(objective):
             raise RuntimeError("Uniform node tree cost is not finite after backmapping.")
 
@@ -1136,21 +1222,6 @@ class BaseSteinerProblem:
         def _edge_key(e):
             return tuple(e) if directed else frozenset(e)
 
-        def _connects_terminal_groups(edges):
-            """Whether *edges* satisfy this problem's connectivity demands."""
-            subgraph = nx.DiGraph() if directed else nx.Graph()
-            subgraph.add_nodes_from(self.nodes)
-            subgraph.add_edges_from(edges)
-            for group in self.terminal_groups:
-                terminals = list(dict.fromkeys(group))
-                if len(terminals) <= 1:
-                    continue
-                root = terminals[0]
-                if any(not nx.has_path(subgraph, root, terminal)
-                       for terminal in terminals[1:]):
-                    return False
-            return True
-
         def _remove_redundant_zero_cost_edges(edges):
             """Return an inclusion-minimal tied-optimal edge set.
 
@@ -1166,7 +1237,7 @@ class BaseSteinerProblem:
                 if self.graph.edges[edge][self.weight] != 0:
                     continue
                 candidate = [selected for selected in kept if selected != edge]
-                if _connects_terminal_groups(candidate):
+                if self._connects_terminal_groups(candidate):
                     kept = candidate
             return kept
 
@@ -2448,16 +2519,11 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
         # (x) variables, to avoid degenerate zero-weight cross-edges being included.
         # Also exclude arcs pointing INTO root nodes (roots have no parents in an arborescence).
         root_nodes_split = set(self.roots)
-        if solver == "gurobi":
-            used_arcs = [
-                (u, v) for (u, v) in self.arcs
-                if y1[(u, v)].X > 0.5 and v not in root_nodes_split
-            ]
-        else:
-            used_arcs = [
-                (u, v) for (u, v) in self.arcs
-                if model.variableValue(y1[(u, v)]) > 0.5 and v not in root_nodes_split
-            ]
+        value = _solution_value(model, solver)
+        used_arcs = [
+            (u, v) for (u, v) in self.arcs
+            if v not in root_nodes_split and value(y1[u, v]) > 0.5
+        ]
 
         # Terminal node costs are always incurred (not captured in the solver objective
         # because the path ends at t_in without traversing t_in -> t_out for non-root terminals)

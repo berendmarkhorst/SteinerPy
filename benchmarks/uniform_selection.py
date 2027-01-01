@@ -193,13 +193,15 @@ def make_case(spec):
                 graph.add_edge(corner, clique[0])
                 terminals.extend(clique)
     elif family in {"grid3", "periodic_grid3"}:
-        graph = nx.grid_graph((size,) * 3, periodic=family == "periodic_grid3")
+        # NetworkX 3.5 on Python 3.13 needs explicit periodic flags per axis.
+        periodic = family == "periodic_grid3"
+        graph = nx.grid_graph((size,) * 3, periodic=(periodic,) * 3)
         terminals = [
             node
             for node in graph
             if (
                 sum(node) % 2 == 0
-                if family == "periodic_grid3"
+                if periodic
                 else all(value % 2 == 0 for value in node)
             )
         ]
@@ -215,13 +217,6 @@ def make_case(spec):
             graph.add_edges_from(
                 ((2 * size * index, middle), (middle, 2 * size * (index + 1)))
             )
-    elif family == "cube_leaves":
-        graph = nx.hypercube_graph(size)
-        original = list(graph)
-        terminals = [node for node in original if sum(node) % 2 == 0]
-        graph.add_edges_from(
-            (rng.choice(original), ("leaf", index)) for index in range(60)
-        )
     elif family == "regular_incidence":
         degree = (4, 6)[variant] if heldout else (3, 5)[variant]
         graph = _regular_incidence(size, degree, rng)
@@ -279,14 +274,19 @@ def make_case(spec):
                 for node in graph
                 if all(coordinate % 2 == 0 for coordinate in node)
             ]
-    elif family in {"parity_cube", "random_cube"}:
-        graph = nx.hypercube_graph(size)
-        if family == "parity_cube":
-            parity = variant
-            terminals = [node for node in graph if sum(node) % 2 == parity]
-        else:
+    elif family in {"parity_cube", "random_cube", "cube_leaves"}:
+        graph = nx.grid_graph((2,) * size, periodic=(False,) * size)
+        if family == "random_cube":
             fraction = (0.4, 0.6)[variant]
             terminals = rng.sample(list(graph), max(12, round(fraction * len(graph))))
+        else:
+            parity = variant if family == "parity_cube" else 0
+            terminals = [node for node in graph if sum(node) % 2 == parity]
+            if family == "cube_leaves":
+                original = list(graph)
+                graph.add_edges_from(
+                    (rng.choice(original), ("leaf", index)) for index in range(60)
+                )
     else:
         if family == "regular":
             degree = (3, 8)[variant] if heldout else (4, 6)[variant]

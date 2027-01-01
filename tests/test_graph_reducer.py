@@ -6,6 +6,7 @@ intermediate contracted edges that no longer exist in the original graph.
 """
 
 import networkx as nx
+import pytest
 
 from steinerpy import SteinerProblem
 from steinerpy.graph_reducer import (
@@ -64,6 +65,22 @@ def test_backmapping_handles_reversed_edge_orientation():
     assert _norm(mapped) == {(0, 1), (1, 2), (2, 3)}
 
 
+def test_backmapping_long_chain_shared_with_reversed_fixed_edges():
+    tracker = ReductionTracker()
+    end = 2000
+    for v in range(1, end):
+        cid = tracker.get_next_edge_id()
+        tracker.add_degree_two_contraction(v, 0, v + 1, v, 1, cid)
+    tracker.add_fixed_edge(end, 0, end, cid)
+    reduced = nx.Graph()
+    for leaf in ("a", "b"):
+        cid = tracker.get_next_edge_id()
+        tracker.add_degree_two_contraction(end, 0, leaf, 0, 1, cid)
+        reduced.add_edge(0, leaf, edge_type="contracted", edge_id=cid)
+    edges = map_solution_to_original([(0, "a"), ("b", 0)], tracker, reduced)
+    assert edges == [(v, v + 1) for v in range(end)] + [(end, "a"), ("b", end)]
+
+
 def test_backmapping_pass_through_without_reductions():
     """With an empty tracker, edges are returned unchanged (preprocess=False path)."""
     G = _chain(3)  # 0-1-2
@@ -106,3 +123,49 @@ def test_steiner_problem_backmapping_end_to_end():
     assert _norm(sol_pre.edges) == _norm(sol_raw.edges) == {(0, 1), (1, 2), (2, 3)}
     for u, v in sol_pre.edges:
         assert G.has_edge(u, v)
+
+
+@pytest.mark.parametrize("terminals, expected", [([0, 1], 1), ([0, 2, 1], 1.5)])
+def test_implicit_unit_cost_beats_contracted_parallel(terminals, expected):
+    # Degree-two contraction in the first case, terminal merging in the second.
+    graph = nx.Graph()
+    graph.add_edge(0, 1)
+    graph.add_edge(0, 2, cost=0.5)
+    graph.add_edge(2, 1, cost=4)
+    solution = SteinerProblem(graph, [terminals], weight="cost").get_solution()
+    assert solution.objective == expected
+    assert (0, 1) in _norm(solution.edges)
+
+
+def test_implicit_unit_cost_preserves_tied_parallel_for_enumeration():
+    graph = _chain(3, weight=0.5)
+    graph.add_edge(0, 2)
+    reduced, _ = preprocess_graph(graph, [[0, 2]], enumeration_safe=True)
+    assert len(reduced) == 3
+
+
+def test_node_replacement_keeps_tied_implicit_unit_edge():
+    graph = nx.complete_graph(4)
+    graph[3][0]["weight"] = graph[3][1]["weight"] = 0.5
+    reduced, tracker = preprocess_graph(graph, [[0, 1, 2]], replace_nodes=True)
+    assert 3 not in reduced
+    assert map_solution_to_original([(0, 1)], tracker, reduced) == [(0, 1)]
+
+
+@pytest.mark.parametrize("delete_nodes", [False, True])
+def test_deletion_guard_checks_surviving_terminal(monkeypatch, delete_nodes):
+    graph = nx.complete_bipartite_graph(3, 3)
+    graph.add_edge(1, 2)
+    graph.add_edge(6, 0)
+
+    def disconnect_representative(graph, terminals, *args):
+        assert set(terminals) == {0, 1, 2}
+        return ([3, 4, 5], []) if delete_nodes else ([], list(graph.edges(0)))
+
+    monkeypatch.setattr("steinerpy.graph_reducer.bound_based_deletions",
+                        disconnect_representative)
+    reduced, tracker = preprocess_graph(
+        graph, [[6, 1, 2]], contract=True, bound_based=True, enumeration_safe=True,
+    )
+    assert tracker.resolve_terminal(6) == 0
+    assert nx.has_path(reduced, 0, 1)

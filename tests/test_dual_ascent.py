@@ -441,6 +441,13 @@ def test_steiner_cuts_directed():
             assert dg.has_edge(u, v)  # directed: only real arcs, no reverse
 
 
+def test_seeded_cut_keeps_interleaved_incoming_arcs_in_model_order():
+    graph = nx.DiGraph()
+    graph.add_weighted_edges_from([(0, 3, 5), (0, 2, 4), (1, 3, 7), (2, 3, 0)])
+    result = dual_ascent(DirectedSteinerProblem(graph, root=0, terminals=[3]))
+    assert steiner_cuts(result) == [(0, 0, [(0, 3), (0, 2), (1, 3)])]
+
+
 def test_seeding_preserves_optimum_and_fires():
     """Seeding (and the bundled cutoff) must not change the optimum, and the
     cuts must actually be produced on a non-trivial instance."""
@@ -522,7 +529,7 @@ def test_multistart_primal_never_worse_than_single_root():
     """The multi-start upper bound must be <= the single-(model-)root primal and
     must still bracket the optimum (LB <= opt <= UB)."""
     from steinerpy.dual_ascent import (
-        _arc_costs, _primal_for_group, _edges_cost, _node_universe, _ascent, EPS,
+        _arc_costs, _primal_for_group, _edges_cost, _ascent,
     )
     import random
     rng = random.Random(31415)
@@ -541,9 +548,8 @@ def test_multistart_primal_never_worse_than_single_root():
         arcs = list(p.arcs)
         root = p.roots[0]
         costs = _arc_costs(g, arcs, p.weight)
-        ga = _ascent(list(arcs), root, terms, costs, _node_universe(arcs, terms, root))
-        sat = {a for a in arcs if ga.reduced_costs[a] <= EPS}
-        pe, ok = _primal_for_group(g, arcs, root, terms, sat, p.weight, False)
+        ga = _ascent(arcs, root, terms, costs)
+        pe, ok = _primal_for_group(g, arcs, root, terms, ga.reduced_costs, p.weight, False)
         single_ub = _edges_cost(g, pe, p.weight) if ok else math.inf
 
         da = dual_ascent(p)
@@ -648,30 +654,80 @@ def _reference_ascent(arcs, root, terminals, costs, nodes):
                 sat.add(a)
 
 
-def test_ascent_equivalence_random():
+@pytest.mark.parametrize("directed", [False, True])
+def test_ascent_equivalence_random(directed):
     """The optimized _ascent yields the SAME lower bound, reduced costs, and
-    Steiner-cut set as the naive reference across random instances and roots."""
+    Steiner-cut order as the naive reference across random instances and roots."""
     import random
     from steinerpy.dual_ascent import _ascent, _node_universe, _arc_costs
     rng = random.Random(20260620)
     for _ in range(25):
         n = rng.randint(5, 12)
-        g = nx.gnp_random_graph(n, rng.uniform(0.3, 0.7), seed=rng.randint(0, 10 ** 6))
+        g = nx.gnp_random_graph(n, rng.uniform(0.3, 0.7), seed=rng.randint(0, 10 ** 6),
+                                directed=directed)
         if g.number_of_edges() == 0:
             continue
         for a, b in g.edges:
-            g.edges[a, b]["weight"] = rng.randint(1, 15)
+            # Include zero-cost cycles and simultaneous saturations.
+            g.edges[a, b]["weight"] = rng.randint(0, 3) if directed else rng.randint(1, 15)
         terms = rng.sample(list(g.nodes), min(4, n))
-        arcs = list(g.edges()) + [(v, u) for (u, v) in g.edges()]
+        arcs = list(g.edges())
+        if not directed:
+            arcs += [(v, u) for (u, v) in g.edges()]
         costs = _arc_costs(g, arcs, "weight")
         for root in terms:
             nodes = _node_universe(arcs, terms, root)
             ga = _ascent(list(arcs), root, terms, costs, nodes)
             ref_lb, ref_c, ref_cuts = _reference_ascent(list(arcs), root, terms, costs, nodes)
-            assert ga.lower_bound == pytest.approx(ref_lb) or (
-                math.isinf(ga.lower_bound) and math.isinf(ref_lb))
-            assert ga.reduced_costs == pytest.approx(ref_c)
-            assert set(ga.cuts) == set(ref_cuts)
+            assert ga.lower_bound == ref_lb
+            assert ga.reduced_costs == ref_c
+            assert ga.cuts == ref_cuts
+
+
+@pytest.mark.parametrize("scale", [1.0, 0.1, 2 ** 50])
+@pytest.mark.parametrize("connected", [False, True])
+def test_ascent_wide_cuts_with_ties_and_internal_arcs(scale, connected):
+    from steinerpy.dual_ascent import _ascent
+
+    # Each step admits two branches and makes their longer cross arcs internal.
+    costs = {(i, "target"): (i // 2 + 1) * scale for i in range(80)}
+    costs.update({(i + 1, i): 10 * scale for i in range(79)})
+    if connected:
+        costs["root", 0] = 15 * scale
+    arcs = list(costs)
+    nodes = ["root", "target", *range(80)]
+    expected = _reference_ascent(arcs, "root", ["target"], costs, nodes)
+    result = _ascent(arcs, "root", ["target"], costs)
+    assert (result.lower_bound, result.reduced_costs, result.cuts) == expected
+
+
+def test_ascent_preserves_order_for_distinct_terminals_with_the_same_name():
+    from steinerpy.dual_ascent import _ascent
+
+    terms = [1, "1", 2, "2", 10]
+    arcs = [(0, t) for t in terms]
+    costs = dict.fromkeys(arcs, 1)
+    expected = _reference_ascent(arcs, 0, terms, costs, [0] + terms)
+    result = _ascent(arcs, 0, terms, costs)
+    assert (result.lower_bound, result.reduced_costs, result.cuts) == expected
+
+
+def test_multistart_reuses_graph_arrays_but_refreshes_saturation():
+    import steinerpy.dual_ascent as da
+
+    if not da.HAS_SCIPY:
+        pytest.skip("SciPy required")
+    graph = nx.cycle_graph(4)
+    nx.set_edge_attributes(graph, 1, "weight")
+    arcs = list(graph.to_directed().edges)
+    terms = [0, 2]
+    arrays = da._primal_arrays(graph, arcs, 0, terms, "weight")
+    for r, mid, t in [(0, 1, 2), (2, 3, 0)]:
+        reduced = dict.fromkeys(arcs, 1)
+        reduced[r, mid] = reduced[mid, t] = 0
+        edges, ok = da._primal_for_group(graph, arcs, r, terms, reduced,
+                                         "weight", False, arrays)
+        assert ok and edges == [(r, mid), (mid, t)]
 
 
 # ---------------------------------------------------------------------------
@@ -908,7 +964,31 @@ def test_parallel_worker_respects_cut_budget(monkeypatch):
     arcs = list(graph.edges) + [(v, u) for u, v in graph.edges]
     payload = (graph, arcs, [0, 9], dict.fromkeys(arcs, 1), 'weight', False, 0)
     monkeypatch.setattr(parallel, 'get_shared', lambda: payload)
-    result, primal, upper = da_mod._ascent_primal_worker(0)
+    result, primal, upper = da_mod._ascent_primal_worker((0, False))
     assert result.cuts == []
     assert result.lower_bound == upper == 9
     assert len(primal) == 9
+
+
+def test_terminal_merging_preserves_root_bound_and_saturation(monkeypatch):
+    import steinerpy.dual_ascent as da
+
+    graph = nx.cycle_graph(18)
+    graph.add_edges_from((i, (i + 5) % 18) for i in range(18))
+    for i, edge in enumerate(graph.edges):
+        graph.edges[edge]["weight"] = (7 * i) % 13
+    terms = list(range(12))
+    problem = SteinerProblem(graph, [terms], preprocess=False)
+    upper = nx.minimum_spanning_tree(graph.subgraph(terms)).size(weight="weight")
+    root = da.dual_ascent_arborescence(graph, problem.arcs, 0, terms)
+    monkeypatch.setenv("STEINERPY_ASCENT_JOBS", "1")
+    result = dual_ascent(problem)
+    assert root.lower_bound <= result.lower_bound <= upper
+    assert result.feasible and _connected_per_group(result.primal_edges, [terms])
+    costs = da._arc_costs(graph, problem.arcs, "weight")
+    for start in terms:
+        dual = da._ascent(problem.arcs, start, terms, costs, merge_terminals=True)
+        saturated = nx.DiGraph()
+        saturated.add_edges_from(e for e, value in dual.reduced_costs.items() if not value)
+        assert set(terms) <= {start} | nx.descendants(saturated, start)
+        assert all(start not in cut and set(terms) & cut for cut in dual.cuts)

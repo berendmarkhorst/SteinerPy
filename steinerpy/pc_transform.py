@@ -563,6 +563,58 @@ def _strong_prune_tree(tree, node_prizes: Dict, weight: str = "weight"):
     return edges, nodes
 
 
+def _pruning_forest(graph, vertices, weight):
+    """Build only the induced Kruskal adjacency needed by strong pruning."""
+    from math import isnan
+    from operator import itemgetter
+
+    induced = graph.subgraph(vertices)
+    if graph.is_multigraph() or graph.is_directed():
+        return nx.minimum_spanning_tree(induced, weight=weight)
+
+    # Keep induced node order and stable edge ties without copying attributes.
+    tree = {}
+    edges = []
+    for u in induced:
+        tree[u] = {}
+        for v, data in graph[u].items():
+            if v in vertices and v not in tree:
+                cost = data.get(weight, 1)
+                if isnan(cost):
+                    raise ValueError(f"NaN found as an edge weight. Edge {(u, v, data)}")
+                edges.append((cost, u, v, data))
+    edges.sort(key=itemgetter(0))
+    components = nx.utils.UnionFind()
+    needed = len(tree) - 1
+    for _, u, v, data in edges:
+        if components[u] != components[v]:
+            components.union(u, v)
+            tree[u][v] = tree[v][u] = data
+            needed -= 1
+            if not needed:
+                break
+    return tree
+
+
+def _insert_prizes(graph, selected, prizes, weight):
+    """Reconstruct only profitable paths, stopping at previously added segments."""
+    from .graph_reducer import _voronoi
+
+    cutoff = max((p for v, p in prizes.items() if v not in selected), default=0)
+    if cutoff <= 0:
+        return
+    parents = {}
+    dist, _ = _voronoi(graph, selected, weight, cutoff=cutoff, parents=parents)
+    for v, p in prizes.items():
+        if v in selected or v not in dist or p <= dist[v] + 1e-12:
+            continue
+        path = []
+        while v not in selected:
+            path.append(v)
+            v = parents[v]
+        selected.update(reversed(path))
+
+
 def refine_pcstp_tree(graph, edges, nodes, node_prizes: Dict,
                       weight: str = "weight") -> Tuple[List[Tuple], List, float]:
     """Local-search cleanup of a feasible PCSTP tree (forgo-prize objective).
@@ -598,10 +650,7 @@ def refine_pcstp_tree(graph, edges, nodes, node_prizes: Dict,
     if not verts:
         return [], [], total
 
-    # Greedy insertion needs shortest paths, so it is only sound with nonnegative
-    # edge costs (true for classic PCSTP). The MWCS->PCSTP transform yields some
-    # negative-cost edges; there we keep only the MST + subtree-prune moves, which are
-    # valid for any signs.
+    # Only the insertion move needs nonnegative edge costs.
     has_neg = any(d.get(weight, 1) < 0 for _, _, d in graph.edges(data=True))
 
     cur_edges = [e for e in edges if e[0] in verts and e[1] in verts]
@@ -610,15 +659,9 @@ def refine_pcstp_tree(graph, edges, nodes, node_prizes: Dict,
         trial_verts = set(verts)
         # 1) greedy insertion of profitable prize nodes (nonnegative costs only)
         if not has_neg:
-            dist, paths = nx.multi_source_dijkstra(graph, set(verts), weight=weight)
-            for v, p in node_prizes.items():
-                if p <= 0 or v in verts:
-                    continue
-                d = dist.get(v)
-                if d is not None and p > d + 1e-12:
-                    trial_verts.update(paths[v])
+            _insert_prizes(graph, trial_verts, node_prizes, weight)
         # 2) MST over the spanned vertices (single node -> empty tree)
-        tree = nx.minimum_spanning_tree(graph.subgraph(trial_verts), weight=weight)
+        tree = _pruning_forest(graph, trial_verts, weight)
         # 3) optimize over all connected subtrees, including singleton/empty
         new_edges, new_nodes = _strong_prune_tree(tree, node_prizes, weight)
         new_obj = objective(new_edges, new_nodes)

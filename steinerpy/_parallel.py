@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 from concurrent.futures import ProcessPoolExecutor
+from contextvars import ContextVar
 from typing import Callable, Iterable, List, Optional
 
 
@@ -51,18 +52,17 @@ def ascent_jobs() -> int:
     return _env_jobs("STEINERPY_ASCENT_JOBS", 1)
 
 
-# Per-worker read-only payload, populated by the pool initializer.
-_SHARED = None
+# Serial maps can run concurrently in different solves or nest within a worker.
+_SHARED = ContextVar("steinerpy_shared", default=None)
 
 
 def _init_worker(shared) -> None:  # pragma: no cover - runs in child process
-    global _SHARED
-    _SHARED = shared
+    _SHARED.set(shared)
 
 
 def get_shared():
     """Return the read-only payload set for this worker (or the serial run)."""
-    return _SHARED
+    return _SHARED.get()
 
 
 def pmap(fn: Callable, items: Iterable, jobs: int, shared,
@@ -76,11 +76,11 @@ def pmap(fn: Callable, items: Iterable, jobs: int, shared,
     """
     items = list(items)
     if jobs <= 1 or len(items) < min_items:
-        _init_worker(shared)
+        token = _SHARED.set(shared)
         try:
             return [fn(it) for it in items]
         finally:
-            _init_worker(None)
+            _SHARED.reset(token)
     if chunksize is None:
         chunksize = max(1, len(items) // (jobs * 4) or 1)
     with ProcessPoolExecutor(max_workers=jobs, initializer=_init_worker,

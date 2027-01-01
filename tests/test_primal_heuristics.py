@@ -1,4 +1,4 @@
-"""Correctness tests for the opt-in Steiner primal-heuristic portfolio."""
+"""Correctness tests for the Steiner primal-heuristic portfolio."""
 
 import random
 
@@ -7,6 +7,7 @@ import pytest
 
 from steinerpy import SteinerProblem
 from steinerpy.primal_heuristics import (
+    _bounded_kou_tree,
     connects_terminals,
     edges_cost,
     implied_profit_candidates,
@@ -35,6 +36,114 @@ def _random_labeled_tree(order, rng):
     return graph
 
 
+def test_sparse_kou_keeps_earliest_tied_source_and_groups_searches(monkeypatch):
+    graph = nx.Graph()
+    # Terminals 1 and 2 reach x first, but 0 is equally close via two edges.
+    # Giving x to 1 instead would include the expensive direct edge (1, 2).
+    graph.add_weighted_edges_from(
+        [(0, "a", 1), ("a", "x", 1), (1, "x", 2), (2, "x", 2), (1, 2, 4)],
+        weight="cost",
+    )
+    graph.add_edges_from((0, t) for t in range(3, 8))
+    search = nx.single_source_dijkstra
+    calls = []
+
+    def record(graph, source, **kwargs):
+        calls.append((source, kwargs["cutoff"]))
+        return search(graph, source, **kwargs)
+
+    monkeypatch.setattr(nx, "single_source_dijkstra", record)
+    tree = _bounded_kou_tree(graph, range(8), "cost")
+    assert set(tree.edges()) == set(graph.edges()) - {(1, 2)}
+    assert calls == [(0, 4)]
+
+
+@pytest.mark.skipif(
+    tuple(map(int, nx.__version__.split(".")[:2])) < (3, 5),
+    reason="Earlier NetworkX versions use different Kou tie ordering",
+)
+def test_kou_matches_networkx_order_with_ties_and_mixed_labels():
+    from networkx.algorithms.approximation import steiner_tree
+
+    for seed in range(32):
+        rng = random.Random(seed)
+        graph = nx.cycle_graph(32)
+        graph.add_edges_from(rng.sample(range(32), 2) for _ in range(60))
+        for u, v in graph.edges():
+            graph[u][v].update(cost=float(rng.randint(1, 3)), weight=rng.randint(1, 4))
+        if seed % 2:
+            graph = nx.relabel_nodes(graph, {i: str(i) for i in range(0, 32, 3)})
+        terminals = rng.sample(list(graph), rng.randint(8, 24))
+        expected = steiner_tree(graph, terminals, weight="cost", method="kou")
+        actual = _bounded_kou_tree(graph, terminals, "cost")
+        assert list(actual.edges()) == list(expected.edges())
+
+
+def test_kou_rejects_disconnected_or_unsupported_graphs():
+    graph = nx.path_graph(9)
+    assert _bounded_kou_tree(nx.MultiGraph(graph), range(8), "weight") is None
+    graph.remove_edge(7, 8)
+    assert _bounded_kou_tree(graph, range(8), "weight") is None
+    assert _bounded_kou_tree(graph, range(9), "weight") is None
+
+
+def test_kou_limits_searches_and_keeps_all_ties(monkeypatch):
+    from networkx.algorithms.approximation import steiner_tree
+
+    nodes = [i if i % 8 else f"v{i}" for i in range(33)]
+    graph = nx.path_graph(nodes)
+    for i, edge in enumerate(graph.edges()):
+        graph.edges[edge]["cost"] = int(i % 4 != 0)
+    terminals = nodes[::4]
+    expected = steiner_tree(graph, terminals, weight="cost", method="kou")
+    search = nx.single_source_dijkstra
+    cutoffs = []
+
+    def record(*args, **kwargs):
+        cutoffs.append(kwargs.get("cutoff"))
+        return search(*args, **kwargs)
+
+    monkeypatch.setattr(nx, "single_source_dijkstra", record)
+    kou = _bounded_kou_tree(graph, terminals, "cost")
+    assert list(kou.edges()) == list(expected.edges())
+    assert cutoffs == [3] * (len(terminals) - 1)
+
+
+@pytest.mark.parametrize("fails", [False, True])
+@pytest.mark.parametrize("costs", [[0.7, 0.3, 0.3] + [0.2] * 6, [1] * 8 + [2**53 + 1]])
+def test_kou_falls_back_to_unrestricted_search(monkeypatch, fails, costs):
+    from networkx.algorithms.approximation import steiner_tree
+
+    graph = nx.path_graph(10)
+    # 0.7 + (0.3 + 0.3) rounds just below (0.7 + 0.3) + 0.3.
+    for edge, cost in zip(graph.edges(), costs):
+        graph.edges[edge]["weight"] = cost
+    terminals = [0, *range(3, 10)]
+    expected = steiner_tree(graph, terminals, method="kou")
+    problem = SteinerProblem(graph, [terminals], preprocess=False)
+
+    def unavailable(*args):
+        raise nx.NetworkXError("failed bounded search")
+
+    if fails:
+        monkeypatch.setattr("steinerpy.primal_heuristics._bounded_kou_tree", unavailable)
+    candidates = problem._sph_candidates(graph, terminals)
+    assert len(candidates) == 2 and candidates[0] == list(expected.edges())
+
+
+def test_heuristic_skips_extra_candidates_after_matching_bound(monkeypatch):
+    graph = nx.path_graph(33)
+    nx.set_edge_attributes(graph, 1, "weight")
+    problem = SteinerProblem(graph, [list(range(0, 33, 4))], preprocess=False)
+
+    def unexpected(*args):
+        pytest.fail("The mapped primal is already proven optimal")
+
+    monkeypatch.setattr(problem, "_sph_candidates", unexpected)
+    solution = problem.get_solution(exact=False)
+    assert solution.objective == 32 and solution.gap == 0
+
+
 def test_vertex_elimination_strictly_improves_and_stays_feasible():
     graph = nx.Graph()
     graph.add_edge("a", "x", weight=3)
@@ -54,6 +163,23 @@ def test_vertex_elimination_strictly_improves_and_stays_feasible():
     assert result.objective_before == 10
     assert result.objective_after == 8
     assert connects_terminals(result.edges, ["a", "b", "c"])
+
+
+def test_voronoi_tree_lifts_shared_paths_and_zero_cost_ties():
+    from steinerpy.primal_heuristics import _voronoi_tree
+
+    graph = nx.Graph()
+    graph.add_weighted_edges_from([
+        ("root", 1, 0), (1, "a", 3), (1, "b", 3), (1, "c", 2),
+        ("a", "b", 7), ("a", "c", 8),
+    ], weight="cost")
+    terminals = ["root", "a", "b", "c"]
+    edges = _voronoi_tree(graph, terminals, "cost")
+    tree = graph.edge_subgraph(edges)
+    assert nx.is_tree(tree) and set(terminals) <= set(tree)
+    assert len(edges) == 4 and tree.size(weight="cost") == 8
+    graph.add_node("isolated")
+    assert not _voronoi_tree(graph, terminals + ["isolated"], "cost")
 
 
 def test_key_path_exchange_strictly_improves_and_stays_feasible():

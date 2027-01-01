@@ -104,7 +104,6 @@ def solve_budget(strategy, time_limit, logfile, solver, threads, *, exact=True):
                 model.setOptionValue("time_limit", remaining)
                 model.minimize(cost_expr)
                 outcome, incumbent = mm._highs_outcome(model)
-                value = model.variableValue
             else:
                 from gurobipy import GRB
 
@@ -112,9 +111,9 @@ def solve_budget(strategy, time_limit, logfile, solver, threads, *, exact=True):
                 model.setObjective(cost_expr, GRB.MINIMIZE)
                 model.optimize()
                 outcome, incumbent = mm._gurobi_outcome(model, GRB)
-                value = lambda v: v.X
             gap = math.inf
             if incumbent:
+                value = mm._solution_value(model, solver)
                 candidate = [e for e in view.edges if value(x[e]) > 0.5]
                 decoded = decode_budget(spec, compiled, candidate, claimed)
                 if decoded[2] <= cost:

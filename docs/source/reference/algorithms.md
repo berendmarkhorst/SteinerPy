@@ -11,6 +11,12 @@ An optional [Wong (1984)](https://doi.org/10.1007/BF02612335) dual-ascent proced
 It computes, cheaply, a lower bound, a feasible primal solution, and *reduced costs*; following [Leitner et al. (2018)](https://doi.org/10.1007/s10589-017-9966-x) the reduced costs are used to fix variables to zero (eliminate arcs/edges that cannot appear in any optimal solution) before HiGHS/Gurobi runs.
 When the bound matches the heuristic, the instance is solved without building the ILP at all.
 
+On undirected single trees with at least 12 terminals, the first ascent
+uses the model root. Up to three high-degree alternatives allow a later
+terminal to take over a growing region once a saturated path connects the
+two. This also supplies candidates and bounds to `exact=False`. The solver
+retains the strongest lower bound and cheapest feasible tree separately.
+
 ```python
 from steinerpy import Problem
 
@@ -28,8 +34,8 @@ When enabled it additionally warm-starts the cut loop with the Steiner cuts foun
 
 ## Connectivity cut separation
 
-The directed-cut formulations for HiGHS and Gurobi use the accelerated SciPy
-separator. Before computing
+The directed-cut formulations for HiGHS and Gurobi share the same separator.
+Before computing
 per-terminal maximum flows, it checks for paths whose arcs each carry enough
 capacity to satisfy the connectivity demand. Such terminals need no maximum
 flow. Remaining flows skip residual graph traversal when their value already
@@ -41,14 +47,29 @@ is checked before it is emitted, and duplicate certificates within a round are
 removed. Fractional and uncertified demands still use maximum flow. The certificates are valid
 connectivity cuts, although they need not be minimum cuts and can change the
 solver's search path. Gurobi uses these certificates for incumbent checks, and
-HiGHS uses them in its integer cut loop. LP separation retains minimum cuts even
-at integral relaxations; fractional and uncertified demands retain nested cuts.
+HiGHS uses them in its integer cut loop. When LP separation runs, it retains
+minimum cuts even at integral relaxations.
 
-Separation uses one thread by default: on the measured 500–1,000-node SteinLib
-instances, dispatching many small tasks to a thread pool costs more than it
-saves. To benchmark parallel separation on larger instances, set
-`STEINERPY_SEP_THREADS=4` (or another positive count). This setting is independent
-of the `threads` argument to `get_solution()`, which controls the MIP solver.
+On plain directed Steiner problems with at least 256 distinct non-root
+terminals, Gurobi uses one binary variable per arc. A single rooted
+arborescence can use that variable for edge cost, direction and group
+connectivity. The returned `x`, `y1` and `y2` dictionaries reference the
+same variables in this case. Gurobi skips optional cuts at LP nodes. In local
+runs, computing hundreds of maximum flows per node cost more than the cuts saved in search.
+Gurobi still checks every integer candidate. If the violated cuts together
+contain more than four times the graph's arc count, it submits cuts of at most
+32 arcs to limit memory use. If all are larger, it submits the smallest to
+reject the candidate. A final independent check covers every demand. These
+empirical thresholds can affect search time and the incumbent at a time
+limit. Transformed models and constrained variants keep LP cuts.
+
+The optional native separator batches eight or more pending demands. It
+shares the graph topology, keeps separate residual capacities per worker
+and returns the cuts in terminal and model arc order. Each search can stop
+once it routes the requested flow. If it needs more than 32 augmentations,
+SciPy retries that terminal from scratch. Source, back and nested cuts use
+the same scaled capacities and tolerances on both paths. See
+{doc}`../guide/performance` for thread settings.
 
 ## Bound-based graph reduction
 
@@ -88,6 +109,15 @@ Problem(graph, terminals=terminals, special_distance=True, long_edge=False,
 - Long-edge / alternative-path test — deletes an edge when a strictly cheaper detour exists in `G \ e`. Valid for both Steiner tree and forest.
 - Node replacement (pseudo-elimination) — eliminates a non-terminal of degree ≤ 4 that provably has degree ≤ 2 in at least one minimum Steiner tree (Rehfeldt & Koch 2023, Prop. 4: the criterion compares the largest terminal-MST weights against the cheapest incident edges), bridging each neighbour pair with the two-edge path cost. Replacement edges are pre-filtered by the Special Distance bound and merged into cheaper parallels, so the graph never grows. Steiner tree only.
 
+For degree three, a local test can succeed even when a distant terminal
+makes the global MST bound too expensive. Price each pair of neighbours at
+the cheaper of a direct link and its Special Distance bound. With three
+positive incident costs, the centre can be replaced when the two cheapest
+pair prices sum to at most the cost of the three spokes. Each price bounds
+one reconnection between components after removing the star. If both
+reconnections passed through the centre, they would pay for a positive
+spoke twice, contradicting optimality. Enumeration skips this test.
+
 The tests are implemented with the fast constructions used by state-of-the-art SPG solvers: a single two-label multi-source Dijkstra (terminal Voronoi diagram) plus Mehlhorn's (1988) boundary MST — `O(m + n log n)` rather than one shortest-path tree per terminal — shared by the Special Distance and replacement tests, and one bounded Dijkstra per *vertex* rather than per *edge* for the long-edge test (Rehfeldt & Koch 2023, §2.3). The degree-1/degree-2 cascades run in place off a change-driven worklist.
 
 Terminal bottleneck distances are queried from a tree-path maximum index,
@@ -95,8 +125,10 @@ using `O(|T| log |T|)` storage and construction time rather than a quadratic
 table. Each lookup takes `O(log |T|)` time; previously computed pairs are not
 cached, so memory does not grow quadratically as more pairs are queried.
 
-Long-edge reduction uses SciPy's compiled bounded Dijkstra on denser graphs
-with at least 128 nodes and average degree at least four, provided the node
+The optional native extension runs bounded Dijkstra searches in parallel
+on graphs with at least 128 vertices, preserving the per-source settlement
+limit and breaking ties by insertion order. The portable solver uses SciPy
+on graphs with at least 128 nodes and average degree at least four, provided the node
 search cap covers the whole graph. Small/sparse graphs and searches where the
 cap could bind retain the Python implementation and its existing work limit.
 
@@ -107,21 +139,25 @@ It composes with `da_reduce=True` and `dual_ascent=True`:
 Problem(graph, terminals=terminals, da_reduce=True, dual_ascent=True)
 ```
 
-Experimental `dp_aware=True` stops the heavy deletion/replacement rounds after
-structural and terminal reductions reach the existing few-terminal DP limits:
+`dp_aware=True` checks the few-terminal DP limits before each round of
+Voronoi searches and again after terminal contractions. It stops expensive
+deletions and replacements as soon as the graph fits.
 
 ```python
 Problem(graph, terminals=terminals, dp_aware=True).get_solution()
 ```
 
-This policy is off by default. It requires SciPy, a plain undirected single
-tree, and the same terminal-count and label-memory guards as solve dispatch.
-It is inactive for enumeration-safe preprocessing and budget/degree/hop
-modifiers. It can leave a larger graph, and does not force the later solve to
-use DP: heuristic mode, an environment change disabling DP, or an infeasible
-DP result retain their existing solve paths. Explicit heavy-test flags still
-select which tests run when the early-stop condition is not met;
-`dp_aware=False` retains the full requested reduction stack. Explicit
+Plain undirected single-tree inputs with at least 1,500 nodes or edges use this policy
+automatically unless the caller configures heavy tests or terminal contraction.
+The few-terminal check requires SciPy. After two rounds, if the last round
+removed less than a fifth of the combined node and edge count, the solver
+also checks for small separators on cores of at least 128 vertices and
+12 terminals. It stops when the sum of `3**width` over the elimination
+order is at most 100,000. This estimates table sizes. Solve dispatch still
+checks the actual work and memory limits.
+
+Enumeration-safe preprocessing and budget, degree or hop constraints disable
+this scheduling. `dp_aware=False` retains all requested reduction rounds. Explicit
 `da_reduce=True` still runs its separate dual-ascent reduction afterwards.
 
 ## Terminal contraction
@@ -186,7 +222,70 @@ For classic tree/forest preprocessing, two restrictions apply:
 For a plain (undirected, single-group, unconstrained) Steiner tree with few terminals, the exact [Dreyfus–Wagner (1971)](https://doi.org/10.1002/net.3230010302) dynamic program — in the [Erickson–Monma–Veinott (1987)](https://doi.org/10.1287/moor.12.4.634) formulation — solves the reduced instance outright, bypassing the ILP entirely.
 This is the reductions + DP recipe of the winning PACE 2018 solvers; it is `O(3^k)` in the terminal count `k` but only linearithmic in the graph size, so its usefulness depends strongly on the terminal count.
 
-It is auto-selected after preprocessing whenever the (reduced) terminal count is at most `STEINERPY_DW_MAX_TERMINALS` (default `11`; `0` disables) and returns the identical optimum with `gap == 0.0`. Compatible legacy terminal-leaf and rectilinear adapters can also use this path; general feature composition and group problems use their own formulations. The existing label-array memory guard also applies. The DP does not currently enforce `time_limit` internally. Set `STEINERPY_DW_MAX_TERMINALS=0` to disable this path; enforce a hard end-to-end deadline with external process supervision.
+The portable solver considers up to 11 reduced terminals. With the optional
+native extension the default is 12, increasing up to 16 on smaller graphs.
+The dispatcher compares the estimated merge work `n * 3**(k - 1)` with that
+of a 12-terminal table at the memory limit. An explicit
+`STEINERPY_DW_MAX_TERMINALS` overrides the terminal limit. Zero disables DP.
+Both versions limit automatic selection to 50 million label entries,
+counted as `(n + 1) * 2**(k - 1)`.
+
+The native forward pass releases the Python interpreter lock. Subsets of the
+same cardinality have disjoint output rows and depend only on earlier layers.
+Each worker merges complementary subsets and propagates shortest distances
+using a private heap. The solver joins all workers before advancing a layer.
+Both versions reconstruct the tree using the same SciPy predecessors and
+split order. The DP does not enforce `time_limit` internally.
+
+Compatible legacy terminal-leaf and rectilinear adapters can also use this
+path. General feature composition and group problems use their own formulations.
+
+## Small separators
+
+After the few-terminal test, a plain exact tree solve can eliminate vertices
+one at a time. An eliminated region records the cheapest forest for each
+way to connect its remaining boundary vertices. The algorithm keeps one
+terminal until the end. Every component must retain contact with the boundary
+until it reaches that terminal. A binary matrix of cuts lets the solver
+discard redundant partitions while preserving a cheapest completion.
+
+This path needs a connected simple undirected graph with nonnegative integer
+costs, at least 12 remaining terminals, at most 2,048 vertices and at most
+4,096 edges. It requires preprocessing and `heavy=True`. Enumeration-safe
+mode, the explicit dual-ascent solve and the selected uniform node
+model keep their existing paths. `STEINERPY_DW_MAX_TERMINALS=0` disables it.
+
+The elimination order allows up to nine remaining neighbours per vertex.
+If the order fails and at most one vertex in eight is a terminal, two
+dual ascents can expose smaller separators. Each terminal grows until
+the root or a later terminal reaches it through saturated arcs. Both
+orientations of an edge must exceed the incumbent bound for the same
+root before the solver removes that edge. This pass uses a private graph
+and requires total edge cost below `2**53` for exact integer sums in doubles.
+The solver can first improve the incumbent by optimizing over edges on
+zero-reduced-cost walks from the root to terminals. A tree from that
+restricted graph supplies an upper bound only.
+
+In heuristic mode, a trial on the full reduced graph uses at most 100,000
+state pairs when estimated table sizes sum to at most 30,000. Completion
+proves optimality and saves the shortest-path searches on the original
+graph. For larger estimates the solver can try the restricted graph with
+the same pair cap. The dual lower bound still determines the gap.
+
+The solver limits joins to two million pairs in total, checks intermediate
+table sizes, and checks elapsed time against a quarter of the solve allowance.
+These checks are cooperative. An unfinished attempt returns no partial tree.
+The requested backend receives the original reduced graph and the remaining
+time. The separator algorithm runs in Python with or without the native build.
+
+For connected graphs with 2,049–8,192 vertices, up to 32,768 edges and
+12–256 terminals, the default exact path can prepare an incumbent before
+the root LP when the solve allowance is at least five seconds. It runs dual
+ascent without storing cuts and lifts a terminal MST using the predecessor
+paths in the Voronoi regions. Both backends receive the start and the
+remaining solve time. If search stops early, the better feasible tree
+survives with a gap computed from the independent dual bound. Setting
+`STEINERPY_DW_MAX_TERMINALS=0` also skips this automatic exact start.
 
 (uniform-edge-costs)=
 ## Uniform edge costs
@@ -231,9 +330,10 @@ documents the rule, its supporting evidence, and the independent validation prot
 import networkx as nx
 from steinerpy import Problem
 
-graph = nx.hypercube_graph(5)
+graph = nx.grid_graph((2,) * 5, periodic=(False,) * 5)  # 5-dimensional hypercube
 terminals = [node for node in graph if sum(node) % 2 == 0]
-# Sixteen terminals exceed the default few-terminal DP limit.
+# Sixteen terminals exceed the portable DP limit. With the optional
+# extension, set STEINERPY_DW_MAX_TERMINALS=0 to exercise the node model.
 problem = Problem(graph, terminals=terminals, preprocess=False)
 solution = problem.get_solution(solver="highs")
 assert solution.gap == 0.0
@@ -264,7 +364,7 @@ continues to enumerate edge selections using its existing formulation.
 The directed-cut formulation enforces connectivity lazily with directed Steiner cuts found by minimum-cut separation.
 Three classic accelerators are applied automatically (no flags needed):
 
-- LP-first separation ([Koch & Martin 1998](<https://doi.org/10.1002/(SICI)1097-0037(199810)32:3%3C207::AID-NET5%3E3.0.CO;2-O>)) — on the HiGHS path the cut loop first runs on the LP relaxation: each round is a cheap LP re-solve, and the accumulated root cuts strengthen every subsequent MIP solve. Tune or disable with `STEINERPY_LP_CUT_ROUNDS` (default `50`, `0` disables). The Gurobi path separates fractional points inside its branch-and-cut callback instead.
+- LP-first separation ([Koch & Martin 1998](<https://doi.org/10.1002/(SICI)1097-0037(199810)32:3%3C207::AID-NET5%3E3.0.CO;2-O>)) — HiGHS first solves LP relaxations to collect cuts that strengthen subsequent MIP solves. Tune or disable this with `STEINERPY_LP_CUT_ROUNDS` (default `50`, `0` disables). Gurobi uses the [callback policy above](#connectivity-cut-separation).
 - Creep flows and back cuts ([Schmidt, Zey & Margot 2021](https://doi.org/10.1007/s10107-019-01460-6), §4.1) — bias each minimum cut towards few arcs, and add the terminal-side cut alongside the root-side one.
 - Nested cuts ([Koch & Martin 1998](<https://doi.org/10.1002/(SICI)1097-0037(199810)32:3%3C207::AID-NET5%3E3.0.CO;2-O>)) — after a violated cut is found, its arcs are saturated and the max-flow re-run, yielding a second, structurally different violated cut per round. Extra max-flows are spent only on violated terminals. Tune or disable with the `STEINERPY_NESTED_CUTS` environment variable (default `1`, `0` disables; higher values add more cuts per round but grow the model faster than they save re-solve rounds on the HiGHS path).
 

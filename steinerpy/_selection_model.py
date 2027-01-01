@@ -25,7 +25,8 @@ class SelectionModel:
         self.solver = solver.lower()
         self.env = None
         self._connectivity_roots = None
-        self._fallback = None
+        self._oriented = False
+        self._snapshot = None
         if self.solver == "highs":
             self.model = mm.make_model(time_limit, logfile, threads)
         elif self.solver == "gurobi":
@@ -112,7 +113,13 @@ class SelectionModel:
         for r, active in roots.items():
             self.add(supplies[r] <= size * active)
         self.flow(supplies, self.nodes, capacity=size)
-        self._connectivity_roots = roots
+        if not self._oriented:
+            self._connectivity_roots = roots
+
+    def orient_tree(self, root):
+        # All demands can share a spanning tree directed away from a single root.
+        self.arcs = self._parent_arcs({root: 1})
+        self._oriented = True
 
     def strengthen_connectivity(self):
         # A reachable selection contains a forest rooted at the active roots.
@@ -121,6 +128,9 @@ class SelectionModel:
         if roots is None:
             return
         self._connectivity_roots = None
+        self._parent_arcs(roots)
+
+    def _parent_arcs(self, roots):
         parents = {a: self.variable() for a in self.arcs}
         for (u, v), edge in self.edges.items():
             used = parents[u, v]
@@ -132,6 +142,7 @@ class SelectionModel:
                 self.sum(parents[a] for a in self.incoming.get(n, ()))
                 == selected - roots.get(n, 0)
             )
+        return parents
 
     def choices(self, groups, roots, optional):
         coverage = []
@@ -151,7 +162,7 @@ class SelectionModel:
         return coverage
 
     def solve(self, objective, deadline):
-        self._fallback = None
+        self._snapshot = None
         # Extra rows help hard models but regress some easy ones. Only strengthen
         # an unfinished solve with enough time left to use the stronger model.
         probe = self._connectivity_roots is not None and deadline - perf_counter() > 2
@@ -178,7 +189,7 @@ class SelectionModel:
         if fallback is not None and (
             not outcome[1] or self.objective_value() > fallback[1] + 1e-7
         ):
-            self._fallback = fallback
+            self._snapshot = fallback
             return "incomplete", True
         return outcome
 
@@ -204,11 +215,14 @@ class SelectionModel:
         return mm._gurobi_outcome(self.model, GRB)
 
     def value(self, variable):
-        if self._fallback is not None:
-            return self._fallback[0][variable.index]
-        return (
-            self.model.variableValue(variable) if self.solver == "highs" else variable.X
-        )
+        if self._snapshot is None:
+            if self.solver == "gurobi":
+                return variable.X
+            self._snapshot = (
+                self.model.getSolution().col_value,
+                self.model.getObjectiveValue(),
+            )
+        return self._snapshot[0][variable.index]
 
     def selection(self):
         return (
@@ -217,8 +231,8 @@ class SelectionModel:
         )
 
     def objective_value(self):
-        if self._fallback is not None:
-            return self._fallback[1]
+        if self._snapshot is not None:
+            return self._snapshot[1]
         return (
             self.model.getObjectiveValue()
             if self.solver == "highs"

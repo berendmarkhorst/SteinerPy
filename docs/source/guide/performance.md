@@ -29,15 +29,19 @@ for restrictions.
 |---|---|---|
 | `preprocess` | `True` for undirected tree/forest | Reduce the graph before solving. |
 | `heavy` | `True` | Enable additional reductions when applicable. Requires preprocessing. |
-| `dp_aware` | `False` | Experimentally stop heavy tests once the reduced tree fits the existing exact DP limits. |
+| `dp_aware` | Automatic on plain trees with at least 1,500 nodes or edges | Stop heavy tests when the graph fits the few-terminal DP or has cheap small separators. Use `False` to retain all requested tests. |
 | `contract_zero_cost` | `False` | Experimentally contract zero-cost components of a plain single-tree problem, or aggregate their prizes on the classic undirected PCST transform/heuristic path. |
 | `dual_ascent` | `False` | Compute a lower bound and candidate solution before the exact solve. |
 | `da_reduce` | `False` | Use dual-ascent bounds to reduce an undirected graph. Requires preprocessing. |
 | `exact` (solve argument) | `True` | Search for and prove an optimum, subject to the time limit. |
 
-Small plain trees also use a few-terminal dynamic program automatically when
-applicable. Connectivity-cut acceleration is automatic on classic cut-based
-solver paths. Neither requires a setting in ordinary use.
+Plain trees with few terminals can use the Dreyfus–Wagner dynamic program
+automatically. With many terminals, an exact solve can still avoid the
+mixed integer model if the reduced graph separates into small pieces.
+This second dynamic program uses integer edge costs and runs in Python.
+It limits the amount of work and falls back to the requested solver if
+the tables grow too large. See the [separator limits](../reference/algorithms.md#small-separators).
+Set `STEINERPY_DW_MAX_TERMINALS=0` to skip both dynamic programs.
 
 ## Try dual ascent
 
@@ -64,19 +68,58 @@ solution = Problem(graph, terminals=terminals).get_solution(exact=False)
 print(solution.objective, solution.gap)
 ```
 
-A zero gap still proves optimality. A positive gap reports the remaining bound
-difference; it is not a promise that the solution is optimal. This mode is not
-available for general feature composition or budget/degree-constrained models.
-Keep the exact solve when those features are required. See {doc}`solvers` for
-early termination and unknown gaps.
+A zero gap still proves optimality. A positive gap measures the difference
+from the bound. On undirected trees, the solver can skip extra candidates
+when the mapped solution already meets the bound. For larger terminal sets
+on NetworkX 3.5 and later, it uses a terminal spanning tree to limit how far
+Kou's shortest-path searches need to go. For positive integral costs with
+unambiguous tie ordering, the solver can first select the terminal pairs
+on the tree and then reconstruct just those paths. On single undirected
+trees with at least 12 remaining terminals, the heuristic also tries
+growing regions from high-degree terminals. A bounded separator DP can
+improve the candidate or prove the optimum on a narrow graph. Preprocessing
+can change which tree the heuristic finds and how tight its bound is.
+
+For general feature composition and budget or degree constraints, `exact=False`
+stops the constrained solver after a feasible incumbent. This can leave the
+gap unknown and may connect only mandatory roots. See {doc}`solvers` for details.
 
 ## Threads and repeated measurements
 
-`get_solution(threads=...)` controls solver threads. Connectivity separation has
-a separate `STEINERPY_SEP_THREADS` setting, defaulting to one; more threads can
-add overhead on small tasks. Record the backend, thread count, time limit, and
-package version when comparing runs. Use several representative instances and
-keep timeouts and missing solutions in the results.
+The portable solver uses SciPy for the few-terminal dynamic program (DP)
+and for maximum flows. To enable the optional threaded kernels, run the
+following from a SteinerPy source checkout with a C++17 compiler and Python
+development headers. The build installs its own pybind11 build dependency.
+
+```sh
+python -m pip install ./native
+```
+
+```python
+solution = Problem(graph, terminals=terminals).get_solution(threads=4)
+```
+
+The extension shares the label table among workers on eligible exact trees.
+It can also check several connectivity demands in parallel on the HiGHS and
+Gurobi cut formulations, and it accelerates long-edge reductions during
+construction.
+
+- `threads` takes precedence over `STEINERPY_THREADS`. Native DP uses at most
+  eight threads, defaults to at most four, and runs small tables serially.
+- `STEINERPY_SEP_THREADS` overrides the separation worker count. Native cut
+  batches use up to eight workers from the specified solver budget. Without
+  a budget or without the extension, separation defaults to one. For example,
+  `STEINERPY_SEP_THREADS=4` with `threads=1` isolates the effect of separation.
+- `STEINERPY_REDUCE_JOBS` controls long-edge searches during construction.
+  The extension shares the graph across up to eight threads. By default
+  it uses one below 1,500 vertices. The portable path can use processes.
+  For many simultaneous solves, start with `STEINERPY_REDUCE_JOBS=1` and
+  `STEINERPY_ASCENT_JOBS=1` to avoid oversubscribing the host.
+
+Compare thread counts in fresh processes. Some HiGHS builds keep their global
+scheduler at the first thread count used. Record timeouts, peak memory and
+solution quality alongside wall time. Dreyfus–Wagner does not enforce a solver deadline
+internally. Use an external timeout if the entire call must finish by a deadline.
 
 ## Enumeration and advanced settings
 

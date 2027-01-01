@@ -59,9 +59,10 @@ def test_both_cut_loops_keep_integer_parallelism_and_exact_solution(
     minimize = hp.Highs.minimize
 
     def record(model, *args, **kwargs):
-        integer = any(
-            t != hp.HighsVarType.kContinuous for t in model.getLp().integrality_
-        )
+        types = model.getLp().integrality_
+        integer = any(t != hp.HighsVarType.kContinuous for t in types)
+        if integer:
+            assert list(types) == [hp.HighsVarType.kInteger] * model.getNumCol()
         calls.append(integer)
         expect_parallel = integer or (
             hp.HIGHS_VERSION_MAJOR,

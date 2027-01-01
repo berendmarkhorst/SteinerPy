@@ -237,7 +237,7 @@ def _contract_terminal_edge(G: nx.Graph, keep, gone, weight: str,
             continue
         c_gx = G[gone][x].get(weight, 1)
         existing = G[keep][x] if G.has_edge(keep, x) else None
-        if existing is None or c_gx < existing.get(weight, float("inf")):
+        if existing is None or c_gx < existing.get(weight, 1):
             new_id = tracker.get_next_edge_id() if tracker else None
             attrs = {weight: c_gx, 'edge_type': 'contracted', 'edge_id': new_id}
             if existing is None:
@@ -616,7 +616,7 @@ def _structural_fixpoint(G: nx.Graph, terminals: OrderedSet, weight: str,
             weight_vw = G[v][w].get(weight, 1)
             new_weight = weight_uv + weight_vw
             if enumeration_safe and G.has_edge(u, w):
-                existing_weight = G[u][w].get(weight, float('inf'))
+                existing_weight = G[u][w].get(weight, 1)
                 if abs(new_weight - existing_weight) <= eps:
                     continue  # tied parallel alternative: keep v, don't erase it
             G.remove_node(v)
@@ -624,7 +624,7 @@ def _structural_fixpoint(G: nx.Graph, terminals: OrderedSet, weight: str,
             if G.has_edge(u, w):
                 # Parallel path: keep the cheaper of the existing edge and the
                 # contracted path; record the contraction only when it wins.
-                existing_weight = G[u][w].get(weight, float('inf'))
+                existing_weight = G[u][w].get(weight, 1)
                 if new_weight < existing_weight:
                     edge_id = tracker.get_next_edge_id() if tracker else None
                     G[u][w][weight] = new_weight
@@ -732,10 +732,10 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
         degree-1 case still fires (see below).
     :param bound_based: enable the BND node/edge deletions
         (:func:`bound_based_deletions`; Steiner **tree** only).
-    :param dp_aware: experimental early stop before expensive deletion and
+    :param dp_aware: early stop before Voronoi searches or heavy deletion and
         replacement tests once structural/terminal reductions leave a graph
-        eligible for the exact few-terminal DP. Uses the same terminal and
-        memory limits as solve dispatch; off by default. Skipped for forests
+        eligible for the few-terminal DP or a low-work separator order.
+        Uses the solve dispatch size limits. Skipped for forests
         and enumeration-safe preprocessing. The caller must disable it for
         budget/degree/hop modifiers. Does not force DP at solve time.
     :param contract_zero_cost: opt into an initial zero-cost component quotient
@@ -794,6 +794,8 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
     for group in terminal_groups:
         all_terminals.update(group)
     single_group = len(terminal_groups) == 1
+    # Contractions update all_terminals in place, including promoted vertices.
+    current_groups = [all_terminals] if single_group else terminal_groups
 
     tracker = ReductionTracker()
     ct_on = contract and single_group
@@ -814,6 +816,10 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
     # regardless of the caller's request (see this function's own docstring).
     rn_on = replace_nodes and single_group and not enumeration_safe
     bnd_on = bound_based and single_group
+    dp_aware = dp_aware and single_group and not enumeration_safe
+    if dp_aware:
+        from .dreyfus_wagner import dw_size_eligible
+
     rounds = 0
     while sd_on or long_edge or rn_on or ct_on or bnd_on:
         rounds += 1
@@ -835,40 +841,37 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                                      tracker, seeds=ct_seeds,
                                      contract_terminals=True)
 
-        def _build_terminal_data():
-            vor = _voronoi2(reduced_graph, all_terminals, weight)
-            tmst = _terminal_mst(reduced_graph, all_terminals, vor[0], vor[1], weight)
-            bott = _bottleneck_from_mst(tmst, all_terminals)
-            mst_weights = sorted(
-                (d.get("weight", 1) for _u, _v, d in tmst.edges(data=True)),
-                reverse=True,
-            )
-            return vor, tmst, bott, mst_weights
-
-        # Shared per-round data for the terminal-based tests.
-        vor = tmst = bott = mst_weights = None
-        if sd_on or rn_on or (ct_on and not enumeration_safe) or bnd_on:
-            vor, tmst, bott, mst_weights = _build_terminal_data()
+        if dp_aware and dw_size_eligible(len(reduced_graph), len(all_terminals)):
+            break
 
         # Voronoi-based contraction tests (SL needs a fresh diagram and fires
         # at most once per round; NV tolerates the staleness its own
         # contractions introduce — see the docstrings). They shrink distances
         # and can add/merge terminals, so the terminal data is rebuilt before
         # the deletion tests, whose bounds must be *lower* bounds.
+        vor = None
         if ct_on and not enumeration_safe and len(all_terminals) >= 2:
+            vor = _voronoi2(reduced_graph, all_terminals, weight)
             ct_seeds = _sl_pass(reduced_graph, all_terminals, weight, tracker, vor)
             ct_seeds |= _nv_pass(reduced_graph, all_terminals, weight, tracker, vor)
             if ct_seeds:
                 _structural_fixpoint(reduced_graph, all_terminals, weight,
                                      tracker, seeds=ct_seeds,
                                      contract_terminals=True)
-                if sd_on or rn_on or bnd_on:
-                    vor, tmst, bott, mst_weights = _build_terminal_data()
+                if dp_aware and dw_size_eligible(len(reduced_graph), len(all_terminals)):
+                    break
+                vor = None
 
-        if dp_aware and single_group and not enumeration_safe:
-            from .dreyfus_wagner import dw_size_eligible
-            if dw_size_eligible(reduced_graph.number_of_nodes(), len(all_terminals)):
-                break
+        # Only the deletion and replacement tests need the terminal MST.
+        if sd_on or rn_on or bnd_on:
+            if vor is None:
+                vor = _voronoi2(reduced_graph, all_terminals, weight)
+            tmst = _terminal_mst(reduced_graph, all_terminals, vor[0], vor[1], weight)
+            bott = _bottleneck_from_mst(tmst, all_terminals)
+            mst_weights = sorted(
+                (d.get("weight", 1) for _u, _v, d in tmst.edges(data=True)),
+                reverse=True,
+            )
 
         # Sound edge deletions (every deleted edge is provably in no optimal
         # solution). Applied with an undo log; a connectivity guard reverts the
@@ -891,7 +894,7 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                 if reduced_graph.has_edge(du, dv):
                     undo.append((du, dv, dict(reduced_graph[du][dv])))
                     reduced_graph.remove_edge(du, dv)
-            if not _groups_connected(reduced_graph, terminal_groups):
+            if not _groups_connected(reduced_graph, current_groups):
                 for du, dv, attrs in undo:  # defensive: should never trigger
                     reduced_graph.add_edge(du, dv, **attrs)
             else:
@@ -906,7 +909,7 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
                         (v, [(x, dict(reduced_graph[v][x]))
                              for x in reduced_graph[v]]))
                     reduced_graph.remove_node(v)
-            if not _groups_connected(reduced_graph, terminal_groups):
+            if not _groups_connected(reduced_graph, current_groups):
                 for v, adj in undo_nodes:  # defensive: should never trigger
                     reduced_graph.add_node(v)
                     for x, attrs in adj:
@@ -944,6 +947,13 @@ def preprocess_graph(G: nx.Graph, terminal_groups: List[List[str]], weight: str 
             break
         if removed < max(1, _HEAVY_MIN_PROGRESS * m0):
             break
+        # Once the first rounds have done most of the work, a narrow
+        # separator can make even a many-terminal instance cheap to solve.
+        if (dp_aware and rounds >= 2 and removed < (n0 + m0) // 5
+                and len(all_terminals) >= 12 and len(reduced_graph) >= 128):
+            from ._separator_dp import small_separator_work
+            if small_separator_work(reduced_graph, all_terminals, weight):
+                break
 
     return reduced_graph, tracker
 
@@ -958,7 +968,7 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
     expanded; genuine original edges (and the ``preprocess=False`` pass-through)
     are returned unchanged.
 
-    Expansion is *recursive*.  Degree-2 reduction can collapse a chain in several
+    Degree-2 reduction can collapse a chain in several
     steps, e.g. for ``0-1-2-3`` node 1 is contracted into edge ``(0,2)`` and then
     node 2 into edge ``(0,3)``.  Expanding ``(0,3)`` yields ``(0,2)`` and ``(2,3)``,
     but ``(0,2)`` is itself a previously-contracted edge that no longer exists in
@@ -977,35 +987,30 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
     Returns:
         List of edges in the original graph that correspond to the solution
     """
-    # edge_id -> (removed_node, cu, cw). Edge ids are globally unique.
-    id_to_contraction = {
-        cid: (node, cu, cw)
-        for (node, cu, cw, _weight_uv, _weight_vw, cid) in tracker.degree_two_contractions
-        if cid is not None
-    }
-    # frozenset({cu, cw}) -> edge_id. The last contraction recorded for a pair
-    # wins, mirroring the edge_id the reduced graph stored on the surviving edge.
+    # The last contraction for each pair is the one on the surviving edge.
+    removed = {}
     pair_to_id = {}
     for (node, cu, cw, _weight_uv, _weight_vw, cid) in tracker.degree_two_contractions:
         if cid is not None:
+            removed[cid] = node
             pair_to_id[frozenset((cu, cw))] = cid
 
-    def expand(u, w, edge_id, visited):
-        """Recursively expand the contracted edge (u, w) into original edges."""
-        if edge_id is None or edge_id in visited or edge_id not in id_to_contraction:
-            return [(u, w)]
-        visited = visited | {edge_id}
-        node, _cu, _cw = id_to_contraction[edge_id]
-        return _expand_sub(u, node, visited) + _expand_sub(node, w, visited)
-
-    def _expand_sub(a, b, visited):
-        """Expand a sub-edge: recurse if it is itself a contracted edge, else keep."""
-        edge_id = pair_to_id.get(frozenset((a, b)))
-        if edge_id is None:
-            return [(a, b)]  # original (atomic) edge
-        return expand(a, b, edge_id, visited)
-
     original_edges = []
+    expanded = set()
+
+    def expand(u, w, edge_id):
+        # Re-homed edges can share long chains of fixed edges. Only the first
+        # visit contributes to the ordered union, even if a later one is reversed.
+        stack = [(u, w, edge_id)]
+        while stack:
+            a, b, cid = stack.pop()
+            if cid not in removed:
+                original_edges.append((a, b))
+            elif cid not in expanded:
+                expanded.add(cid)
+                node = removed[cid]
+                stack.append((node, b, pair_to_id.get(frozenset((node, b)))))
+                stack.append((a, node, pair_to_id.get(frozenset((a, node)))))
 
     for edge in reduced_solution_edges:
         u, v = edge
@@ -1024,7 +1029,7 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
         # Only edges the reduced graph marks as contracted are expanded; this
         # keeps genuine original edges from being routed through the tracker map.
         if edge_data.get('edge_type') == 'contracted':
-            original_edges.extend(expand(u, v, edge_data.get('edge_id'), frozenset()))
+            expand(u, v, edge_data.get('edge_id'))
         else:
             # Original edge - keep as is
             original_edges.append(edge)
@@ -1032,7 +1037,7 @@ def map_solution_to_original(reduced_solution_edges: List[Tuple[str, str]],
     # Fixed edges (terminal contractions) are in every solution of the original
     # problem but absent from the reduced graph; append their expansions.
     for (fu, fw, fid) in getattr(tracker, 'fixed_edges', ()):
-        original_edges.extend(expand(fu, fw, fid, frozenset()))
+        expand(fu, fw, fid)
 
     original_edges = _expand_zero_components(original_edges, tracker)
 
@@ -1125,13 +1130,16 @@ def _groups_connected(G: nx.Graph, terminal_groups: List[List]) -> bool:
     return True
 
 
-def _voronoi(G: nx.Graph, terminals, weight: str):
+def _voronoi(G: nx.Graph, terminals, weight: str, *, rank=None,
+             cutoff=float("inf"), parents=None):
     """Single multi-source Dijkstra building the terminal Voronoi diagram.
 
     Returns ``(dist, base)`` where ``dist[v]`` is the distance from ``v`` to its
     nearest terminal and ``base[v]`` is that terminal.  One Dijkstra over the
     whole graph replaces the |T| single-source Dijkstras the naive special
-    distance computation would need.
+    distance computation would need. For strictly positive costs, ``rank``
+    can select the earliest terminal among equidistant sources. Optional
+    ``parents`` records one predecessor per vertex strictly below ``cutoff``.
     """
     import heapq
     from itertools import count
@@ -1141,20 +1149,31 @@ def _voronoi(G: nx.Graph, terminals, weight: str):
     # super-terminal strings next to int nodes) are not mutually comparable.
     ctr = count()
     pq = []
+    # Match NetworkX's arithmetic when reconstructing prize-insertion paths.
+    zero = 0 if parents is not None else 0.0
+    multigraph = G.is_multigraph()
     for t in terminals:
-        dist[t] = 0.0
+        dist[t] = zero
         base[t] = t
-        heapq.heappush(pq, (0.0, next(ctr), t))
+        heapq.heappush(pq, (zero, next(ctr), t))
     while pq:
         d, _c, u = heapq.heappop(pq)
-        if d > dist.get(u, float("inf")):
+        if d > dist[u]:
             continue
         for v, attr in G[u].items():
-            nd = d + attr.get(weight, 1)
-            if nd < dist.get(v, float("inf")):
+            nd = d + (min(data.get(weight, 1) for data in attr.values())
+                      if multigraph else attr.get(weight, 1))
+            if nd < dist.get(v, cutoff):
                 dist[v] = nd
                 base[v] = base[u]
+                if parents is not None:
+                    parents[v] = u
                 heapq.heappush(pq, (nd, next(ctr), v))
+            elif rank is not None and nd == dist.get(v) and rank[base[u]] < rank[base[v]]:
+                # Positive costs ensure every tied predecessor settles before v.
+                base[v] = base[u]
+                if parents is not None:
+                    parents[v] = u
     return dist, base
 
 
@@ -1169,35 +1188,29 @@ def _voronoi2(G: nx.Graph, terminals, weight: str):
     about twice a single multi-source Dijkstra.
     """
     import heapq
-    labels: Dict = {}  # v -> list[(dist, base)], ascending, distinct bases, <= 2
-    pq = []
-    ctr = count()  # tie-break so heterogeneous node labels never get compared
-    for t in terminals:
-        heapq.heappush(pq, (0.0, next(ctr), t, t))
-    while pq:
-        d, _, v, b = heapq.heappop(pq)
-        lab = labels.setdefault(v, [])
-        if len(lab) >= 2 or any(bb == b for _bd, bb in lab):
-            continue
-        lab.append((d, b))
-        for u, attr in G[v].items():
-            lu = labels.get(u)
-            if lu is not None and (len(lu) >= 2 or any(bb == b for _bd, bb in lu)):
-                continue  # prune: u already holds this base or is saturated
-            heapq.heappush(pq, (d + attr.get(weight, 1), next(ctr), u, b))
     d1: Dict = {}
     b1: Dict = {}
     d2: Dict = {}
     b2: Dict = {}
-    for v, lab in labels.items():
-        d1[v], b1[v] = lab[0]
-        if len(lab) > 1:
-            d2[v], b2[v] = lab[1]
+    ctr = count()  # tie-break so heterogeneous node labels never get compared
+    pq = [(0.0, next(ctr), t, t) for t in terminals]
+    while pq:
+        d, _, v, b = heapq.heappop(pq)
+        if v in b2 or b1.get(v) == b:
+            continue
+        if v in b1:
+            d2[v], b2[v] = d, b
+        else:
+            d1[v], b1[v] = d, b
+        for u, attr in G[v].items():
+            if u in b2 or b1.get(u) == b:
+                continue  # prune: u already holds this base or is saturated
+            heapq.heappush(pq, (d + attr.get(weight, 1), next(ctr), u, b))
     return d1, b1, d2, b2
 
 
 def _terminal_mst(G: nx.Graph, terminals, dist: Dict, base: Dict,
-                  weight: str) -> nx.Graph:
+                  weight: str, *, witnesses=None) -> nx.Graph:
     """Mehlhorn's Voronoi-boundary MST of the terminal distance network.
 
     Mehlhorn (1988) showed that the minimum spanning tree of the auxiliary graph
@@ -1221,6 +1234,8 @@ def _terminal_mst(G: nx.Graph, terminals, dist: Dict, base: Dict,
         key = frozenset((bu, bw))
         if cand < best.get(key, float("inf")):
             best[key] = cand
+            if witnesses is not None:
+                witnesses[key] = (u, w)
     for key, wq in best.items():
         a, b = tuple(key)
         K.add_edge(a, b, weight=wq)
@@ -1417,6 +1432,11 @@ def special_distance_deletions(G: nx.Graph, terminals: OrderedSet, weight: str =
 # process-pool / graph-pickling overhead; run it serially instead.
 _LONG_EDGE_PARALLEL_MIN_NODES = 1500
 
+try:
+    from _steinerpy_native import long_edges as _native_long_edges
+except ImportError:
+    _native_long_edges = None
+
 
 def _long_edge_for_vertex(v0):
     """Deletable incident edges of ``v0`` (worker; reads shared adjacency).
@@ -1504,16 +1524,30 @@ def long_edge_deletions(G: nx.Graph, weight: str = "weight",
     existing ``max_settle`` node cap is unchanged. This is ``O(n)`` bounded Dijkstras
     instead of ``O(m)``, and stays valid for the Steiner *forest*.
 
-    The per-vertex tests are independent, so on large graphs they are run across
-    worker processes (thesis Ch. 6.3.1 collect-then-apply) and the deletable
-    edges unioned; small graphs stay serial.
+    The per-vertex tests are independent. The optional native extension shares
+    the graph across up to eight reduction threads. The portable path uses
+    worker processes for large graphs and unions results in input order.
     """
+    import os
     from ._parallel import reduce_jobs, pmap
+
+    nodes = list(G)
+    automatic = jobs is None and "STEINERPY_REDUCE_JOBS" not in os.environ
+    if (_native_long_edges is not None and len(nodes) >= 128
+            and isinstance(max_settle, int)):
+        index = {v: i for i, v in enumerate(nodes)}
+        rows = [[(index[w], float(a.get(weight, 1))) for w, a in G[v].items()]
+                for v in nodes]
+        workers = reduce_jobs() if jobs is None else jobs
+        if automatic and len(nodes) < _LONG_EDGE_PARALLEL_MIN_NODES:
+            workers = 1
+        found = _native_long_edges(rows, max(0, min(max_settle, len(nodes))), eps,
+                                   max(1, min(workers, 8)))
+        return OrderedSet((v, nodes[w]) for v, row in zip(nodes, found) for w in row)
 
     # Lightweight, picklable adjacency with pre-extracted float costs.
     adj = {v: tuple((w, float(a.get(weight, 1))) for w, a in G[v].items())
            for v in G.nodes()}
-    nodes = list(G.nodes())
     # Native calls amortize their setup on denser, medium-sized graphs. Keep
     # the cheaper Python search for small/sparse graphs. SciPy has no settled-
     # node limit, so use it only when max_settle already covers the whole graph;
@@ -1521,6 +1555,10 @@ def long_edge_deletions(G: nx.Graph, weight: str = "weight",
     if (HAS_SCIPY and 128 <= len(nodes) <= max_settle
             and G.number_of_edges() >= 2 * len(nodes)):
         return _long_edge_deletions_scipy(adj, nodes, eps)
+    # On modest sparse cores the short searches cost much less than spawning
+    # and shipping a fresh copy of the adjacency to each worker every round.
+    if automatic and G.number_of_edges() <= min(3 * len(nodes), 16384):
+        jobs = 1
     njobs = reduce_jobs() if jobs is None else jobs
     results = pmap(_long_edge_for_vertex, nodes, njobs, (adj, max_settle, eps),
                    min_items=_LONG_EDGE_PARALLEL_MIN_NODES)
@@ -1570,7 +1608,7 @@ def _pseudo_eliminate_pass(G: nx.Graph, terminals: OrderedSet, weight: str,
     criterion only becomes more conservative), with weights sorted descending
     ``w_1 >= w_2 >= ...`` and prefix sums ``W(s)``.  A non-terminal ``v`` with
     degree ``d`` and ascending incident-cost prefix sums ``C(s)`` satisfies the
-    replacement criterion iff
+    global replacement criterion iff
 
         for every s in {3, ..., min(d, |T|)}:   W(s-1) <= C(s) + eps.
 
@@ -1583,6 +1621,14 @@ def _pseudo_eliminate_pass(G: nx.Graph, terminals: OrderedSet, weight: str,
     degree <= 2 — removing ``v`` from a tree that used it at degree ``k``
     leaves ``k`` components reconnectable by ``k - 1`` ``Y``-edges (real
     terminal-terminal shortest paths) of total cost ``W(k-1) <= C(k) <= c(Δ)``.
+
+    For three positive spokes we also test the two cheapest neighbour-pair
+    links, each a direct edge or a terminal chain priced by its bottleneck.
+    Removing the star leaves three components. The cheaper chain has a
+    segment joining two of them, and the two chains together reach the third
+    at the second price. If their sum is at most the star cost, the two
+    segments reconnect the tree. They cannot both traverse the centre in
+    an optimum, since they would pay twice for a positive spoke.
 
     The test is **non-strict** (the literature form): it preserves *at least
     one* optimum, which is the soundness contract of this module.  Replacement
@@ -1630,26 +1676,35 @@ def _pseudo_eliminate_pass(G: nx.Graph, terminals: OrderedSet, weight: str,
             if W[s - 1] > csum[s] + eps:
                 ok = False
                 break
-        if not ok:
+        if not ok and (deg != 3 or csum[1] <= 0):
             continue
 
         # Classify the candidate replacement edge of every neighbour pair.
         plans = []  # (kind, u, w, new_weight)
+        links = []
         n_add = 0
         for i in range(len(nbrs)):
             for j in range(i + 1, len(nbrs)):
                 u, w = nbrs[i], nbrs[j]
                 nw = cost_to[u] + cost_to[w]
-                if _sd_bound(u, w, vor, bott) < nw - eps:
+                sd = _sd_bound(u, w, vor, bott)
+                existing = G.get_edge_data(u, w)
+                if not ok:
+                    links.append(min(sd, existing.get(weight, 1)) if existing is not None else sd)
+                if sd < nw - eps:
                     plans.append(("drop", u, w, nw))
-                elif G.has_edge(u, w):
-                    if nw < G[u][w].get(weight, float("inf")):
+                elif existing is not None:
+                    if nw < existing.get(weight, 1):
                         plans.append(("improve", u, w, nw))
                     else:
                         plans.append(("merge", u, w, nw))
                 else:
                     plans.append(("add", u, w, nw))
                     n_add += 1
+        if links:
+            x, y, _ = sorted(links)
+            if x + y > csum[3]:
+                continue
         if n_add > deg:  # growth guard (binds only for degree 4)
             continue
 

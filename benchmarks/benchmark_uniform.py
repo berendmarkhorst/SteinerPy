@@ -33,7 +33,8 @@ def make_case(name):
         graph = nx.grid_2d_graph(8, 8)
         terminals = [node for node in graph if all(x % 2 == 0 for x in node)]
     elif name == "hypercube":
-        graph = nx.hypercube_graph(5)
+        # NetworkX 3.5 on Python 3.13 needs explicit periodic flags per axis.
+        graph = nx.grid_graph((2,) * 5, periodic=(False,) * 5)
         terminals = [node for node in graph if sum(node) % 2 == 0]
     elif name == "dense":
         graph = nx.complete_bipartite_graph(16, 32)

@@ -19,6 +19,7 @@ can reuse the final preprocessing ascent before model construction.
 """
 
 from dataclasses import dataclass, field
+from heapq import heappop, heappush
 from typing import Dict, FrozenSet, List, Set, Tuple, Hashable, Optional
 import math
 
@@ -46,15 +47,10 @@ def _index_nodes(nodes):
     return node_list, {v: i for i, v in enumerate(node_list)}
 
 
-def _build_cost_csr(arcs, costs, idx, n, reverse=False):
-    """csr_matrix of non-negative arc costs (optionally on the reversed graph)."""
-    tails = np.fromiter(((idx[a[1]] if reverse else idx[a[0]]) for a in arcs),
-                        dtype=np.int32, count=len(arcs))
-    heads = np.fromiter(((idx[a[0]] if reverse else idx[a[1]]) for a in arcs),
-                        dtype=np.int32, count=len(arcs))
-    data = np.fromiter((max(0.0, costs[a]) for a in arcs),
-                       dtype=np.float64, count=len(arcs))
-    return csr_matrix((data, (tails, heads)), shape=(n, n))
+def _arc_indices(arcs, idx):
+    tails = np.fromiter((idx[u] for u, _ in arcs), dtype=np.int32, count=len(arcs))
+    heads = np.fromiter((idx[v] for _, v in arcs), dtype=np.int32, count=len(arcs))
+    return tails, heads
 
 
 # ---------------------------------------------------------------------------
@@ -138,9 +134,9 @@ def _arc_costs(graph, arcs, weight: str) -> Dict[Arc, float]:
 # Core dual ascent (single root)
 # ---------------------------------------------------------------------------
 
-def _bfs(source, adj: Dict[Hashable, Set]) -> Set:
-    """Reachable set from *source* over adjacency *adj* (including *source*)."""
-    seen = {source}
+def _extend_reach(source, adj, seen):
+    """Follow saturated arcs from a newly reachable vertex."""
+    seen.add(source)
     stack = [source]
     while stack:
         u = stack.pop()
@@ -148,86 +144,167 @@ def _bfs(source, adj: Dict[Hashable, Set]) -> Set:
             if v not in seen:
                 seen.add(v)
                 stack.append(v)
-    return seen
+
+
+def _unreached_terminals(demand, reach):
+    """Visit terminals in lexical order, skipping those reached along the way."""
+    remaining = demand - reach
+    by_name = {str(t): t for t in remaining}
+    if len(by_name) < len(remaining):
+        # Mixed labels such as 1 and "1" tie. Preserve the set's tie order.
+        while remaining:
+            yield min(remaining, key=str)
+            remaining = demand - reach
+    else:
+        for name in sorted(by_name):
+            t = by_name[name]
+            if t not in reach:
+                yield t
+
+
+class _SaturationQueue:
+    """Track a growing cut by grouping its entering arcs by saturation time."""
+
+    def __init__(self):
+        self.growth = 0
+        self.times = []
+        self.waiting = {}
+
+    def advance(self, incoming, joined, costs):
+        """Replace newly entering arcs with those saturating at the next step."""
+        for a in incoming:
+            when = self.growth + costs[a]
+            if when not in self.waiting:
+                self.waiting[when] = []
+                heappush(self.times, when)
+            self.waiting[when].append(a)
+        incoming.clear()
+        while self.times:
+            when = heappop(self.times)
+            for a in self.waiting.pop(when):
+                if a[0] in joined:
+                    # The arc stopped losing cost when its tail entered the cut.
+                    costs[a] = when - joined[a[0]]
+                else:
+                    incoming.append(a)
+            if incoming:
+                delta = when - self.growth
+                self.growth = when
+                return delta
+        return 0
+
+    def finish(self, joined, costs):
+        for when, arcs in self.waiting.items():
+            for a in arcs:
+                costs[a] = when - joined.get(a[0], self.growth)
 
 
 def _ascent(arcs: List[Arc], root, terminals, costs: Dict[Arc, float],
-            nodes: Set, cut_limit=MAX_CUT_MEMBERSHIPS) -> GroupAscent:
+            nodes: Optional[Set] = None, cut_limit=MAX_CUT_MEMBERSHIPS,
+            *, merge_terminals=False) -> GroupAscent:
     """Wong dual ascent on a fixed arc set with the given initial arc *costs*.
 
     Returns a :class:`GroupAscent` whose ``lower_bound`` is a valid lower bound
     on the min-cost arborescence rooted at ``root`` spanning ``terminals``.
     ``lower_bound == inf`` signals an unreachable terminal (disconnected).
 
-    This is Wong (1984); the implementation keeps the saturation graph
-    incrementally (saturated-arc adjacency in both directions, updated as arcs
-    saturate) and uses hand-rolled BFS instead of rebuilding a ``networkx``
-    graph and recomputing ``ancestors``/``descendants`` every iteration — the
-    efficient-implementation idea from Duin / Pajor et al. (Ljubic 2020, sec.
-    6).  It is exactly equivalent to the naive version (same lower bound,
-    reduced costs). Seed cuts are optional: ``cut_limit`` bounds their total
+    This is Wong (1984), maintaining root reachability and the current
+    terminal's saturated ancestors incrementally (Duin / Pajor et al.,
+    Ljubic 2020, sec. 6). Seed cuts are optional: ``cut_limit`` bounds their total
     vertex memberships; zero skips recording and None retains all cuts.
+
+    With ``merge_terminals``, stop growing a cut once a later terminal has
+    a saturated path to this one. Connecting the later terminal will then
+    connect both. Each dependency points strictly forward in input order.
     """
     c = dict(costs)
     demand = set(terminals) - {root}
     lb = 0.0
     cuts: List[FrozenSet] = []
-    seen: Set[FrozenSet] = set()
     memberships = 0
 
-    # Arcs indexed by head (for delta_in), plus saturated-arc adjacency in both
-    # directions, maintained incrementally as arcs saturate.
     in_arcs: Dict[Hashable, List[Arc]] = {}
-    sat_succ: Dict[Hashable, Set] = {}
-    sat_pred: Dict[Hashable, Set] = {}
+    sat_succ: Dict[Hashable, List] = {}
     for a in arcs:
         in_arcs.setdefault(a[1], []).append(a)
         if c[a] <= EPS:
-            sat_succ.setdefault(a[0], set()).add(a[1])
-            sat_pred.setdefault(a[1], set()).add(a[0])
+            sat_succ.setdefault(a[0], []).append(a[1])
 
-    while True:
-        # Nodes reachable from root through saturated arcs (root included).
-        reach = _bfs(root, sat_succ)
-        unconnected = demand - reach
-        if not unconnected:
-            return GroupAscent(root, list(terminals), c, lb, cuts)
+    reach = set()
+    _extend_reach(root, sat_succ, reach)
+    integral = None
+    order = dict.fromkeys(terminals) if merge_terminals else _unreached_terminals(demand, reach)
+    for t in order:
+        if merge_terminals:
+            demand.discard(t)
+        # All new saturated arcs enter W, so reach cannot grow without reaching t.
+        W = {}
+        pending = {t}
+        delta_in = []
+        queue = None
+        rounds = 0
+        merged = False
+        while t not in reach:
+            # Scan incoming arcs only as their heads join the ancestor set.
+            while pending:
+                v = pending.pop()
+                if merge_terminals and v in demand:
+                    merged = True
+                    break
+                W[v] = queue.growth if queue else 0
+                for a in in_arcs.get(v, ()):
+                    if a[0] in W:
+                        continue
+                    if c[a] <= EPS:
+                        pending.add(a[0])
+                    else:
+                        delta_in.append(a)
+            if merged:
+                break
+            if queue is None:
+                delta_in = [a for a in delta_in if a[0] not in W]
+                rounds += 1
+                # Short or narrow cuts are cheaper to scan directly.
+                if rounds >= 4 and len(delta_in) >= 24:
+                    # Absolute saturation times must be exactly representable.
+                    if integral is None:
+                        limit = (1 << 53) // len(arcs)
+                        integral = all(0 <= w <= limit and float(w).is_integer()
+                                       for w in costs.values())
+                    if integral:
+                        queue = _SaturationQueue()
 
-        # Wong's Steiner-cut dual: W = the set of nodes that can reach the
-        # unconnected terminal t through saturated arcs (its ancestor-closure).
-        # Since t is unconnected, root cannot reach t, so root not in W -> W is a
-        # valid Steiner cut.  No saturated arc enters W (else its tail would also
-        # reach t and be in W), so every in-cut arc has c~ > 0 and the dual
-        # increment is strictly positive, guaranteeing termination.
-        t = min(unconnected, key=lambda n: str(n))
-        W = _bfs(t, sat_pred)
+            # A permanently saturated arc will enter W, so this cut cannot recur.
+            if cut_limit is None or memberships + len(W) <= cut_limit:
+                cuts.append(frozenset(W))
+                memberships += len(W)
+            if queue:
+                delta = queue.advance(delta_in, W, c)
+            elif delta_in:
+                delta = min(c[a] for a in delta_in)
+            if not delta_in:
+                return GroupAscent(root, list(terminals), c, math.inf, cuts)
 
-        if cut_limit is None or memberships + len(W) <= cut_limit:
-            fw = frozenset(W)
-            if fw not in seen:
-                seen.add(fw)
-                cuts.append(fw)
-                memberships += len(fw)
-
-        delta_in = [a for v in W for a in in_arcs.get(v, ()) if a[0] not in W]
-        if not delta_in:
-            # Terminal unreachable from root -> infeasible/disconnected.
-            return GroupAscent(root, list(terminals), c, math.inf, cuts)
-
-        delta = min(c[a] for a in delta_in)
-        lb += delta
-        for a in delta_in:
-            c[a] -= delta
-            if c[a] <= EPS:
-                sat_succ.setdefault(a[0], set()).add(a[1])
-                sat_pred.setdefault(a[1], set()).add(a[0])
+            lb += delta
+            for a in delta_in:
+                c[a] = 0 if queue else c[a] - delta
+                if c[a] <= EPS:
+                    u, v = a
+                    sat_succ.setdefault(u, []).append(v)
+                    pending.add(u)
+                    if u in reach and v not in reach:
+                        _extend_reach(v, sat_succ, reach)
+            if queue:
+                delta_in.clear()
+        if queue:
+            queue.finish(W, c)
+    return GroupAscent(root, list(terminals), c, lb, cuts)
 
 
 def dual_ascent_arborescence(graph, arcs, root, terminals, weight="weight",
                              *, cut_limit=MAX_CUT_MEMBERSHIPS) -> GroupAscent:
     """Public single-root entry point (tree / directed)."""
-    nodes = _node_universe(arcs, terminals, root)
-    return _ascent(list(arcs), root, terminals, _arc_costs(graph, arcs, weight), nodes, cut_limit)
+    return _ascent(arcs, root, terminals, _arc_costs(graph, arcs, weight), cut_limit=cut_limit)
 
 
 # Cap on how many candidate roots the multi-root ascent tries per group.
@@ -246,18 +323,18 @@ def _candidate_roots(terminals, root, cap: int = MAX_ROOTS) -> List:
 _ASCENT_PARALLEL_MIN_ARCS = 4000
 
 
-def _ascent_primal_worker(r):
+def _ascent_primal_worker(task):
     """Worker: full ascent + primal from root ``r`` (reads shared payload).
 
     Shared payload is ``(graph, arcs, terminals, costs, weight, is_directed, cut_limit)``.
     Returns ``(GroupAscent, primal_edges_or_None, upper_bound)`` — all picklable.
     """
     from ._parallel import get_shared
+    r, merge_terminals = task
     graph, arcs, terminals, costs, weight, is_directed, cut_limit = get_shared()
-    nodes = _node_universe(arcs, terminals, r)
-    ga = _ascent(list(arcs), r, terminals, costs, nodes, cut_limit)
-    sat = {a for a in arcs if ga.reduced_costs[a] <= EPS}
-    pe, ok = _primal_for_group(graph, arcs, r, terminals, sat, weight, is_directed)
+    ga = _ascent(arcs, r, terminals, costs, cut_limit=cut_limit,
+                 merge_terminals=merge_terminals)
+    pe, ok = _primal_for_group(graph, arcs, r, terminals, ga.reduced_costs, weight, is_directed)
     ub = _edges_cost(graph, pe, weight) if ok else math.inf
     return ga, (pe if ok else None), ub
 
@@ -270,7 +347,7 @@ def _better_ga(ga_best, ga):
 
 def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float],
                       candidate_roots: List, weight, is_directed: bool,
-                      cut_limit=MAX_CUT_MEMBERSHIPS):
+                      cut_limit=MAX_CUT_MEMBERSHIPS, *, merge_alternates=False):
     """Multi-root / multi-start dual ascent for one group on initial *costs*.
 
     Runs :func:`_ascent` from each candidate root and, for each, builds the
@@ -291,11 +368,12 @@ def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float]
     """
     from ._parallel import ascent_jobs
 
+    tasks = [(r, merge_alternates and i > 0) for i, r in enumerate(candidate_roots)]
     jobs = ascent_jobs()
     if jobs > 1 and len(candidate_roots) >= 3 and len(arcs) >= _ASCENT_PARALLEL_MIN_ARCS:
         from ._parallel import pmap
         shared = (graph, arcs, terminals, costs, weight, is_directed, cut_limit)
-        results = pmap(_ascent_primal_worker, candidate_roots, jobs, shared,
+        results = pmap(_ascent_primal_worker, tasks, jobs, shared,
                        min_items=3)
         ga_best: Optional[GroupAscent] = None
         best_primal, best_ub = None, math.inf
@@ -308,13 +386,16 @@ def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float]
 
     ga_best = None
     best_primal, best_ub = None, math.inf
-    for r in candidate_roots:
-        nodes = _node_universe(arcs, terminals, r)
-        ga = _ascent(list(arcs), r, terminals, costs, nodes, cut_limit)
+    arrays = None
+    if HAS_SCIPY and len(candidate_roots) > 1:
+        arrays = _primal_arrays(graph, arcs, candidate_roots[0], terminals, weight)
+    for r, merge_terminals in tasks:
+        ga = _ascent(arcs, r, terminals, costs, cut_limit=cut_limit,
+                     merge_terminals=merge_terminals)
         if _better_ga(ga_best, ga):
             ga_best = ga
-        sat = {a for a in arcs if ga.reduced_costs[a] <= EPS}
-        pe, ok = _primal_for_group(graph, arcs, r, terminals, sat, weight, is_directed)
+        pe, ok = _primal_for_group(graph, arcs, r, terminals, ga.reduced_costs,
+                                   weight, is_directed, arrays)
         if ok:
             c = _edges_cost(graph, pe, weight)
             if c < best_ub:
@@ -334,22 +415,33 @@ def _multi_root_group(graph, arcs: List[Arc], terminals, costs: Dict[Arc, float]
 # Primal heuristic (upper bound)
 # ---------------------------------------------------------------------------
 
-def _primal_for_group(graph, arcs, root, terminals, sat: Set[Arc], weight,
-                      is_directed: bool) -> Tuple[List[Tuple], bool]:
+def _primal_arrays(graph, arcs, root, terminals, weight):
+    # All starts share the original edge costs, including in residual forest groups.
+    node_list, idx = _index_nodes(_node_universe(arcs, terminals, root))
+    costs = np.fromiter((_edge_cost(graph, u, v, weight) for u, v in arcs),
+                        dtype=np.float64, count=len(arcs))
+    return node_list, idx, _arc_indices(arcs, idx), costs
+
+
+def _primal_for_group(graph, arcs, root, terminals, reduced_costs, weight,
+                      is_directed: bool, arrays=None) -> Tuple[List[Tuple], bool]:
     """Shortest-path heuristic biased toward saturation arcs, with leaf pruning.
 
     Returns (selected_edges_or_arcs, feasible).
     """
-    nodes = _node_universe(arcs, terminals, root)
     term_set = set(terminals)
     sel_arcs: Set[Arc] = set()
 
     if HAS_SCIPY:
-        node_list, idx = _index_nodes(nodes)
+        if arrays is None:
+            arrays = _primal_arrays(graph, arcs, root, terminals, weight)
+        node_list, idx, indices, costs = arrays
         if root not in idx:
             return [], False
-        costs = {a: (0.0 if a in sat else _edge_cost(graph, a[0], a[1], weight)) for a in arcs}
-        M = _build_cost_csr(arcs, costs, idx, len(node_list))
+        sat = np.fromiter((reduced_costs[a] <= EPS for a in arcs),
+                          dtype=bool, count=len(arcs))
+        M = csr_matrix((np.where(sat, 0.0, costs), indices),
+                       shape=(len(node_list), len(node_list)))
         dist, pred = _sp_dijkstra(M, directed=True, indices=idx[root],
                                   return_predecessors=True)
         root_i = idx[root]
@@ -364,13 +456,16 @@ def _primal_for_group(graph, arcs, root, terminals, sat: Set[Arc], weight,
                 p = int(pred[j])
                 if p < 0:
                     return [], False
-                sel_arcs.add((node_list[p], node_list[j]))
+                arc = (node_list[p], node_list[j])
+                if arc in sel_arcs:
+                    break  # The entire predecessor path to the root is selected.
+                sel_arcs.add(arc)
                 j = p
     else:
         H = nx.DiGraph()
-        H.add_nodes_from(nodes)
+        H.add_nodes_from(_node_universe(arcs, terminals, root))
         for a in arcs:
-            w = 0.0 if a in sat else _edge_cost(graph, a[0], a[1], weight)
+            w = 0.0 if reduced_costs[a] <= EPS else _edge_cost(graph, a[0], a[1], weight)
             H.add_edge(a[0], a[1], w=w)
 
         try:
@@ -607,8 +702,18 @@ def dual_ascent(steiner_problem, weight: Optional[str] = None,
         costs = _arc_costs(graph, arcs, weight)
         # Directed arborescences have a fixed root; undirected trees may try
         # several roots and keep the tightest lower bound and primal upper bound.
-        cand = [root] if is_directed else _candidate_roots(terminals, root)
-        ga, primal, ub = _multi_root_group(graph, arcs, terminals, costs, cand, weight, is_directed, cut_limit)
+        # Preserve the model-root bound. On larger trees try three high-degree
+        # roots with terminal merging instead of seven similar growth orders.
+        merge = not is_directed and len(terminals) >= 12
+        if merge:
+            others = dict.fromkeys(t for t in terminals if t != root)
+            cand = [root] + sorted(others, key=graph.degree, reverse=True)[:3]
+        else:
+            cand = [root] if is_directed else _candidate_roots(terminals, root)
+        ga, primal, ub = _multi_root_group(
+            graph, arcs, terminals, costs, cand, weight, is_directed, cut_limit,
+            merge_alternates=merge,
+        )
         feasible = primal is not None and not math.isinf(ga.lower_bound) and not math.isinf(ub)
         if not feasible:
             primal, ub = [], math.inf
@@ -630,7 +735,9 @@ def _dist_from_root(arcs, costs, root, nodes) -> Dict:
         node_list, idx = _index_nodes(nodes)
         if root not in idx:
             return {}
-        M = _build_cost_csr(arcs, costs, idx, len(node_list))
+        data = np.fromiter((max(0.0, costs[a]) for a in arcs),
+                           dtype=np.float64, count=len(arcs))
+        M = csr_matrix((data, _arc_indices(arcs, idx)), shape=(len(node_list), len(node_list)))
         d = _sp_dijkstra(M, directed=True, indices=idx[root])
         return {node_list[i]: float(d[i]) for i in range(len(node_list)) if np.isfinite(d[i])}
     Gr = nx.DiGraph()
@@ -940,13 +1047,21 @@ def steiner_cuts(result: DualAscentResult, roots=None) -> List[Tuple[int, int, L
     """
     triples: List[Tuple[int, int, List[Arc]]] = []
     arcs = result.arcs
+    if not any(group.cuts for group in result.groups):
+        return triples
+    incoming = {}
+    for i, (_, v) in enumerate(arcs):
+        incoming.setdefault(v, []).append(i)
     for k, ga in enumerate(result.groups):
         model_root = ga.root if roots is None else roots[k]
         seen: Set[FrozenSet] = set()
         for W in ga.cuts:
             if model_root in W:
                 continue  # not a valid Steiner cut for the model's root
-            din = [a for a in arcs if a[1] in W and a[0] not in W]
+            # Keep model arc order while scanning only the cut's incoming arcs.
+            positions = sorted(i for v in W for i in incoming.get(v, ())
+                               if arcs[i][0] not in W)
+            din = [arcs[i] for i in positions]
             if not din:
                 continue
             key = frozenset(din)

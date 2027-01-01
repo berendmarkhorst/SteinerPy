@@ -7,7 +7,9 @@ import networkx as nx
 import pytest
 
 from steinerpy.pc_reductions import pcstp_primal_upper_bound
-from steinerpy.pc_transform import _strong_prune_tree, refine_pcstp_tree
+from steinerpy.pc_transform import (
+    _insert_prizes, _pruning_forest, _strong_prune_tree, refine_pcstp_tree,
+)
 
 
 def retained_payoff(graph, edges, nodes, prizes, weight="weight"):
@@ -96,6 +98,24 @@ def test_long_path_uses_iterative_traversal_and_recovery():
     assert retained_payoff(graph, edges, nodes, prizes) == 5001
 
 
+def test_insertion_shares_a_zero_cost_prefix_and_excludes_cost_ties():
+    graph = nx.Graph()
+    graph.add_weighted_edges_from([
+        ("r", 1, 0), (1, 2, 1), (2, "a", 1), (2, "b", 1), (1, "c", 3)
+    ], weight="cost")
+    selected = {"r"}
+    _insert_prizes(graph, selected, {"a": 3, "b": 3, "c": 3}, "cost")
+    assert selected == {"r", 1, 2, "a", "b"}
+
+
+def test_insertion_uses_parallel_edge_costs():
+    graph = nx.MultiGraph()
+    graph.add_weighted_edges_from([(0, 1, 9), (0, 1, 2), (0, 2, 4)], weight="cost")
+    selected = {0}
+    _insert_prizes(graph, selected, {1: 3, 2: 3}, "cost")
+    assert selected == {0, 1}
+
+
 @pytest.mark.parametrize("seed", range(20))
 def test_refinement_never_worsens_a_feasible_tree(seed):
     rng = random.Random(seed)
@@ -104,6 +124,7 @@ def test_refinement_never_worsens_a_feasible_tree(seed):
         graph[u][v]["weight"] = rng.randint(0, 10)
     prizes = {v: rng.randint(0, 10) for v in graph}
     initial = nx.minimum_spanning_tree(graph.subgraph(range(4)))
+    assert _pruning_forest(graph, set(initial), "weight") == dict(initial.adj)
     before = retained_payoff(graph, initial.edges, initial.nodes, prizes)
     edges, nodes, objective = refine_pcstp_tree(
         graph, list(initial.edges), list(initial), prizes

@@ -5,6 +5,7 @@ from copy import deepcopy
 import networkx as nx
 import pytest
 
+from benchmarks.benchmark_uniform import make_case
 from steinerpy import Problem, SteinerProblem
 from steinerpy import _uniform_node as uniform
 
@@ -62,18 +63,10 @@ def test_connected_terminals_need_no_steiner_choices():
 
 
 @pytest.mark.parametrize(
-    "case,expected", [("grid", False), ("dense", True), ("cube", True)]
+    "case,expected", [("grid", False), ("dense", True), ("hypercube", True)]
 )
 def test_original_benchmark_structures(case, expected):
-    if case == "grid":
-        graph = nx.grid_2d_graph(8, 8)
-        terminals = [node for node in graph if all(value % 2 == 0 for value in node)]
-    elif case == "dense":
-        graph = nx.complete_bipartite_graph(16, 32)
-        terminals = list(range(16))
-    else:
-        graph = nx.hypercube_graph(5)
-        terminals = [node for node in graph if sum(node) % 2 == 0]
+    graph, terminals = make_case(case)
     assert uniform.prefer_node_model(_problem(graph, terminals)) is expected
 
 

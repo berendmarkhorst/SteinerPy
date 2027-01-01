@@ -63,6 +63,10 @@ def test_challenges_preserve_intended_counterexample_structure():
         features = structural_features(graph, terminals)
         if spec["family"] == "torus":
             assert features["degree_min"] == features["degree_max"] == 4
+        elif spec["family"] == "grid3":
+            assert (features["degree_min"], features["degree_max"]) == (3, 6)
+        elif spec["family"] == "periodic_grid3":
+            assert features["degree_min"] == features["degree_max"] == 6
         elif spec["family"] == "terminal_cliques":
             assert features["terminal_components"] == 2
         elif spec["family"] == "dangling_clique":

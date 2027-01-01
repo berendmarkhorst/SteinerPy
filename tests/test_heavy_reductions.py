@@ -393,6 +393,14 @@ def test_voronoi2_labels_are_exact_order_statistics():
         assert nx.shortest_path_length(G, b2[v], v, weight="weight") == pytest.approx(d2[v])
 
 
+def test_voronoi2_ties_follow_terminal_order_with_mixed_labels():
+    graph = nx.Graph()
+    graph.add_edges_from([("hub", 1), ("hub", "a"), ("hub", (2,))])
+    d1, b1, d2, b2 = _voronoi2(graph, [(2,), "a", 1], "weight")
+    assert d1["hub"] == d2["hub"] == 1
+    assert (b1["hub"], b2["hub"]) == ((2,), "a")
+
+
 def test_voronoi2_first_label_matches_voronoi():
     G = _random_graph(15, 0.35, 5)
     terminals = {1, 6, 11}

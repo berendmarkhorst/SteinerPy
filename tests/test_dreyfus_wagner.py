@@ -38,15 +38,32 @@ def _spans(edges, terminals):
     return any(set(terminals) <= c for c in nx.connected_components(H))
 
 
-def test_dw_max_terminals_env(monkeypatch):
+@pytest.mark.parametrize("native,default", [(None, 11), (object(), 16)])
+def test_dw_max_terminals_env(monkeypatch, native, default):
+    monkeypatch.setattr("steinerpy.dreyfus_wagner._native_forward", native)
     monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "0")
     assert dw_max_terminals() == 0
     monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "13")
     assert dw_max_terminals() == 13
     monkeypatch.delenv("STEINERPY_DW_MAX_TERMINALS")
-    assert dw_max_terminals() == 11  # default
+    assert dw_max_terminals() == default
     monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "invalid")
-    assert dw_max_terminals() == 11
+    assert dw_max_terminals() == default
+
+
+def test_native_terminal_limit_accounts_for_work_memory_and_overrides(monkeypatch):
+    import steinerpy.dreyfus_wagner as dw
+
+    monkeypatch.delenv("STEINERPY_DW_MAX_TERMINALS", raising=False)
+    monkeypatch.setattr(dw, "_native_forward", object())
+    assert dw.dw_size_eligible(300, 16)
+    assert not dw.dw_size_eligible(300, 17)
+    assert not dw.dw_size_eligible(500, 16)
+    assert dw.dw_size_eligible(24000, 12)
+    assert not dw.dw_size_eligible(25000, 12)
+    monkeypatch.setenv("STEINERPY_DW_MAX_TERMINALS", "16")
+    assert dw.dw_size_eligible(500, 16)
+    assert not dw.dw_size_eligible(1600, 16)
 
 
 def test_default_eleven_terminal_dp_and_override(monkeypatch):
@@ -81,6 +98,7 @@ def test_default_eleven_terminal_dp_and_override(monkeypatch):
 
 def test_default_terminal_boundary_and_memory_guard(monkeypatch):
     monkeypatch.delenv("STEINERPY_DW_MAX_TERMINALS", raising=False)
+    monkeypatch.setattr("steinerpy.dreyfus_wagner._native_forward", None)
     graph = nx.complete_graph(12)
     problem = SteinerProblem(graph, [list(range(12))], preprocess=False)
     assert not problem._dw_eligible()
@@ -148,8 +166,8 @@ def test_disconnected_terminals():
     assert math.isinf(cost) and edges == []
 
 
-def test_grow_csr_is_built_once(monkeypatch):
-    """Changing subsets update one virtual row instead of rebuilding CSR."""
+def test_dijkstra_searches_share_one_csr(monkeypatch):
+    """Terminal and virtual-source searches share a single graph."""
     module = importlib.import_module("steinerpy.dreyfus_wagner")
     real_csr_matrix = module.csr_matrix
     calls = []
@@ -164,7 +182,7 @@ def test_grow_csr_is_built_once(monkeypatch):
 
     assert math.isfinite(cost)
     assert _spans(edges, terminals)
-    assert len(calls) == 2  # base graph plus reusable virtual-source graph
+    assert len(calls) == 1
 
 
 def test_forward_dp_does_not_retain_predecessor_families(monkeypatch):

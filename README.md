@@ -60,6 +60,15 @@ building `highspy` from source with a C++ toolchain; see the
 To use Gurobi, install [gurobipy](https://pypi.org/project/gurobipy/) and provide
 a valid license; its Python compatibility is separate from HiGHS support.
 
+For threaded graph reductions, exact dynamic programming and connectivity cuts, run
+`python -m pip install ./native` from a source checkout with a C++17 compiler.
+Use `get_solution(threads=4)` to give the solver four threads. Set
+`STEINERPY_REDUCE_JOBS=4` before construction to use four reduction workers.
+The standard installation works without the extension.
+The portable solver can also eliminate small separators on integer-cost
+trees with many terminals. See the [latest benchmarks and SCIP-Jack comparison](benchmarks/reports/variant-profiles/scheduling.md)
+and [threading measurements](benchmarks/reports/variant-profiles/threads.md).
+
 ## Quick start
 
 ```python

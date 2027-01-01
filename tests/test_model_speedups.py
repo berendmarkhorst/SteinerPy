@@ -194,3 +194,19 @@ def test_prize_collecting_flow_variables_are_continuous():
     )
     assert len(f) > 0
     assert _n_continuous_columns(model) == len(f)
+
+
+def test_highs_extracts_incumbents_without_scalar_solution_reads(monkeypatch):
+    from steinerpy import Problem
+
+    def unexpected(*args):
+        pytest.fail("A scalar HiGHS read copies the entire solution")
+
+    monkeypatch.setattr(hp.Highs, "variableValue", unexpected)
+    graph = nx.path_graph(5)
+    nx.set_edge_attributes(graph, 1, "weight")
+    costs = dict.fromkeys(graph, 1)
+    node = Problem(graph, variant="node_weighted", terminals=[0, 4], node_weights=costs)
+    assert node.get_solution().objective == 9
+    budget = Problem(graph, terminals=[0, 2, 4], budget=3, preprocess=False)
+    assert budget.get_solution().connected_terminals == 2

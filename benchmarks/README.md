@@ -7,6 +7,11 @@ This directory is **not** part of the installable package (it ships in neither
 the wheel nor the sdist). Benchmark infrastructure tests live in `tests/`;
 the expensive benchmark sweeps are not collected by `pytest`.
 
+The [variant profiles](reports/variant-profiles/README.md) compare exact and first-feasible
+runtime and peak memory across the public solver variants. The
+[larger-instance follow-up](reports/variant-profiles/large.md) covers Gurobi
+and `exact=False` on graphs with up to 8,000 nodes.
+
 ## Completed v1.1.0 Snellius campaign
 
 The [28 October campaign](reports/v1.1.0-snellius-20261028/README.md) completed
