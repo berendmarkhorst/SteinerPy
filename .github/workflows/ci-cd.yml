@@ -167,3 +167,16 @@ jobs:
     - name: Publish to PyPI
       # uv auto-detects the OIDC token from id-token: write — no PYPI_API_TOKEN.
       run: uv publish
+
+    - name: Create GitHub Release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ steps.bump.outputs.version }}
+      run: |
+        tag="v$VERSION"
+        if [[ $(head -n 1 RELEASE_NOTES.md) == "# SteinerPy $tag "* ]]; then
+          gh release create "$tag" --verify-tag --title "$tag" --notes-file RELEASE_NOTES.md
+        else
+          gh release create "$tag" --verify-tag --generate-notes \
+            --notes "[Install from PyPI](https://pypi.org/project/steinerpy/$VERSION/)"
+        fi
