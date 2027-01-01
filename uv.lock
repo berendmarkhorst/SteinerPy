@@ -4603,7 +4603,7 @@ wheels = [
 
 [[package]]
 name = "steinerpy"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "highspy", version = "1.14.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.9'" },
