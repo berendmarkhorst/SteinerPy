@@ -127,6 +127,30 @@ class FeatureComposition:
             raise RuntimeError(
                 "Feature solution violates an original-node leaf constraint."
             )
+        for n, (lower, upper) in spec.degree_limits.items():
+            if n in chosen and (
+                (lower is not None and selected.degree(n) < lower)
+                or (upper is not None and selected.degree(n) > upper)
+            ):
+                raise RuntimeError(f"Degree outside degree_limits for {n!r}.")
+        for limits, items, data in (
+            (spec.edge_limits, selected.edges, spec.graph.edges),
+            (spec.node_limits, chosen, spec.graph.nodes),
+        ):
+            for key, (lower, upper) in limits.items():
+                total = sum(data[i].get(key, 0) for i in items)
+                if (lower is not None and total < lower - 1e-7) or (
+                    upper is not None and total > upper + 1e-7
+                ):
+                    raise RuntimeError(f"Resource outside limits for {key!r}.")
+        if any(not selected.has_edge(*e) for e in spec.mandatory_edges):
+            raise RuntimeError("Solution omits a mandatory edge.")
+        if spec.dependencies:
+            def active(kind, key):
+                return key in chosen if kind == "node" else selected.has_edge(*key)
+
+            if any(active(*a) and not active(*b) for a, b in spec.dependencies):
+                raise RuntimeError("Solution violates a selection dependency.")
         edge_cost = sum(spec.graph.edges[e].get(spec.weight, 1) for e in edges)
         if spec.budget is not None and edge_cost > spec.budget + 1e-7:
             raise RuntimeError("Forest solution exceeds the original-edge budget.")

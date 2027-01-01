@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 from . import objects
+from ._design import DESIGN_OPTIONS, normalize_design
 from ._composition import GroupComposition
 from ._feature_composition import FeatureComposition
 from ._problem_validation import validate_problem
@@ -75,6 +76,9 @@ def build_problem(spec):
         implementation = _IMPLEMENTATIONS[variant]
         options = validate_problem(spec, variant, implementation)
         return spec, variant, implementation(**options)
+    design = bool(spec.supplied_features.intersection(DESIGN_OPTIONS))
+    if design:
+        spec = normalize_design(spec)
     feature_mode = spec.requested_variant in {
         None,
         "steiner",
@@ -107,8 +111,9 @@ def build_problem(spec):
             )
         )
     )
+    feature_mode |= design
     if spec.requested_variant in {"partial_terminal", "full_terminal"} and (
-        spec.groups
+        design or spec.groups
         or "node_costs" in spec.supplied_features
         or any(
             getattr(spec, name) is not None
@@ -187,7 +192,7 @@ def build_problem(spec):
             ),
             partial_terminals=tuple(spec.partial_terminals or ()),
         )
-        if _classic_cost_only(spec):
+        if not design and _classic_cost_only(spec):
             # Composition defaults to no reductions. Enumeration still uses the
             # original specification so reductions cannot erase tied optima.
             return (

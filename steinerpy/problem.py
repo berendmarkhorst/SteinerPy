@@ -26,6 +26,11 @@ class Problem:
     Enumeration preserves ties and returns distinct inclusion-minimal original
     node/edge selections; its time limit applies per solve, as in the legacy API.
 
+    ``edge_limits`` and ``node_limits`` map resource attributes to upper bounds
+    or (lower, upper) pairs. ``degree_limits`` applies the same syntax to
+    selected nodes. ``mandatory_edges`` forces edges. ``dependencies`` contains
+    (trigger, consequence) pairs tagged ("node", v) or ("edge", (u, v)).
+
     Existing implementations serve as composed strategies, retaining their
     formulations, preprocessing restrictions and solution types. See the
     variant guide and legacy class docstrings for definitions and references.
@@ -113,6 +118,57 @@ class Problem:
 
             return FeatureComposition(self._spec).get_optimal_solutions(*args, **kwargs)
         return self._implementation.get_optimal_solutions(*args, **kwargs)
+
+    def get_alternative_solutions(
+        self,
+        limit=10,
+        relative_gap=0.05,
+        min_edge_difference=1,
+        time_limit=300,
+        log_file="",
+        solver="highs",
+        threads=None,
+    ):
+        """Return minimal designs within relative_gap of a proven cost minimum.
+
+        The baseline counts toward limit. Each pair differs on at least
+        min_edge_difference original edges (symmetric difference). Each solve
+        gets time_limit seconds. Results are greedy, not ordered by cost.
+        """
+        from ._feature_composition import FeatureComposition
+        from ._feature_enumeration import alternatives
+
+        spec = self._spec
+        if (
+            spec.requested_variant
+            not in {
+                None,
+                "steiner",
+                "directed",
+                "group",
+                "directed_group",
+                "hop_constrained",
+            }
+            or spec.node_weights is not None
+            or spec.node_prizes is not None
+            or spec.penalty_cost is not None
+            or spec.budget is not None
+        ):
+            raise TypeError("Alternative designs require a construction-cost Problem.")
+        if spec.graph.is_multigraph() or any(u == v for u, v in spec.graph.edges):
+            raise ValueError(
+                "Alternative designs require a simple graph without loops."
+            )
+        return alternatives(
+            FeatureComposition(spec),
+            limit,
+            relative_gap,
+            min_edge_difference,
+            time_limit,
+            log_file,
+            solver,
+            threads,
+        )
 
     @property
     def implementation(self):

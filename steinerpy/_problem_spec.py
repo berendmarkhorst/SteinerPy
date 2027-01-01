@@ -5,7 +5,9 @@ from typing import Any, Dict, FrozenSet, Optional, Tuple
 
 import networkx as nx
 
-_FEATURE_OPTIONS = (
+from ._design import DESIGN_OPTIONS
+
+_FEATURE_OPTIONS = DESIGN_OPTIONS + (
     "root",
     "weight",
     "node_costs",
@@ -89,6 +91,11 @@ class ProblemSpec:
     hop_limit: Optional[int] = None
     node_budget: Optional[float] = None
     partial_terminals: Any = None
+    edge_limits: Dict = field(default_factory=dict)
+    node_limits: Dict = field(default_factory=dict)
+    degree_limits: Dict = field(default_factory=dict)
+    mandatory_edges: Tuple = ()
+    dependencies: Tuple = ()
     points: Any = None
     requested_variant: Optional[str] = None
     supplied_features: FrozenSet[str] = frozenset()

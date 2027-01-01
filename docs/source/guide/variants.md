@@ -77,6 +77,59 @@ Artificial connectors used internally do not. Options can be combined where
 supported; invalid combinations raise `TypeError` or `ValueError`.
 See {doc}`../examples/constraints` for examples where each limit changes the tree.
 
+## Network design constraints
+
+Use `edge_limits` and `node_limits` to constrain named NetworkX attributes
+independently of the objective. For example, connect A to D while serving
+at least 100 residents and avoiding railway crossings.
+
+```python
+import networkx as nx
+from steinerpy import Problem
+
+graph = nx.Graph()
+graph.add_weighted_edges_from([
+    ("A", "B", 2), ("B", "D", 2), ("A", "D", 1), ("B", "C", 1),
+])
+graph["A"]["D"]["rail"] = 1
+nx.set_node_attributes(graph, {"B": 60, "C": 40}, "population")
+
+problem = Problem(
+    graph,
+    terminals=["A", "D"],
+    edge_limits={"rail": 0},
+    node_limits={"population": (100, None)},
+    degree_limits={"B": (2, 3)},
+    mandatory_edges=[("A", "B")],
+    dependencies=[(("node", "C"), ("edge", ("B", "D")))],
+)
+assert problem.get_solution().objective == 5
+```
+
+A number sets an upper bound. A pair `(lower, upper)` sets inclusive bounds.
+Use `None` for an open end and equal bounds for an exact quantity. Resource
+values and bounds must be finite and non-negative. Missing values count as
+zero, and the attribute must exist somewhere on the relevant nodes or edges.
+Each selected item contributes once, including terminals and mandatory edges.
+A resource quota also works without terminals or groups. Supply `root` to
+anchor the connected selection or omit it to let the solver choose a root.
+
+`degree_limits` accepts the same bounds with integers keyed by node. Bounds
+apply only when the node is selected. Global degree and leaf restrictions
+still apply. Incoming and outgoing arcs both count.
+
+Each entry in `dependencies` pairs a trigger with a consequence. Either can
+be `("node", v)` or `("edge", (u, v))`. The trigger implies the consequence
+in one direction. Use `mandatory_edges` for unconditional requirements.
+Undirected edge order is interchangeable. Directed arcs retain their direction.
+These constraints may force cycles. All selected nodes must still satisfy
+the original connectivity rules, including in a forest.
+
+These options use the shared selection model with conservative preprocessing.
+Use `Problem` with a simple graph without self-loops. For a cost-minimising
+construction budget, use an upper resource limit on the cost attribute.
+The separate `budget` option can switch the objective to coverage.
+
 ## Other formulations
 
 For rectilinear geometry, supply points instead of a graph:
