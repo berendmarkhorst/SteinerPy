@@ -243,8 +243,10 @@ is no plugin system — variants are plain classes. The checklist:
   to bump the patch version instead. After tests and documentation checks pass,
   the workflow sets that version, creates a tag, and publishes to PyPI. If the
   version is already committed, it tags that commit without another bump.
-  Manual runs on other branches only run tests. Use `RELEASE_NOTES.md` as the
-  body when creating the corresponding GitHub release from the published tag.
+  Manual runs on other branches only run tests. After PyPI publication succeeds,
+  the workflow creates a GitHub Release from the same tag. To provide custom
+  notes, start `RELEASE_NOTES.md` with `# SteinerPy v1.2.0 – Title`, replacing
+  the version and title. Otherwise GitHub generates the notes.
 - If you used LLMs / generative AI to produce part of the contribution,
   please disclose this in the pull request description.
 
