@@ -124,6 +124,42 @@ enumeration restrictions. See the
 for scope and enumeration-safe preprocessing, and {doc}`performance` for tuning
 ordinary solves.
 
+## Compare near-optimal designs
+
+For a construction-cost objective, request a greedy collection of minimal
+designs within a fraction of the proven optimum.
+
+```python
+import networkx as nx
+from steinerpy import Problem
+
+graph = nx.Graph()
+graph.add_weighted_edges_from([("A", "D", 100), ("A", "B", 51), ("B", "D", 51)])
+pool = Problem(graph, terminals=["A", "D"]).get_alternative_solutions(
+    limit=5, relative_gap=0.05, min_edge_difference=3,
+)
+assert pool.optimal_objective == 100
+assert [s.objective for s in pool] == [100, 102]
+```
+
+The baseline counts toward `limit`. Removing one edge and adding two counts
+as three changes. Every pair of designs must meet the specified distance.
+Zero optimum allows only zero-cost designs. `solution.relative_deviation`
+measures the cost increase relative to the baseline. `solution.gap` reports
+the certified difference using the usual solution gap convention.
+
+`AlternativeSolutionPool` exposes `solutions`, `optimal_objective` and
+`exhausted`. Without a proven baseline the pool is empty and its optimum is
+`None`. Exhaustion means no further minimal design meets the bounds relative
+to the accepted set. Greedy selection does not guarantee a maximum-size set
+or cost ordering. Each solver call gets its own `time_limit`. Checking many
+similar designs can be expensive because the solver enumerates minimal
+selections before testing diversity.
+
+Use this method with ordinary edge and node costs, including design constraints.
+Reward, penalty and coverage objectives are unsupported. For a hard spending
+limit use `edge_limits` on your cost attribute instead of `budget`.
+
 ## Detailed reference
 
 <span id="example-the-diamond-graph-tie"></span>

@@ -1334,6 +1334,25 @@ class Solution:
         return self.original_selected_edges
 
 
+class AlternativeSolutionPool:
+    """Pairwise diverse designs, including a proven minimum-cost baseline.
+
+    optimal_objective is None without a baseline. exhausted means no further
+    minimal design satisfies the distance to every design already returned.
+    """
+
+    def __init__(self, solutions, optimal_objective, exhausted):
+        self.solutions = solutions
+        self.optimal_objective = optimal_objective
+        self.exhausted = exhausted
+
+    def __len__(self):
+        return len(self.solutions)
+
+    def __iter__(self):
+        return iter(self.solutions)
+
+
 class OptimalSolutionPool:
     """Result of :meth:`BaseSteinerProblem.get_optimal_solutions`.
 

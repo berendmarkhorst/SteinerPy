@@ -7,6 +7,7 @@ from collections.abc import Mapping
 import networkx as nx
 
 from . import objects
+from ._design import DESIGN_OPTIONS
 
 _COMMON_OPTIONS = {
     "weight",
@@ -122,6 +123,11 @@ def _validate_composition(spec, *, allow_preprocess=False):
     """Reject features whose original-space meaning is not implemented yet."""
     if spec.graph.is_multigraph():
         raise ValueError("Group/node-cost composition requires a simple graph.")
+    quota = any(
+        lower is not None
+        for limits in (spec.node_limits, spec.edge_limits)
+        for lower, _ in limits.values()
+    )
     if (
         spec.graph.is_directed()
         and spec.root is None
@@ -129,7 +135,7 @@ def _validate_composition(spec, *, allow_preprocess=False):
         and (
             spec.groups
             or spec.terminal_groups
-            or (spec.node_prizes is None and spec.node_weights is None)
+            or (spec.node_prizes is None and spec.node_weights is None and not quota)
         )
     ):
         raise TypeError("Directed problems require root=.")
@@ -141,12 +147,13 @@ def _validate_composition(spec, *, allow_preprocess=False):
         and spec.root is None
         and spec.node_prizes is None
         and spec.node_weights is None
+        and not quota
     ):
         raise ValueError("Node-cost composition requires groups or terminals.")
     options = spec.implementation_options()
     options.pop("node_costs", None)
     options.pop("root", None)
-    unknown = set(options) - {
+    unknown = set(options) - set(DESIGN_OPTIONS) - {
         "weight",
         "preprocess",
         "hop_limit",

@@ -69,6 +69,27 @@ class SelectionModel:
                 )
         for n in spec.partial_terminals or ():
             self.add(self.sum(self.edges[e] for e in incidence.get(n, ())) <= 1)
+        for n, (lower, upper) in spec.degree_limits.items():
+            degree = self.sum(self.edges[e] for e in incidence.get(n, ()))
+            if lower is not None:
+                self.add(degree >= lower * self.nodes[n])
+            if upper is not None:
+                self.add(degree <= upper)
+        for limits, variables, data in (
+            (spec.edge_limits, self.edges, spec.graph.edges),
+            (spec.node_limits, self.nodes, spec.graph.nodes),
+        ):
+            for key, (lower, upper) in limits.items():
+                total = self.sum(data[i].get(key, 0) * x for i, x in variables.items())
+                if lower is not None:
+                    self.add(total >= lower)
+                if upper is not None:
+                    self.add(total <= upper)
+        # Both orientations share the original edge before flow orientation.
+        for edge in spec.mandatory_edges:
+            self.add(self.arcs.get(edge, self.zero) == 1)
+        for source, target in spec.dependencies:
+            self.add(self._selection_var(*source) <= self._selection_var(*target))
         if spec.hop_limit is not None:
             self.add(self.sum(self.edges.values()) <= spec.hop_limit)
         self.edge_cost = self.sum(
@@ -82,6 +103,9 @@ class SelectionModel:
             self.add(node_cost <= spec.node_budget)
         if spec.budget is not None:
             self.add(self.edge_cost <= spec.budget)
+
+    def _selection_var(self, kind, key):
+        return self.nodes[key] if kind == "node" else self.arcs.get(key, self.zero)
 
     def variable(self, upper=1, binary=False):
         if self.solver == "highs":

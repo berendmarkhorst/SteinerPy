@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Support resource bounds and weighted quotas through `Problem`'s `edge_limits`
+  and `node_limits`, alongside `degree_limits`, `mandatory_edges` and pairwise
+  `dependencies` on original nodes and edges.
+- Add `Problem.get_alternative_solutions()` and `AlternativeSolutionPool` for
+  minimal designs within a cost tolerance and a minimum pairwise edge distance.
 - Add the uniform-cost node-variable MIP of Fischetti et al. (2017) for eligible
   plain Steiner trees on HiGHS and Gurobi. Automatic selection uses connected
   terminal-induced subgraphs or terminal/nonterminal incidence graphs with at
