@@ -1,5 +1,4 @@
 import networkx as nx
-import highspy as hp
 import warnings
 from typing import List, Tuple, Dict, Optional
 import logging
@@ -93,6 +92,8 @@ class BaseSteinerProblem:
         :param terminal_groups: nested list of terminals.
         :param weight: edge attribute specified by this string as the edge weight.
         """
+        if "warm_start" in kwargs:
+            raise TypeError("Pass warm_start to get_solution(), not the constructor.")
         # ``enumeration_safe`` has an older, stricter positive-cost contract and
         # its own public error message. Let that check below retain precedence.
         if self._requires_nonnegative_edge_costs and not (
@@ -729,12 +730,29 @@ class BaseSteinerProblem:
             was_preprocessed=self.preprocess,
         )
 
+    def _tree_start_values(self, edges, x, y1, y2, z):
+        """Leave shared forest orientations and optional flows to the solver."""
+        tree = set(edges)
+        directed = self.graph.is_directed()
+        for edge, var in x.items():
+            yield var, int(edge in tree or (not directed and edge[::-1] in tree))
+        if len(self.terminal_groups) != 1:
+            return
+        if tree and not directed:
+            # A better dual-ascent tree can have a different root.
+            tree = set(nx.bfs_edges(nx.Graph(edges), self.roots[0]))
+        for arc, var in y1.items():
+            if x.get(arc) is not var:  # Compact Gurobi aliases both arc columns to x.
+                yield var, int(arc in tree)
+                yield y2[0, arc], int(arc in tree)
+        yield z[0, 0], 1
+
     def get_solution(self, time_limit: float = 300, log_file: str = "", solver: str = "highs",
                      dual_ascent: Optional[bool] = None, exact: bool = True,
                      threads: Optional[int] = None,
                      decompose: Optional[bool] = None,
                      primal_local_search: Optional[bool] = None,
-                     implied_profit: Optional[bool] = None) -> 'Solution':
+                     implied_profit: Optional[bool] = None, *, warm_start=None) -> 'Solution':
         """
         Get the solution of the Steiner Problem.
 
@@ -760,6 +778,8 @@ class BaseSteinerProblem:
             exchange for undirected single-tree primal candidates.
         :param implied_profit: opt into the implied-profit shortest-path
             heuristic of Rehfeldt & Koch (2023).
+        :param warm_start: feasible original edges or directed arcs for an exact
+            solve. The start remains available if the solver reaches its limit.
         :return: :class:`Solution` (or :class:`BudgetSolution` when a budget is set).
         :raises ValueError: if an unknown solver name is provided.
         :raises ImportError: if ``solver="gurobi"`` but gurobipy is not installed.
@@ -780,6 +800,33 @@ class BaseSteinerProblem:
             _check_gurobipy()
 
         self.cut_stats = {}
+        warm_edges = None
+        if warm_start is not None:
+            from ._warm_start import apply_start, budget_solution, tree_start
+
+            if not exact:
+                raise TypeError("warm_start requires exact=True.")
+            if self.preprocess:
+                # Optimum-preserving reductions can delete a feasible start.
+                original_problem = SteinerProblem(
+                    self.original_graph, self.original_terminal_groups,
+                    weight=self.weight, preprocess=False, max_degree=self.max_degree,
+                    budget=self.budget, hop_limit=self.hop_limit,
+                    dual_ascent=self.dual_ascent, primal_local_search=self.primal_local_search,
+                    implied_profit=self.implied_profit,
+                )
+                result = original_problem.get_solution(
+                    time_limit, log_file, solver, dual_ascent, threads=threads,
+                    primal_local_search=primal_local_search, implied_profit=implied_profit,
+                    warm_start=warm_start,
+                )
+                self.cut_stats = original_problem.cut_stats
+                self.heuristic_stats = original_problem.heuristic_stats
+                return result
+            warm_edges, warm_value = tree_start(self, warm_start)
+
+            def seed_start():
+                apply_start(model, solver, self._tree_start_values(warm_edges, x, y1, y2, z))
 
         # Trivial after preprocessing: when every group is down to <= 1
         # *distinct* terminal (e.g. terminal contraction solved the whole
@@ -820,6 +867,12 @@ class BaseSteinerProblem:
                 "left an empty graph with unconnected terminals remaining)"
             )
 
+        if warm_edges is not None and time_limit == 0:
+            if self.budget is not None:
+                return budget_solution(self, warm_edges, 0.0)
+            return Solution(gap=float("inf"), runtime=0.0, objective=warm_value,
+                            selected_edges=warm_edges)
+
         # Heuristic-only mode: return the dual-ascent primal with no ILP. Much
         # faster (no MIP), and unlike a pure heuristic it carries a proven
         # optimality gap (gap == 0.0 ⇒ provably optimal).
@@ -835,11 +888,21 @@ class BaseSteinerProblem:
                 if not exact:
                     _stop_after_first_incumbent(model, solver)
                 gap, runtime, connected_count, selected_edges, penalties, _status = run_budget_model(
-                    model, self, x, penalty_vars, return_status=True, solver=solver
+                    model, self, x, penalty_vars, return_status=True, solver=solver,
+                    reapply_start=seed_start if warm_edges is not None else None,
                 )
             finally:
                 if solver == "gurobi":
                     model.dispose()
+            if warm_edges is not None:
+                if _status == "incomplete":
+                    if connected_count:
+                        candidate = budget_solution(self, selected_edges, runtime)
+                        if candidate.objective >= warm_value:
+                            return candidate
+                    return budget_solution(self, warm_edges, runtime)
+                if _status == "infeasible" or connected_count < warm_value:
+                    raise RuntimeError("Budget solver proof contradicts the feasible warm_start.")
             if _status != "optimal" and connected_count == 0:
                 reason = (
                     "was proved infeasible" if _status == "infeasible"
@@ -873,7 +936,7 @@ class BaseSteinerProblem:
         # independently (smaller MIPs) and recombine. Exactness-preserving; opt-in
         # via decompose=True or the STEINERPY_DECOMPOSE env var.
         decompose_on = self._decompose_enabled() if decompose is None else decompose
-        if decompose_on and self._decomposable():
+        if warm_edges is None and decompose_on and self._decomposable():
             dec = self._decompose_single_group(
                 time_limit, log_file, solver, dual_ascent, threads,
                 primal_local_search, implied_profit,
@@ -886,7 +949,7 @@ class BaseSteinerProblem:
         # O(3^k) DP solves the (already reduced) instance outright, bypassing
         # the ILP entirely — the PACE 2018 winning recipe of reductions + DP.
         # Exactness-preserving; auto-selected, cap via STEINERPY_DW_MAX_TERMINALS.
-        if self._dw_eligible():
+        if warm_edges is None and self._dw_eligible():
             import math as _math_dw
             import time as _time_dw
             from .dreyfus_wagner import dreyfus_wagner
@@ -938,7 +1001,16 @@ class BaseSteinerProblem:
             da = _run_da(self, self.weight)
             if da.feasible and not _math.isinf(da.lower_bound) and not _math.isinf(da.upper_bound):
                 da = self._augment_da_primal(da, use_local, use_implied)
-                if abs(da.upper_bound - da.lower_bound) <= 1e-6 * max(1.0, abs(da.upper_bound)):
+                if warm_edges is not None:
+                    if warm_value <= da.upper_bound:
+                        da.primal_edges, da.upper_bound = warm_edges, warm_value
+                    else:
+                        warm_edges, warm_value = da.primal_edges, da.upper_bound
+                    if da.lower_bound > warm_value and not _math.isclose(
+                            da.lower_bound, warm_value, abs_tol=1e-9):
+                        raise RuntimeError("Warm start cost is below the dual-ascent lower bound.")
+                tolerance = 0 if warm_edges is not None else 1e-6 * max(1.0, abs(da.upper_bound))
+                if abs(da.upper_bound - da.lower_bound) <= tolerance:
                     self.heuristic_stats['lb_eq_ub'] = True
                     self.heuristic_stats['fixed_variables'] = 0
                     # Proven optimal by dual ascent — skip the ILP entirely.
@@ -953,7 +1025,7 @@ class BaseSteinerProblem:
                 da_ub = da.upper_bound
 
         from ._uniform_node import uniform_cost, prefer_node_model, solve_uniform_node
-        node_cost = uniform_cost(self) if not use_da else None
+        node_cost = uniform_cost(self) if not use_da and warm_edges is None else None
         if node_cost is not None and not prefer_node_model(self):
             node_cost = None
         # A sparse core with many terminals can still have small separators.
@@ -1006,7 +1078,7 @@ class BaseSteinerProblem:
                 seed_cuts_gurobi(model, y2, z, da_cuts)
                 apply_fixes_gurobi(model, x, y1, y2, fixing)
                 set_gurobi_cutoff(model, da_ub)
-            elif da_primal:
+            elif da_primal and warm_edges is None:
                 # Orient the tree at the model root, which may differ from
                 # the root of the strongest dual bound.
                 tree = set(nx.bfs_edges(nx.Graph(da_primal), self.roots[0]))
@@ -1014,6 +1086,8 @@ class BaseSteinerProblem:
                 model.setAttr("Start", y1, {a: int(a in tree) for a in y1})
                 model.setAttr("Start", y2, {k: int(k[1] in tree) for k in y2})
                 z[0, 0].Start = 1
+            if warm_edges is not None:
+                seed_start()
             if start_deadline is not None:
                 model.Params.TimeLimit = max(0.0, start_deadline - monotonic())
             gap, runtime, objective, selected_edges, _status = run_model_gurobi(model, self, x, y2, z, return_status=True)
@@ -1022,6 +1096,8 @@ class BaseSteinerProblem:
                 # over-constrained the model into infeasibility although the
                 # instance is feasible; re-solve from a clean model.
                 model, x, y1, y2, z = build_model_gurobi(self, time_limit=time_limit, logfile=log_file, threads=threads)
+                if warm_edges is not None:
+                    seed_start()
                 gap, runtime, objective, selected_edges, _status = run_model_gurobi(model, self, x, y2, z, return_status=True)
         else:
             model, x, y1, y2, z = build_model(self, time_limit=time_limit, logfile=log_file, threads=threads)
@@ -1036,9 +1112,10 @@ class BaseSteinerProblem:
                 seed_cuts_highs(model, y2, z, da_cuts)
                 apply_fixes_highs(model, x, y1, y2, fixing)
                 set_highs_cutoff(model, da_ub)
-            if da_primal is not None:
+            if warm_edges is not None:
+                reapply_start = seed_start
+            elif da_primal is not None:
                 from .dual_ascent import set_highs_warm_start
-                set_highs_warm_start(model, x, da_primal)
                 # run_model's LP cut phase clears a pending MIP start; hand it a
                 # callback to re-apply the dual-ascent primal afterwards.
                 _m, _x, _p = model, x, da_primal
@@ -1050,10 +1127,24 @@ class BaseSteinerProblem:
                 # The acceleration over-constrained a feasible instance into
                 # infeasibility; re-solve from a clean, un-accelerated model.
                 model, x, y1, y2, z = build_model(self, time_limit=time_limit, logfile=log_file, threads=threads)
-                gap, runtime, objective, selected_edges, _status = run_model(model, self, x, y2, z, return_status=True)
+                gap, runtime, objective, selected_edges, _status = run_model(
+                    model, self, x, y2, z, return_status=True,
+                    reapply_start=seed_start if warm_edges is not None else None,
+                )
 
+        if warm_edges is not None and _status == "infeasible":
+            raise RuntimeError("Exact solver reported infeasibility despite a feasible warm_start.")
         if _status == "incomplete":
-            if da is not None and da.feasible and _math.isfinite(da.upper_bound):
+            if warm_edges is not None:
+                gap = _math.inf
+                if _math.isfinite(objective):
+                    try:
+                        selected_edges, objective = tree_start(self, selected_edges)
+                    except ValueError:
+                        objective = _math.inf
+                if not _math.isfinite(objective):
+                    selected_edges, objective = warm_edges, warm_value
+            elif da is not None and da.feasible and _math.isfinite(da.upper_bound):
                 if not _math.isfinite(objective) or da.upper_bound < objective:
                     selected_edges = list(da.primal_edges)
                     objective = da.upper_bound
@@ -1076,6 +1167,14 @@ class BaseSteinerProblem:
         selected_edges, original_selected_edges, objective, gap = (
             self._finalize_exact_incumbent(selected_edges, objective, gap)
         )
+        if warm_edges is not None and warm_value < objective:
+            if _math.isfinite(gap):
+                lower = objective - gap * max(1.0, abs(objective))
+                if lower > warm_value and not _math.isclose(lower, warm_value, abs_tol=1e-9):
+                    raise RuntimeError("Warm start cost is below the solver's lower bound.")
+                gap = max(0.0, warm_value - lower) / max(1.0, abs(warm_value))
+            selected_edges = original_selected_edges = warm_edges
+            objective = warm_value
         if (_status == "incomplete" and da is not None and da.feasible
                 and _math.isfinite(da.lower_bound)):
             lower = da.lower_bound + self._fixed_cost()
@@ -1419,6 +1518,22 @@ class SteinerProblem(BaseSteinerProblem):
 # Partial / Full Terminal Steiner Tree Problem (PTSTP / FTSTP) — thesis Ch. 5.1
 # ---------------------------------------------------------------------------
 
+def _solve_original_selection(problem, strategy, args, kwargs):
+    """Keep legacy positional options when solving on original nodes and edges."""
+    import inspect
+
+    options = inspect.signature(BaseSteinerProblem.get_solution).bind(problem, *args, **kwargs)
+    options.apply_defaults()
+    problem.cut_stats = {}
+    result = strategy.get_solution(**{
+        key: options.arguments[key]
+        for key in ("time_limit", "log_file", "solver", "threads", "exact", "warm_start")
+    })
+    if options.arguments["warm_start"] is None or problem.budget is not None:
+        return result
+    return Solution(result.gap, result.runtime, result.objective, result.edges)
+
+
 class PartialTerminalSteinerProblem(SteinerProblem):
     """
     Partial Terminal Steiner Tree Problem (PTSTP), Rehfeldt (2021), Ch. 5.1.
@@ -1484,12 +1599,9 @@ class PartialTerminalSteinerProblem(SteinerProblem):
 
     def get_solution(self, *args, **kwargs) -> 'Solution':
         import math as _math
-        if not kwargs.get("exact", args[4] if len(args) > 4 else True):
-            import inspect
+        if (kwargs.get("warm_start") is not None
+                or not kwargs.get("exact", args[4] if len(args) > 4 else True)):
             from .problem import Problem
-            options = inspect.signature(BaseSteinerProblem.get_solution).bind(
-                self, *args, **kwargs)
-            options.apply_defaults()
             # Big-M encourages leaves only at optimality; enforce them directly
             # before accepting an early feasible solution.
             problem = Problem(
@@ -1498,10 +1610,7 @@ class PartialTerminalSteinerProblem(SteinerProblem):
                 partial_terminals=self.partial_terminals, weight=self.weight,
                 budget=self.budget, max_degree=self.max_degree, hop_limit=self.hop_limit,
             )
-            return problem.get_solution(**{
-                key: options.arguments[key]
-                for key in ("time_limit", "log_file", "solver", "threads", "exact")
-            })
+            return _solve_original_selection(self, problem, args, kwargs)
         # When dropping the partial-partial edges leaves nothing to connect the
         # terminals, the instance is infeasible (and an empty edge set would make the
         # underlying solver choke on a constant objective).
@@ -1621,10 +1730,13 @@ class GroupSteinerProblem(SteinerProblem):
             # Sink-only shared composition prevents undirected connector shortcuts.
             result = self._group_strategy.get_solution(*args, **kwargs)
             self.cut_stats = self._group_strategy.cut_stats
-            return Solution(
+            solution = Solution(
                 gap=result.gap, runtime=result.runtime, objective=result.objective,
                 selected_edges=result.edges, original_selected_edges=result.edges,
             )
+            # A single group representative may have no incident edges.
+            solution.selected_nodes = result.selected_nodes
+            return solution
         sol = super().get_solution(*args, **kwargs)
         if sol.objective is None or _math.isinf(sol.objective):
             raise RuntimeError(
@@ -1740,6 +1852,18 @@ class DirectedGroupSteinerProblem(GroupSteinerProblem):
             hop_limit=hop_limit, max_degree=max_degree, budget=budget, **kwargs)
 
     def get_solution(self, *args, **kwargs) -> 'Solution':
+        if kwargs.get("warm_start") is not None:
+            from ._feature_composition import FeatureComposition
+            from ._problem_spec import ProblemSpec
+
+            graph = self.graph.subgraph(
+                n for n in self.graph if n not in self._gstp_super_terminals)
+            spec = ProblemSpec(
+                graph=graph, groups=self._gstp_groups, root=self.roots[0],
+                weight=self.weight, max_degree=self.max_degree,
+                hop_limit=self.hop_limit, budget=self.budget,
+            )
+            return _solve_original_selection(self, FeatureComposition(spec), args, kwargs)
         sol = super().get_solution(*args, **kwargs)
         if self.budget is None:
             return sol
@@ -2159,10 +2283,10 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
 
     def get_solution(self, time_limit: float = 300, log_file: str = "",
                      solver: str = "highs", pc_transform: bool = None,
-                     exact: bool = True, threads: int = None) -> 'PrizeCollectingSolution':
+                     exact: bool = True, threads: int = None, *, warm_start=None) -> 'PrizeCollectingSolution':
         """Solve the prize-collecting problem.
 
-        By default uses the penalty/Big-M flow ILP (HiGHS only). Two opt-in fast
+        By default uses the penalty/Big-M flow ILP. Two opt-in fast
         paths route through the classic PCSTP/MWCSP -> SAP transformation and the
         existing dual-ascent + directed-cut machinery:
 
@@ -2175,10 +2299,14 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
 
         The SAP path requires classic forgo-prize PCSTP (or an MWCSP);
         otherwise ``pc_transform=True`` raises ``NotImplementedError``. ``solver`` selects
-        ``"highs"`` (default) or ``"gurobi"`` for the transform path's ILP.
+        ``"highs"`` (default) or ``"gurobi"`` for either formulation.
         """
         solver = solver.lower()
+        if solver not in ("highs", "gurobi"):
+            raise ValueError(f"Unknown solver '{solver}'. Choose 'highs' or 'gurobi'.")
         use_transform = self.pc_transform if pc_transform is None else pc_transform
+        if warm_start is not None and not exact:
+            raise TypeError("warm_start requires exact=True.")
 
         if not exact and self._pc_eligible():
             return self._pc_heuristic_solution()
@@ -2190,19 +2318,46 @@ class PrizeCollectingProblem(SteinerProblem):  # Inherit from SteinerProblem ins
                     "MWCSP only; not penalty_budget / multi-group / penalty_cost "
                     "!= 0 variants."
                 )
+            if warm_start is not None:
+                from ._warm_start import classic_prize_solution
+                return classic_prize_solution(
+                    self, warm_start, time_limit, log_file, solver, threads)
             return self._pc_exact_solution(time_limit, log_file, solver, threads=threads)
 
-        # Default: the existing penalty/Big-M flow ILP (HiGHS only), unchanged.
-        model, x, y1, y2, z, f, node_vars, penalty_vars = build_prize_collecting_model(
-            self, time_limit=time_limit, logfile=log_file, threads=threads
+        if warm_start is not None:
+            from ._warm_start import apply_start, native_prize_start, prize_assignments, retain_start
+            if self._pc_reduced:
+                return PrizeCollectingProblem(
+                    self.original_graph, self.original_terminal_groups, self.node_prizes,
+                    penalty_cost=self.penalty_cost, weight=self.weight,
+                ).get_solution(time_limit, log_file, solver, threads=threads, warm_start=warm_start)
+            start = native_prize_start(self, warm_start)
+            if time_limit == 0:
+                if solver == "gurobi":
+                    from .mathematical_model import _check_gurobipy
+                    _check_gurobipy()
+                return start
+
+            def seed():
+                values = prize_assignments(start, x, node_vars, directed=self.graph.is_directed())
+                apply_start(model, solver, values)
+
+        model, x, _, _, _, _, node_vars, penalty_vars = build_prize_collecting_model(
+            self, time_limit=time_limit, logfile=log_file, threads=threads, solver=solver
         )
-        if not exact:
-            _stop_after_first_incumbent(model, "highs")
-        
-        (gap, runtime, objective, selected_edges, selected_nodes, penalties,
-         _status) = run_prize_collecting_model(
-            model, self, x, node_vars, penalty_vars, return_status=True
-        )
+        try:
+            if not exact:
+                _stop_after_first_incumbent(model, solver)
+            (gap, runtime, objective, selected_edges, selected_nodes, penalties,
+             _status) = run_prize_collecting_model(
+                model, self, x, node_vars, penalty_vars, return_status=True, solver=solver,
+                reapply_start=seed if warm_start is not None else None,
+            )
+        finally:
+            if solver == "gurobi":
+                model.dispose()
+        if warm_start is not None and retain_start(start, _status, runtime, objective):
+            return start
         if _status != "optimal" and objective == float("inf"):
             reason = (
                 "was proved infeasible" if _status == "infeasible"
@@ -2405,10 +2560,10 @@ class DirectedPrizeCollectingProblem(PrizeCollectingProblem):
 
     def get_solution(self, time_limit: float = 300, log_file: str = "",
                      solver: str = "highs", pc_transform: bool = None,
-                     exact: bool = True, threads: int = None) -> 'PrizeCollectingSolution':
+                     exact: bool = True, threads: int = None, *, warm_start=None) -> 'PrizeCollectingSolution':
         """Solve the directed prize-collecting problem.
 
-        Always routes through the directed PCSTP -> SAP transformation with the
+        Without a warm start, routes through the directed PCSTP -> SAP transformation with the
         dual-ascent-accelerated directed-cut ILP (the penalty/Big-M flow ILP of
         the undirected :class:`PrizeCollectingProblem` supports undirected
         graphs only).  ``exact=False`` returns the dual-ascent primal with a
@@ -2424,6 +2579,13 @@ class DirectedPrizeCollectingProblem(PrizeCollectingProblem):
                 "PCSTP -> SAP transformation; the penalty flow ILP path supports "
                 "undirected graphs only."
             )
+
+        if warm_start is not None:
+            from ._warm_start import classic_prize_solution
+            if not exact:
+                raise TypeError("warm_start requires exact=True.")
+            return classic_prize_solution(
+                self, warm_start, time_limit, log_file, solver, threads)
 
         # No prizes at all: the optimum is trivial — the empty tree (unrooted)
         # or the bare root (rooted) — and the SAP would be degenerate.
@@ -2486,10 +2648,14 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
                 "MaxWeightConnectedSubgraph for semantically negative node weights."
             )
         self.node_weights = node_weights
+        self._nw_original_graph = graph
         self.original_terminal_groups_nw = terminal_groups
 
+        # A terminal can be an internal vertex, or shared by multiple groups.
+        self._nw_terminals = dict.fromkeys(t for group in terminal_groups for t in group)
+        optional_costs = {n: c for n, c in node_weights.items() if n not in self._nw_terminals}
         transformed_graph, new_terminal_groups, self._nw_node_map = node_split_graph(
-            graph, terminal_groups, node_weights, weight=weight
+            graph, terminal_groups, optional_costs, weight=weight
         )
 
         # The transformed graph is a DiGraph; preprocessing is not applicable
@@ -2504,8 +2670,21 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
             "no-good cut enumerates against; see steinerpy#41 follow-up."
         )
 
-    def get_solution(self, time_limit: float = 300, log_file: str = "", solver: str = "highs", threads: int = None, exact: bool = True) -> 'NodeWeightedSolution':
+    def get_solution(self, time_limit: float = 300, log_file: str = "", solver: str = "highs", threads: int = None, exact: bool = True, *, warm_start=None) -> 'NodeWeightedSolution':
         """Solve and map solution back to the original node-weighted graph."""
+        if warm_start is not None:
+            from ._feature_composition import FeatureComposition
+            from ._problem_spec import ProblemSpec
+
+            graph = self._nw_original_graph.copy()
+            for _, _, data in graph.edges(data=True):
+                data.setdefault(self.weight, 0)  # Legacy node splitting charges zero by default.
+            spec = ProblemSpec(
+                graph=graph, terminal_groups=tuple(map(tuple, self.original_terminal_groups_nw)),
+                node_costs=self.node_weights, weight=self.weight,
+            )
+            return FeatureComposition(spec).get_solution(
+                time_limit, log_file, solver, threads, exact, warm_start=warm_start)
         from .mathematical_model import build_model, run_model, build_model_gurobi, run_model_gurobi
 
         solver = solver.lower()
@@ -2536,23 +2715,18 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
 
         # Use arc (y1) variables for the actual directed tree structure instead of edge
         # (x) variables, to avoid degenerate zero-weight cross-edges being included.
-        # Also exclude arcs pointing INTO root nodes (roots have no parents in an arborescence).
-        root_nodes_split = set(self.roots)
+        # A group assigned to an earlier root still needs its incoming path.
         value = _solution_value(model, solver)
+        root_nodes_split = {r for i, r in enumerate(self.roots) if value(z[i, i]) > 0.5}
         used_arcs = [
             (u, v) for (u, v) in self.arcs
             if v not in root_nodes_split and value(y1[u, v]) > 0.5
         ]
 
-        # Terminal node costs are always incurred (not captured in the solver objective
-        # because the path ends at t_in without traversing t_in -> t_out for non-root terminals)
-        non_root_terminals = [
-            t
-            for group in self.original_terminal_groups_nw
-            for t in group[1:]  # exclude root (first element) — its cost is already counted
-        ]
-        terminal_cost = sum(self.node_weights.get(t, 0) for t in non_root_terminals)
+        terminal_cost = sum(self.node_weights.get(t, 0) for t in self._nw_terminals)
         adjusted_objective = objective + terminal_cost
+        if gap != float("inf"):
+            gap *= abs(objective) / max(1.0, abs(adjusted_objective))
 
         original_selected_edges = self._map_split_edges_to_original(used_arcs)
         selected_nodes = self._extract_original_nodes(used_arcs)
@@ -2582,7 +2756,7 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
             orig_u = self._nw_node_map.get(u)
             orig_v = self._nw_node_map.get(v)
             if orig_u is not None and orig_v is not None and orig_u != orig_v:
-                key = tuple(sorted([str(orig_u), str(orig_v)]))
+                key = frozenset((orig_u, orig_v))
                 if key not in seen:
                     seen.add(key)
                     original_edges.append((orig_u, orig_v))
@@ -2590,14 +2764,10 @@ class NodeWeightedSteinerProblem(BaseSteinerProblem):
 
     def _extract_original_nodes(self, split_edges: List[Tuple]) -> List:
         """Extract original nodes from node-cost edges in the split graph, plus terminals."""
-        nodes: set = set()
+        nodes = set(self._nw_terminals)
         for u, v in split_edges:
             if self._is_node_cost_edge(u, v):
                 nodes.add(self._nw_node_map[u])
-        # Terminal nodes are always part of the solution
-        for group in self.original_terminal_groups_nw:
-            for t in group:
-                nodes.add(t)
         return sorted(nodes, key=lambda n: str(n))
 
 
@@ -2748,7 +2918,8 @@ class BudgetedMaxWeightConnectedSubgraph(MaxWeightConnectedSubgraph):
         super().__init__(graph, node_weights, root=root, weight=weight, **kwargs)
 
     def get_solution(self, time_limit: float = 300, log_file: str = "",
-                     solver: str = "highs", threads: int = None, exact: bool = True) -> 'PrizeCollectingSolution':
+                     solver: str = "highs", threads: int = None, exact: bool = True, *, warm_start=None) -> 'PrizeCollectingSolution':
+        """Maximize selected weight under the node budget, optionally from a feasible start."""
         from .mathematical_model import (
             build_mwcsb_model, run_mwcsb_model,
             build_mwcsb_model_gurobi, run_mwcsb_model_gurobi,
@@ -2757,10 +2928,25 @@ class BudgetedMaxWeightConnectedSubgraph(MaxWeightConnectedSubgraph):
         if solver not in ("highs", "gurobi"):
             raise ValueError(f"Unknown solver '{solver}'. Choose 'highs' or 'gurobi'.")
 
+        if warm_start is not None:
+            from ._warm_start import (
+                apply_start, native_prize_start, prize_assignments, retain_start,
+            )
+            if not exact:
+                raise TypeError("warm_start requires exact=True.")
+            start = native_prize_start(self, warm_start)
+            if time_limit == 0:
+                return start
+
+            def seed():
+                apply_start(model, solver, prize_assignments(start, x, node_vars))
+
         if solver == "gurobi":
             model, x, y1, y2, z, node_vars = build_mwcsb_model_gurobi(
                 self, time_limit=time_limit, logfile=log_file, threads=threads
             )
+            if warm_start is not None:
+                seed()
             if not exact:
                 _stop_after_first_incumbent(model, solver)
             (gap, runtime, mwcs_weight, selected_edges, selected_nodes,
@@ -2775,9 +2961,13 @@ class BudgetedMaxWeightConnectedSubgraph(MaxWeightConnectedSubgraph):
                 _stop_after_first_incumbent(model, solver)
             (gap, runtime, mwcs_weight, selected_edges, selected_nodes,
              _status) = run_mwcsb_model(
-                model, self, y1, node_vars, return_status=True
+                model, self, y1, node_vars, return_status=True,
+                reapply_start=seed if warm_start is not None else None,
             )
 
+        if warm_start is not None and retain_start(
+                start, _status, runtime, mwcs_weight, maximize=True):
+            return start
         if _status != "optimal" and mwcs_weight == float("-inf"):
             reason = (
                 "was proved infeasible" if _status == "infeasible"

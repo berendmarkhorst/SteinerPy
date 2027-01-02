@@ -7,6 +7,10 @@ This directory is **not** part of the installable package (it ships in neither
 the wheel nor the sdist). Benchmark infrastructure tests live in `tests/`;
 the expensive benchmark sweeps are not collected by `pytest`.
 
+The [warm-start study](reports/warm-start/README.md) compares cold solves,
+pysewer RSPH trees and previous solutions on repeated station-aware routing
+problems. It also checks six SteinerPy variants on a small network.
+
 The [variant profiles](reports/variant-profiles/README.md) compare exact and first-feasible
 runtime and peak memory across the public solver variants. The
 [larger-instance follow-up](reports/variant-profiles/large.md) covers Gurobi

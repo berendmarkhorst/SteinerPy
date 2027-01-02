@@ -186,9 +186,17 @@ class GroupComposition:
         self.cut_stats = {}
 
     def get_solution(
-        self, time_limit=300, log_file="", solver="highs", threads=None, exact=True
+        self, time_limit=300, log_file="", solver="highs", threads=None, exact=True,
+        *, warm_start=None,
     ):
         """Expose validated original-space results, optionally stopping early."""
+        if warm_start is not None:
+            from ._feature_composition import FeatureComposition
+
+            self.cut_stats = {}
+            return FeatureComposition(self.spec).get_solution(
+                time_limit, log_file, solver, threads, exact, warm_start=warm_start
+            )
         solver = solver.lower()
         if solver not in ("highs", "gurobi"):
             raise ValueError(

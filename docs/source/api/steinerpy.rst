@@ -11,6 +11,10 @@ It selects a compatible implementation from the supplied features:
    problem = Problem(graph, terminals=["A", "D"], max_degree=3)
    solution = problem.get_solution(solver="highs")
 
+Pass ``warm_start=`` to ``get_solution()`` with original edge pairs, a previous
+:class:`~steinerpy.Solution` or a NetworkX subgraph. See :ref:`warm-starts` and
+:ref:`warm-start-compatibility` for validation and time-limit behavior.
+
 The named problem classes below remain importable from :mod:`steinerpy` and
 supported for existing code. See :ref:`problem-compatibility` for migration
 examples, cost conventions, and the two existing wrapper deprecations.

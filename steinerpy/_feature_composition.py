@@ -1,5 +1,7 @@
 """Compose connectivity, objectives and limits in original graph coordinates."""
 
+import math
+
 import networkx as nx
 
 from ._selection_model import SelectionModel, solve_selection
@@ -8,8 +10,9 @@ from .objects import BudgetSolution, NodeWeightedSolution
 
 
 class FeatureComposition:
-    def __init__(self, spec):
+    def __init__(self, spec, *, require_nonempty=False):
         self.spec = spec
+        self.require_nonempty = require_nonempty
         self.cut_stats = {}
         self.coverage_mode = (
             spec.budget is not None
@@ -42,6 +45,8 @@ class FeatureComposition:
     def decode(self, edges, nodes):
         spec = self.spec
         chosen = set(nodes)
+        if self.require_nonempty and not chosen:
+            raise RuntimeError("The solution must select at least one node.")
         selected = nx.DiGraph() if spec.graph.is_directed() else nx.Graph()
         selected.add_nodes_from(nodes)
         selected.add_edges_from(edges)
@@ -186,6 +191,8 @@ class FeatureComposition:
     def configure(self, model, *, exact=True):
         spec = self.spec
         coverage = []
+        if self.require_nonempty:
+            model.add(model.sum(model.nodes.values()) >= 1)
         # A stronger relaxation can give a more expensive first incumbent.
         strengthen = exact and not self.optional and not spec.graph.is_directed()
         # Two or more mandatory terminal flows can benefit from a shared orientation.
@@ -267,10 +274,27 @@ class FeatureComposition:
         return solution
 
     def get_solution(
-        self, time_limit=300, log_file="", solver="highs", threads=None, exact=True
+        self, time_limit=300, log_file="", solver="highs", threads=None, exact=True,
+        *, warm_start=None,
     ):
+        start = None
+        if warm_start is not None:
+            from ._warm_start import selections, spanning_selection
+
+            if not exact:
+                raise TypeError("warm_start requires exact=True.")
+            edges, nodes = selections(self.spec.graph, warm_start, self.roots)
+            try:
+                start = spanning_selection(self, self.decode(edges, nodes))
+            except RuntimeError as error:
+                raise ValueError(f"Invalid warm_start: {error}") from error
+            if not math.isfinite(start[2]):
+                raise ValueError("warm_start must have a finite objective.")
         model = SelectionModel(self.spec, solver, time_limit, log_file, threads)
         try:
+            if start is not None and time_limit == 0:
+                return self.solution(start, math.inf, 0.0)
+            model.start = start
             if not exact:
                 from .mathematical_model import _stop_after_first_incumbent
                 _stop_after_first_incumbent(model.model, model.solver)
@@ -279,6 +303,8 @@ class FeatureComposition:
                 model, coverage if self.coverage_mode else [], self.decode, time_limit,
                 exact=exact,
             )
+            if start is not None:
+                result = spanning_selection(self, result)
             return self.solution(result, gap, runtime)
         finally:
             model.close()

@@ -6,13 +6,16 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from time import perf_counter
-from typing import Dict, List, Optional, Set, Tuple, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Set, Tuple, Union
 
 from ._objective import ObjectiveSpec
 from ._fastgraph import (
     HAS_SCIPY, FLOW_SCALE, get_arc_csr, min_cut_scipy,
     capacity_support, reachable_mask,
 )
+
+if TYPE_CHECKING:
+    from .objects import BaseSteinerProblem, PrizeCollectingProblem, SteinerProblem
 
 try:
     from _steinerpy_native import cuts as _native_cuts
@@ -369,6 +372,15 @@ def make_model(time_limit: float, logfile: str = "", threads=None) -> hp.HighsMo
     return model
 
 
+def _minimize_highs_mip(model, objective, reapply_start=None):
+    if reapply_start is None:
+        return model.minimize(objective)
+    # Changing objective coefficients clears a pending HiGHS solution.
+    model.setObjective(objective, hp.ObjSense.kMinimize)
+    reapply_start()
+    return model.run()
+
+
 def _minimize_highs_lp(model, objective):
     # Forced parallel simplex can stall tiny cut relaxations (issue #85).
     # Let HiGHS choose for this LP; retain the caller's MIP parallelism.
@@ -623,23 +635,18 @@ def demand_and_supply_directed(steiner_problem: 'SteinerProblem', group_id_k: in
         return 0
 
 
-def add_flow_constraints(model: hp.HighsModel, steiner_problem: 'SteinerProblem', z: hp.HighsVarType, y2: hp.HighsVarType) -> Tuple[hp.HighsModel, Dict[str, hp.HighsVarType]]:
-    """
-    We add the flow constraints to the HiGHS model.
-
-    :param model: HiGHS model.
-    :param steiner_problem: SteinerProblem-object.
-    :param z: decision variable z.
-    :param y2: decision variable y2.
-    :return: HiGHS model and variable(s).
-    """
+def add_flow_constraints(model, steiner_problem: 'SteinerProblem', z: Dict, y2: Dict,
+                         *, add_variable=None) -> Tuple:
+    """Route each terminal's flow from the root assigned by z."""
+    if add_variable is None:
+        add_variable = model.addVariable
     # Decision variables: continuous flow in [0, 1].  Integrality of f is not
     # needed: for any fixed integer values of y2 and z each (group, t) block is
     # a unit s-t flow problem with integral capacities, and f never enters the
     # objective — so relaxing f keeps the model exact while removing
     # O(|T|·|A|) integer columns from branch-and-bound.
     group_indices = range(len(steiner_problem.terminal_groups))
-    f = {(group_id, t, a): model.addVariable(0, 1, name=f"f[{group_id},{a}]") for group_id in group_indices
+    f = {(group_id, t, a): add_variable(0, 1, name=f"f[{group_id},{a}]") for group_id in group_indices
           for t in terminal_groups_without_root(steiner_problem.terminal_groups, steiner_problem.roots, group_id) for a in steiner_problem.arcs}
 
     in_arcs, out_arcs = _arc_adjacency(steiner_problem.arcs)
@@ -654,13 +661,8 @@ def add_flow_constraints(model: hp.HighsModel, steiner_problem: 'SteinerProblem'
             for t in terminal_groups_without_root(steiner_problem.terminal_groups, steiner_problem.roots, group_id):
                 demand_and_supply = demand_and_supply_directed(
                     steiner_problem, group_id, t, v, z, t_group=t_to_group[t])
-                # demand_and_supply is either a HiGHS variable (root/terminal) or the integer 0.
-                # When the node has no incident arcs and the demand is zero (isolated, non-source/sink),
-                # the constraint is trivially satisfied and can be skipped.
-                is_highs_expr = not isinstance(demand_and_supply, (int, float))
-                has_arcs = bool(arcs_out or arcs_in)
-                if not has_arcs and not is_highs_expr:
-                    continue  # Isolated node with no demand: trivially satisfied
+                if not arcs_out and not arcs_in and isinstance(demand_and_supply, (int, float)):
+                    continue  # An isolated root or terminal still needs its flow constraint.
                 first_term = sum(f[group_id, t, a] for a in arcs_out) if arcs_out else 0
                 second_term = sum(f[group_id, t, a] for a in arcs_in) if arcs_in else 0
                 left_hand_side = first_term - second_term
@@ -1213,9 +1215,8 @@ def run_model(model: hp.HighsModel, steiner_problem: 'SteinerProblem', x: hp.Hig
     :param x: edge selection decision variables.
     :param y2: per-group arc variables {(group_id, arc): var}.
     :param z: connectivity variables {(k, l): var}.
-    :param reapply_start: optional zero-argument callable that re-applies a MIP
-        warm start; called after the LP phase (which would otherwise clear a
-        start set before this function).
+    :param reapply_start: optional zero-argument callable that supplies a MIP
+        warm start before each integer solve, after any LP rounds.
     :param return_status: if True, also return the solver status as a fifth
         element -- one of ``"optimal"`` (proven optimal), ``"infeasible"``
         (proven no feasible solution exists), or ``"incomplete"`` (the time
@@ -1307,8 +1308,6 @@ def run_model(model: hp.HighsModel, steiner_problem: 'SteinerProblem', x: hp.Hig
                 logging.info(f"LP cut phase: added {added} cut(s).")
         finally:
             model.setInteger(columns)
-        if reapply_start is not None:
-            reapply_start()
 
     # Phase 2 — the integer cut loop.
     converged = False
@@ -1325,7 +1324,7 @@ def run_model(model: hp.HighsModel, steiner_problem: 'SteinerProblem', x: hp.Hig
             break
         model.setOptionValue("time_limit", remaining)
         solve_start = perf_counter()
-        model.minimize(objective_expr)
+        _minimize_highs_mip(model, objective_expr, reapply_start)
         cut_pool.record_solve("mip", perf_counter() - solve_start)
         ever_solved = True
 
@@ -1439,53 +1438,91 @@ def add_hop_constraint(model: hp.HighsModel, steiner_problem: 'SteinerProblem', 
         model.addConstr(sum(arcs) <= steiner_problem.hop_limit)
 
 
-def build_prize_collecting_model(steiner_problem: 'PrizeCollectingProblem', time_limit: float = 300, logfile: str = "", threads=None) -> Tuple[hp.HighsModel, hp.HighsVarType, hp.HighsVarType, hp.HighsVarType, hp.HighsVarType, Dict[str, hp.HighsVarType], Dict[str, hp.HighsVarType], Dict[str, hp.HighsVarType]]:
-    """
-    Build prize collecting model by extending the base Steiner model.
-    """
-    # Start with the base model (reuse existing code)
-    model, x, y1, y2, z = build_model(steiner_problem, time_limit, logfile, threads=threads)
+def _build_flow_base(steiner_problem, time_limit, logfile, threads, solver):
+    """Share the directed model and variable types for prize and budget flows."""
+    if solver == "gurobi":
+        model, x, y1, y2, z = build_model_gurobi(
+            steiner_problem, time_limit, logfile, threads=threads
+        )
+        from gurobipy import GRB
 
-    # Prize-collecting needs explicit flow constraints for connectivity enforcement
-    model, f = add_flow_constraints(model, steiner_problem, z, y2)
-    
-    # Add prize collecting specific variables
-    group_indices = range(len(steiner_problem.terminal_groups))
-    
-    # Node selection variables (whether we collect prize from a node)
-    node_vars = {node: model.addVariable(0, 1, type=hp.HighsVarType.kInteger, name=f"node[{node}]")
-                 for node in steiner_problem.nodes}
-    
-    # Terminal penalty variables (penalty for not connecting a terminal)
-    penalty_vars = {}
-    for group_id in group_indices:
-        for terminal in steiner_problem.terminal_groups[group_id]:
-            penalty_vars[(group_id, terminal)] = model.addVariable(
-                0, 1, type=hp.HighsVarType.kInteger, name=f"penalty[{group_id},{terminal}]"
-            )
-    
-    # Add prize collecting constraints
+        def add_binary(name):
+            return model.addVar(vtype=GRB.BINARY, name=name)
+
+        add_flow = model.addVar
+    elif solver == "highs":
+        model, x, y1, y2, z = build_model(
+            steiner_problem, time_limit, logfile, threads=threads
+        )
+
+        def add_binary(name):
+            return model.addVariable(0, 1, type=hp.HighsVarType.kInteger, name=name)
+
+        add_flow = model.addVariable
+    else:
+        raise ValueError(f"Unknown solver '{solver}'. Choose 'highs' or 'gurobi'.")
+    return model, x, y1, y2, z, add_binary, add_flow
+
+
+def build_prize_collecting_model(
+    steiner_problem: 'PrizeCollectingProblem', time_limit: float = 300,
+    logfile: str = "", threads=None, *, solver="highs",
+) -> Tuple:
+    """Build the penalty model with explicit terminal flows on HiGHS or Gurobi."""
+    model, x, y1, y2, z, add_binary, add_flow = _build_flow_base(
+        steiner_problem, time_limit, logfile, threads, solver
+    )
+    model, f = add_flow_constraints(model, steiner_problem, z, y2, add_variable=add_flow)
+    node_vars = {node: add_binary(f"node[{node}]") for node in steiner_problem.nodes}
+    penalty_vars = {
+        (group_id, terminal): add_binary(f"penalty[{group_id},{terminal}]")
+        for group_id, group in enumerate(steiner_problem.terminal_groups)
+        for terminal in group
+    }
     add_prize_collecting_constraints(model, steiner_problem, node_vars, penalty_vars, y1)
-    
+    _connect_prize_nodes(model, steiner_problem, x, node_vars, add_flow)
+    if solver == "gurobi":
+        model.update()
     return model, x, y1, y2, z, f, node_vars, penalty_vars
 
 
-def add_prize_collecting_constraints(model: hp.HighsModel, steiner_problem: 'PrizeCollectingProblem', 
-                                   node_vars: Dict, penalty_vars: Dict, y1: hp.HighsVarType):
+def _connect_prize_nodes(model, problem, x, node_vars, add_flow):
+    """A disconnected cycle can collect prizes without carrying terminal flow."""
+    prizes = {n for n in problem.steiner_points if problem.node_prizes.get(n, 0) > 0}
+    if not prizes:
+        return
+    # Terminals already connect to a root. Send one unit to each additional prize.
+    flow = {}
+    for arc in problem.arcs:
+        if arc[1] in problem.steiner_points:
+            edge = arc if arc in x else arc[::-1]
+            flow[arc] = add_flow(0, len(prizes), name=f"prize_flow[{arc}]")
+            model.addConstr(flow[arc] <= len(prizes) * x[edge])
+    incoming, outgoing = _arc_adjacency(flow)
+    for node in problem.nodes:
+        if node in problem.steiner_points:
+            received = sum(flow[a] for a in incoming.get(node, ()))
+            sent = sum(flow[a] for a in outgoing.get(node, ()))
+            if node in prizes:
+                model.addConstr(received - sent >= node_vars[node])
+            elif node in incoming or node in outgoing:
+                model.addConstr(received >= sent)
+
+
+def add_prize_collecting_constraints(model, steiner_problem: 'PrizeCollectingProblem',
+                                     node_vars: Dict, penalty_vars: Dict, y1: Dict):
     """
     Add prize collecting specific constraints to the base model.
     """
     group_indices = range(len(steiner_problem.terminal_groups))
     in_arcs, out_arcs = _arc_adjacency(steiner_problem.arcs)
 
-    # Constraint: Node can only be selected if it's in the tree
     for node in steiner_problem.nodes:
-        # If node is selected, it must have at least one incident edge (or be a terminal)
+        if node not in steiner_problem.steiner_points:
+            continue
         incident_arcs = [y1[arc] for arc in in_arcs.get(node, ())]
         incident_arcs += [y1[arc] for arc in out_arcs.get(node, ())]
-        if incident_arcs:
-            model.addConstr(node_vars[node] <= sum(incident_arcs) +
-                           sum(1 for group in steiner_problem.terminal_groups if node in group))
+        model.addConstr(node_vars[node] <= sum(incident_arcs))
 
     # Constraint: Terminal connection or penalty
     for group_id in group_indices:
@@ -1508,13 +1545,35 @@ def add_prize_collecting_constraints(model: hp.HighsModel, steiner_problem: 'Pri
         model.addConstr(total_penalties <= steiner_problem.penalty_budget)
 
 
+def _minimize_flow_model(model, objective, solver, reapply_start):
+    """Submit a start after setting the objective and check for an incumbent."""
+    if solver == "gurobi":
+        from gurobipy import GRB
+
+        model.setObjective(objective, GRB.MINIMIZE)
+        if reapply_start is not None:
+            reapply_start()
+        model.optimize()
+        runtime = model.Runtime
+        status, has_incumbent = _gurobi_outcome(model, GRB)
+    elif solver == "highs":
+        _minimize_highs_mip(model, objective, reapply_start)
+        runtime = model.getRunTime()
+        status, has_incumbent = _highs_outcome(model)
+    else:
+        raise ValueError(f"Unknown solver '{solver}'. Choose 'highs' or 'gurobi'.")
+    logging.info(f"Runtime: {runtime:.2f} seconds")
+    return runtime, status, has_incumbent
+
+
 def run_prize_collecting_model(
-    model: hp.HighsModel,
+    model,
     steiner_problem: 'PrizeCollectingProblem',
-    x: hp.HighsVarType,
+    x: Dict,
     node_vars: Dict,
     penalty_vars: Dict,
     return_status: bool = False,
+    *, solver="highs", reapply_start=None,
 ) -> Tuple:
     """
     Solve prize collecting model and extract solution.
@@ -1544,18 +1603,14 @@ def run_prize_collecting_model(
         result = (gap, runtime, objective, selected_edges, selected_nodes, penalties)
         return result + (status,) if return_status else result
 
-    # Minimize the objective
-    model.minimize(objective_expr)
-
-    runtime = model.getRunTime()
-    logging.info(f"Runtime: {runtime:.2f} seconds")
-
-    status, has_incumbent = _highs_outcome(model)
+    runtime, status, has_incumbent = _minimize_flow_model(
+        model, objective_expr, solver, reapply_start
+    )
     if not has_incumbent:
         return _ret(float("inf"), runtime, float("inf"), [], [], {}, status)
     
     # Extract solution
-    value = _solution_value(model)
+    value = _solution_value(model, solver)
     selected_edges = [e for e in steiner_problem.edges if value(x[e]) > 0.5]
     selected_nodes = [node for node in steiner_problem.nodes if value(node_vars[node]) > 0.5]
     
@@ -1585,8 +1640,10 @@ def run_prize_collecting_model(
             float("inf"), runtime, float("inf"), [], [], {}, "incomplete"
         )
     
-    gap = model.getInfo().mip_gap if status == "optimal" else float("inf")
-    objective = model.getObjectiveValue()
+    gap = float("inf")
+    if status == "optimal":
+        gap = model.MIPGap if solver == "gurobi" else model.getInfo().mip_gap
+    objective = model.ObjVal if solver == "gurobi" else model.getObjectiveValue()
 
     return _ret(gap, runtime, objective, selected_edges, selected_nodes,
                 penalties, status)
@@ -1608,27 +1665,9 @@ def build_budget_model(
     :param solver: ``highs`` or ``gurobi``; both use the same optional flows.
     :return: solver model and decision variables.
     """
-    if solver == "gurobi":
-        model, x, y1, y2, z = build_model_gurobi(
-            steiner_problem, time_limit, logfile, threads=threads
-        )
-        from gurobipy import GRB
-
-        add_binary = lambda name: model.addVar(vtype=GRB.BINARY, name=name)
-        add_flow = model.addVar
-    elif solver == "highs":
-        model = make_model(time_limit, logfile, threads=threads)
-        model, x, y1, y2, z = add_directed_constraints(model, steiner_problem)
-        if getattr(steiner_problem, 'max_degree', None) is not None:
-            add_degree_constraints(model, steiner_problem, x)
-        if getattr(steiner_problem, 'hop_limit', None) is not None:
-            add_hop_constraint(model, steiner_problem, y1)
-        add_binary = lambda name: model.addVariable(
-            0, 1, type=hp.HighsVarType.kInteger, name=name
-        )
-        add_flow = model.addVariable
-    else:
-        raise ValueError("Unknown solver {!r}; choose 'highs' or 'gurobi'.".format(solver))
+    model, x, y1, y2, z, add_binary, add_flow = _build_flow_base(
+        steiner_problem, time_limit, logfile, threads, solver
+    )
     group_indices = range(len(steiner_problem.terminal_groups))
 
     # Terminal penalty variables (1 if terminal is NOT connected)
@@ -1673,7 +1712,7 @@ def build_budget_model(
         budget_costs = {e: steiner_problem.graph.edges[e].get(steiner_problem.weight, 1)
                         for e in steiner_problem.edges}
     if budget_costs and solver == "gurobi":
-        from gurobipy import LinExpr
+        from gurobipy import GRB, LinExpr
 
         model.addLConstr(
             LinExpr(list(budget_costs.values()), [x[e] for e in budget_costs]),
@@ -1692,7 +1731,8 @@ def build_budget_model(
 
 def run_budget_model(model, steiner_problem: 'BaseSteinerProblem',
                      x: Dict, penalty_vars: Dict,
-                     return_status: bool = False, *, solver="highs") -> Tuple:
+                     return_status: bool = False, *, solver="highs",
+                     reapply_start=None) -> Tuple:
     """
     Solve budget-constrained model: minimize number of unconnected terminals.
 
@@ -1701,6 +1741,7 @@ def run_budget_model(model, steiner_problem: 'BaseSteinerProblem',
     :param x: edge selection variables.
     :param penalty_vars: terminal penalty variables.
     :param solver: backend used to build the model, default ``highs``.
+    :param reapply_start: optional callable to seed the MIP after setting its objective.
     :return: gap, runtime, connected_count, selected_edges, penalties.
     """
     logging.info("Started running the budget-constrained model...")
@@ -1715,20 +1756,9 @@ def run_budget_model(model, steiner_problem: 'BaseSteinerProblem',
         total_terminals = sum(len(g) for g in steiner_problem.terminal_groups)
         return _ret(0.0, 0.0, total_terminals, [], {}, "optimal")
 
-    if solver == "gurobi":
-        from gurobipy import GRB
-
-        model.setObjective(sum(penalty_vars.values()), GRB.MINIMIZE)
-        model.optimize()
-        runtime = model.Runtime
-        status, has_incumbent = _gurobi_outcome(model, GRB)
-    elif solver == "highs":
-        model.minimize(sum(penalty_vars.values()))
-        runtime = model.getRunTime()
-        status, has_incumbent = _highs_outcome(model)
-    else:
-        raise ValueError("Unknown solver {!r}; choose 'highs' or 'gurobi'.".format(solver))
-    logging.info(f"Runtime: {runtime:.2f} seconds")
+    runtime, status, has_incumbent = _minimize_flow_model(
+        model, sum(penalty_vars.values()), solver, reapply_start
+    )
     if not has_incumbent:
         return _ret(float("inf"), runtime, 0, [], {}, status)
 
@@ -2547,7 +2577,7 @@ def build_mwcsb_model(steiner_problem, time_limit: float = 300, logfile: str = "
 
 
 def run_mwcsb_model(model, steiner_problem, y1: Dict, node_vars: Dict,
-                    return_status: bool = False) -> Tuple:
+                    return_status: bool = False, *, reapply_start=None) -> Tuple:
     """Solve the HiGHS MWCSPB model and extract the connected subgraph.
 
     :return: ``(gap, runtime, mwcs_weight, selected_edges, selected_nodes)`` where
@@ -2559,7 +2589,7 @@ def run_mwcsb_model(model, steiner_problem, y1: Dict, node_vars: Dict,
     objective_expr = sum(
         coefficients.node_costs[v] * node_vars[v] for v in steiner_problem.nodes
     )
-    model.minimize(objective_expr)
+    _minimize_highs_mip(model, objective_expr, reapply_start)
 
     def _ret(gap, runtime, objective, selected_edges, selected_nodes, status):
         result = (gap, runtime, objective, selected_edges, selected_nodes)

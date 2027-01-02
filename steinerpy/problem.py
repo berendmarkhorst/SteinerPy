@@ -64,14 +64,21 @@ class Problem:
         )
         self._spec, self.variant, self._implementation = build_problem(spec)
 
-    def get_solution(self, *args, **kwargs):
-        """Solve using the selected variant's solver options and solution type."""
+    def get_solution(self, *args, warm_start=None, **kwargs):
+        """Solve with an optional feasible network for exact optimization.
+
+        Pass original edge pairs, a NetworkX subgraph or a previous Solution.
+        The network is validated and priced using this problem's data.
+        """
+        if warm_start is not None:
+            kwargs["warm_start"] = warm_start
         if self._uses_classic_composition():
             return self._classic_composed_solution(*args, **kwargs)
         return self._implementation.get_solution(*args, **kwargs)
 
     def _classic_composed_solution(
-        self, time_limit=300, log_file="", solver="highs", threads=None, exact=True
+        self, time_limit=300, log_file="", solver="highs", threads=None, exact=True,
+        *, warm_start=None,
     ):
         import math
 
@@ -85,6 +92,7 @@ class Problem:
             solver=solver,
             threads=threads,
             exact=exact,
+            **({"warm_start": warm_start} if warm_start is not None else {}),
         )
         nodes = {n for group in self._spec.terminal_groups for n in group}
         nodes.update(n for edge in solution.edges for n in edge)
