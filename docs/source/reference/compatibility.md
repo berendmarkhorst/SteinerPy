@@ -34,6 +34,42 @@ use classic reductions. The default and available accelerators depend on the
 selected formulation; see {doc}`../guide/performance`. Solver-time options and backend
 availability are checked when solving.
 
+(warm-start-compatibility)=
+## Warm start compatibility
+
+All named variants and composed features accept the keyword
+`get_solution(warm_start=...)` for exact single-solution optimization.
+See the {ref}`warm-starts` example. The default `None` leaves the solve unchanged.
+An empty iterable specifies an edge-free candidate, which must be feasible.
+
+| Problem | How the start is used |
+|---|---|
+| Plain trees and forests, directed trees, degree and hop limits | Validate original edges, then retain paths to the required terminals in a spanning tree per component. Hop-constrained trees forbid arcs leaving non-root terminals. |
+| Rectilinear | Supply adjacent Hanan-grid edges, as returned by `solution.segments`. |
+| Edge budgets | Count the requirements reached from each root. Composed budgets break coverage ties by minimizing edge and node costs. |
+| Groups, partial and full terminals, node costs and design constraints | Check original selections, including group coverage, leaf restrictions, resource bounds, quotas and dependencies. Legacy node-weighted problems keep their zero default for missing edge weights. |
+| Classic prize collection and signed maximum weight (`pc_transform=True`), directed prizes | Solve for original nodes and edges with the same prize or signed-weight objective. A directed prize root remains mandatory if specified. |
+| Default prize-collecting and maximum-weight penalty models (`pc_transform=False`) | HiGHS and Gurobi use the same flow constraints. Each group must connect its terminals. Additional prizes must be reachable from a root. Nonterminal leaf restrictions still apply. |
+| Node-budgeted maximum weight | Include the mandatory root, respect the vertex budget and maximize signed weight. Edge weights have no effect. |
+
+Use a simple graph without self-loops. Repeated pairs count once, and reversed
+pairs identify the same edge only in an undirected graph. A supplied NetworkX
+graph must have the same directionality as the problem. SteinerPy includes
+required roots and the endpoints of supplied edges, and reads any explicit
+selected nodes. A previous solution contributes its original `edges` and
+`selected_nodes` where available. Prior costs, penalties and gaps are ignored.
+Malformed pairs, missing edges and infeasible networks raise `ValueError`.
+Unsupported input types and `exact=False` with a start raise `TypeError`.
+Enumeration methods do not accept starts.
+
+HiGHS and Gurobi receive initial variable values and may complete or reject
+them. Auxiliary flow variables can be left to the solver. The start imposes
+no requirement to keep any supplied edge. During a warm solve, classic graph
+contractions and deletions, decomposition and automatic dynamic programming
+are bypassed. Group, leaf, node-cost and classic prize transformations can
+use a larger equivalent model on original selections. Composed resource
+filtering still applies. These choices do not change a subsequent cold solve.
+
 ## Directed groups with hop and degree limits
 
 ```python

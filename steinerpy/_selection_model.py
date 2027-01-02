@@ -27,6 +27,7 @@ class SelectionModel:
         self._connectivity_roots = None
         self._oriented = False
         self._snapshot = None
+        self.start = None
         if self.solver == "highs":
             self.model = mm.make_model(time_limit, logfile, threads)
         elif self.solver == "gurobi":
@@ -185,6 +186,20 @@ class SelectionModel:
             self.flow(supplies, demands)
         return coverage
 
+    def _apply_start(self):
+        from ._warm_start import apply_start
+
+        edges, nodes = set(self.start[0]), set(self.start[1])
+        if not edges <= self.edges.keys():
+            raise ValueError("warm_start contains an edge excluded by preprocessing.")
+        # Leave flow, orientation and group choices for the solver to complete.
+        assignments = (
+            (variable, int(key in selected))
+            for variables, selected in ((self.edges, edges), (self.nodes, nodes))
+            for key, variable in variables.items()
+        )
+        apply_start(self.model, self.solver, assignments)
+
     def solve(self, objective, deadline):
         self._snapshot = None
         # Extra rows help hard models but regress some easy ones. Only strengthen
@@ -229,12 +244,18 @@ class SelectionModel:
         remaining = max(0, deadline - perf_counter())
         if self.solver == "highs":
             self.model.setOptionValue("time_limit", remaining)
-            self.model.minimize(objective)
+            mm._minimize_highs_mip(
+                self.model,
+                objective,
+                self._apply_start if self.start is not None else None,
+            )
             return mm._highs_outcome(self.model)
         from gurobipy import GRB
 
         self.model.Params.TimeLimit = remaining
         self.model.setObjective(objective, GRB.MINIMIZE)
+        if self.start is not None:
+            self._apply_start()
         self.model.optimize()
         return mm._gurobi_outcome(self.model, GRB)
 
@@ -285,36 +306,67 @@ def _checked_cost_matches(model, cost):
 
 def solve_selection(model, coverage, decode, time_limit, *, exact=True):
     """Share a deadline across coverage and cost phases, retaining valid incumbents."""
+
+    def checked_selection(status, claimed):
+        edges, nodes = model.selection()
+        try:
+            candidate = decode(edges, nodes)
+            if candidate[3] < claimed:
+                raise RuntimeError(
+                    "Feature composition overstates connected requirements."
+                )
+            return candidate
+        except RuntimeError:
+            if status == "incomplete" and model.start is not None:
+                return model.start
+            raise
+
     started = perf_counter()
     deadline = started + time_limit
+    start = model.start
     status, incumbent = model.solve(
         -model.sum(coverage) if coverage else model.cost, deadline
     )
     if not incumbent:
+        if status == "incomplete" and start is not None:
+            return start, math.inf, perf_counter() - started
+        if status == "infeasible" and start is not None:
+            raise RuntimeError(
+                "Solver reported infeasibility despite a feasible warm_start."
+            )
         raise NoIncumbent(status)
-    result = decode(*model.selection())
+    claimed = round(sum(model.value(x) for x in coverage))
+    result = checked_selection(status, claimed)
     gap = math.inf
-    if not coverage and status == "optimal" and _checked_cost_matches(model, result[2]):
-        gap = 0
-    if coverage:
-        claimed = round(sum(model.value(x) for x in coverage))
-        if result[3] < claimed:
-            raise RuntimeError("Feature composition overstates connected requirements.")
-        gap = math.inf
+    if not coverage:
+        if status == "optimal" and _checked_cost_matches(model, result[2]):
+            gap = 0
+        if start is not None and start[2] < result[2]:
+            if status == "optimal":
+                _checked_cost_matches(model, start[2])
+            result, gap = start, math.inf
+    else:
+        if start is not None and (-start[3], start[2]) < (-result[3], result[2]):
+            result = start
+        if start is not None and status == "optimal" and result[3] != claimed:
+            raise RuntimeError("Proven coverage disagrees with a feasible selection.")
         if exact and status == "optimal" and perf_counter() < deadline:
             model.add(model.sum(coverage) == claimed)
+            if start is not None:
+                model.start = result
             cost_status, cost_incumbent = model.solve(model.cost, deadline)
+            if start is not None and cost_status == "infeasible":
+                raise RuntimeError("The proven coverage was declared infeasible.")
             if cost_incumbent:
-                candidate = decode(*model.selection())
+                candidate = checked_selection(cost_status, claimed)
                 cost_proven = cost_status == "optimal" and _checked_cost_matches(
                     model, candidate[2]
                 )
-                if candidate[3] < claimed:
-                    raise RuntimeError(
-                        "Feature composition overstates connected requirements."
-                    )
                 if candidate[2] <= result[2]:
                     result = candidate
+                elif start is not None and cost_status == "optimal":
+                    _checked_cost_matches(model, result[2])
+                    cost_proven = False
                 if cost_proven and result[3] == claimed:
                     gap = 0
     return result, gap, perf_counter() - started

@@ -86,7 +86,7 @@ def test_feasible_variants_honor_limits_and_do_not_change_exact_defaults(monkeyp
     monkeypatch.setattr(objects, "_stop_after_first_incumbent", configure)
     problem = problem_for(kind)
     fast = problem.get_solution(exact=False, solver=solver, time_limit=10)
-    assert configured
+    assert set(configured) == {solver}
     assert math.isfinite(fast.objective)
     assert fast.gap >= 0
     selected = nx.DiGraph() if kind in {"hop", "directed_group", "reward_directed"} else nx.Graph()

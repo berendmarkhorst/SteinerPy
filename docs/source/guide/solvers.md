@@ -58,6 +58,52 @@ or unknown gap. If no valid incumbent exists, including an infeasible problem,
 optimality. Invalid costs or unsupported model combinations can fail earlier,
 when constructing the problem.
 
+(warm-starts)=
+## Reuse a feasible network
+
+Pass `warm_start=` to `get_solution()` to give the exact solver a network it
+can improve. For example, suppose a route becomes more expensive after the
+first solve.
+
+```python
+import networkx as nx
+from steinerpy import Problem
+
+roads = nx.DiGraph()
+roads.add_weighted_edges_from([("r", "a", 1), ("a", "t", 2), ("r", "t", 5)])
+first = Problem(roads, root="r", terminals=["t"]).get_solution(
+    warm_start=[("r", "t")]
+)
+assert first.objective == 3
+
+roads["a"]["t"]["weight"] = 8
+updated = Problem(roads, root="r", terminals=["t"])
+fallback = updated.get_solution(warm_start=first, time_limit=0)
+assert fallback.objective == 9
+improved = updated.get_solution(warm_start=first, time_limit=60)
+assert improved.objective == 5
+```
+
+Use original edge pairs, a previous solution, or a NetworkX subgraph.
+For directed problems, arcs must point away from the root along paths to
+the terminals. Use a subgraph or a solution with `selected_nodes` to identify
+a selected vertex with no edges, such as a single shared group representative.
+
+SteinerPy checks feasibility and recalculates the objective using the current
+problem. If time runs out, the checked start remains available even when the
+MIP solver found no feasible network. Check `gap` to see whether optimality was
+proved. The next call starts fresh unless you supply another start.
+
+A start can increase runtime, particularly when solving on the original graph
+requires a larger model. See {ref}`warm-start-compatibility` for restrictions
+and solver behavior.
+
+For `PrizeCollectingProblem` and `MaxWeightConnectedSubgraph`, both backends
+support the default penalty objective. Use
+`problem.get_solution(solver="gurobi", warm_start=previous)` to reuse a
+solution with Gurobi. The `pc_transform` option controls the
+{ref}`objective convention <objective-conventions>` independently of the solver.
+
 ## Stop after a feasible solution
 
 Pass `exact=False` when a feasible result is more useful than waiting for an
@@ -77,9 +123,8 @@ Plain Steiner trees/forests, eligible directed trees, rectilinear problems, and
 classic PCST/MWCS retain their existing dual-ascent graph heuristics. Other
 variants use their existing constrained model, stopping MIP search after the
 first feasible incumbent. This includes groups, node costs, degree/hop limits,
-edge/node budgets, penalties, and composed features. Both HiGHS and Gurobi are
-supported where the corresponding exact API supports them; the legacy penalty
-model remains HiGHS-only.
+edge/node budgets, penalties, and composed features. Both HiGHS and Gurobi
+support first-feasible solves for these models.
 
 Connectivity cuts and original-space validation still apply: an incumbent from
 an incomplete cut model is not returned until connectivity is checked. Coverage

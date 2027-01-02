@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Accept feasible edge lists, previous solutions and NetworkX subgraphs through
+  `get_solution(warm_start=...)` for exact solves. Validate and reprice the
+  network and retain it as a candidate when optimization is interrupted (#134).
+- Support `solver="gurobi"` for the default penalty formulation of
+  `PrizeCollectingProblem` and `MaxWeightConnectedSubgraph`, including warm
+  starts and first-feasible solves.
 - Support resource bounds and weighted quotas through `Problem`'s `edge_limits`
   and `node_limits`, alongside `degree_limits`, `mandatory_edges` and pairwise
   `dependencies` on original nodes and edges.
@@ -22,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `STEINERPY_UNIFORM_NODE_MODEL=0` to disable the node model, `1` to force it
   when mathematically eligible, or leave it unset (or use `auto`) for the
   structural rule.
+
+### Fixed
+- Require a connection to a root before collecting nonterminal prizes in
+  the penalty model, including prizes on isolated nodes and disconnected cycles.
+- Charge each terminal once in node-weighted solutions, including internal
+  and shared terminals. Keep the incoming edge of a group root when its group
+  joins an earlier tree so the result can be reused as a start.
 
 ### Changed
 - Extend the standard CPython compatibility matrix and package classifiers
